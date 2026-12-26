@@ -98,6 +98,7 @@ Rules that keep it composable — breaking any of them reintroduces the duplicat
 
 - **An element is a plain object with optional hooks**, never a class hierarchy. Adding `render` puts it in the draw order (`zIndex`; bodies are 0, so negative draws behind them). Adding `onPointerDown/Move/Up/onDoubleClick` gets pointer events from the runtime. Write one inline in a simulation when the behaviour is genuinely one-off.
 - **Every numeric option accepts a getter**, resolved each frame via `utils/params.js`: `Gravity({ g: () => inputs.gravity })`. Body params (`mass`, `size`, `color`, `restitution`, `trail`, …) accept getters too. Never re-sync parameters by hand in a draw loop, and never rebuild the world because a slider moved.
+- **Readouts** reuse the pure functions in `engine/formulas.js` for quantities such as kinetic and potential energy. Keep units and display precision in `SimInfoMapper`.
 - **Forces only ever call `body.applyForce(f, label)`**; the integrator converts to motion. The label records the force in `body.appliedForces`, which is what `ForceVectors` draws — so a force can never be drawn differently from how it was integrated. Never compute a force a second time for rendering.
 - **Constraints are positional**: `solve` projects positions (repeated `solverIterations` times), then `afterStep` cancels the constraint-violating velocity. `Distance` also publishes its tension as a pseudo-force so it appears in free-body diagrams.
 

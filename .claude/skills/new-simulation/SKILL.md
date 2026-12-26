@@ -60,6 +60,8 @@ Adding a simulation named `<Name>` touches four places that must agree on the na
    (`../app/(core)/...`), not the `@/` alias.
 2. **`app/(core)/data/configs/<Name>.js`** — `INITIAL_INPUTS`, `INPUT_FIELDS`,
    `SimInfoMapper`. UI and readout only; **never put forces here**.
+   Reuse the pure helpers in `../../engine/formulas.js` for derived quantities.
+   See `InclinedPlane.js` for energy calculations and readout formatting.
 3. **`app/(core)/data/chapters.js`** — the catalogue entry. Missing entry means a
    404 in the static export (`dynamicParams = false`).
 4. Optionally `app/(core)/data/articles/<slug>.js`, registered in

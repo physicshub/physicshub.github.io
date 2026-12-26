@@ -1,3 +1,4 @@
+import * as formulas from "../../engine/formulas.js";
 import { gravityTypes, EARTH_G_SI } from "../../constants/Config.js";
 
 // Initial values (SI units, Y-up physics coordinates)
@@ -119,10 +120,14 @@ export const SimInfoMapper = (state, context) => {
   const posYM = pos.y;
   const speedMs = vel.mag();
 
-  const kineticEnergy = 0.5 * mass * Math.pow(speedMs, 2);
+  const kineticEnergy = formulas.kineticEnergy(mass, speedMs);
 
   const heightFromAnchor = posYM - anchorHeight;
-  const potentialEnergyGrav = mass * context.gravity * heightFromAnchor;
+  const potentialEnergyGrav = formulas.potentialEnergy(
+    mass,
+    context.gravity,
+    heightFromAnchor
+  );
 
   const equilibriumDisplacement = (mass * context.gravity) / k;
   const equilibriumLength = restLength + equilibriumDisplacement;

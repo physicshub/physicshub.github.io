@@ -1,4 +1,5 @@
 // app/(core)/data/configs/InclinedPlane.js
+import * as formulas from "../../engine/formulas.js";
 import { gravityTypes, EARTH_G_SI } from "../../constants/Config.js";
 
 export const INITIAL_INPUTS = {
@@ -108,11 +109,11 @@ export const SimInfoMapper = (state, context) => {
   const angleRad = (angle * Math.PI) / 180;
 
   // Kinetic energy
-  const kineticEnergy = 0.5 * mass * vel * vel;
+  const kineticEnergy = formulas.kineticEnergy(mass, vel);
 
   // Potential energy (height gained along the plane)
   const heightGained = posAlongPlane * Math.sin(angleRad);
-  const potentialEnergy = mass * gravity * heightGained;
+  const potentialEnergy = formulas.potentialEnergy(mass, gravity, heightGained);
 
   // Total mechanical energy
   const totalEnergy = kineticEnergy + potentialEnergy;
