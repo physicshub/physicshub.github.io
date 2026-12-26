@@ -8,6 +8,7 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SITE_URL } from "@/app/(core)/constants/site.js";
 
 const LAST_UPDATED = "11 November 2026";
 const CONTACT = "mattqdevv@gmail.com";
@@ -22,7 +23,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/privacy" },
   openGraph: {
     type: "website",
-    url: "https://physicshub.github.io/privacy",
+    url: `${SITE_URL}/privacy`,
     title: "Privacy Policy | PhysicsHub",
     description,
   },

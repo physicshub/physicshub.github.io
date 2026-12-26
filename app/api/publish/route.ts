@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { Octokit } from "@octokit/rest";
 import prettier from "prettier";
 import { getSessionToken } from "../../(core)/lib/githubSession";
+import { SITE_URL } from "../../(core)/constants/site.js";
 
 const UPSTREAM_OWNER = "physicshub";
 const REPO = "physicshub.github.io";
@@ -204,12 +205,12 @@ export async function POST(req: Request) {
   }
 }
 
-// Handle CORS preflight requests from github.io
+// Handle CORS preflight requests from the public site
 export async function OPTIONS() {
   return new NextResponse(null, {
     status: 204,
     headers: {
-      "Access-Control-Allow-Origin": "https://physicshub.github.io",
+      "Access-Control-Allow-Origin": SITE_URL,
       "Access-Control-Allow-Methods": "POST, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type",
     },

@@ -33,7 +33,7 @@ pre-commit runs `scripts/check-package-lock.js` and lint-staged. Node >= 24 (see
   - `npm run build` — API present → normal Next.js app (Vercel, local dev).
   - `npm run build:static` — strips `app/api` via `scripts/strip-api-for-static-export.js`, exports to `out/`.
   - If a static build crashes mid-way, `app/api` shows as deleted in `git status` — it's a rename away; the next `build:static` (or `git checkout app/api`) restores it.
-  - Anything under `app/api` (OAuth, blog publishing) does **not** exist on `physicshub.github.io`; publishing only works on Vercel or in `next dev`.
+  - Anything under `app/api` (OAuth, blog publishing) does **not** exist on `physicshub.app`; publishing only works on Vercel or in `next dev`.
 - Node/Next env: OAuth and publishing need `GITHUB_CLIENT_ID`/`GITHUB_CLIENT_SECRET` in `.env.local` (gitignored); the committed `.env` only holds a webhook URL and contributors-token placeholder.
 
 ## Architecture

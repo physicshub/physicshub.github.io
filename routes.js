@@ -282,4 +282,9 @@ export const routes = [
     changefreq: "weekly",
     priority: 0.7,
   },
+  {
+    path: "/simulations/CartPulley",
+    changefreq: "weekly",
+    priority: 0.7,
+  },
 ];

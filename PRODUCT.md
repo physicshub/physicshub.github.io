@@ -25,7 +25,7 @@ Most high-quality physics software is either paywalled or stuck in a dated inter
 
 ## Operating Context
 
-- Runs in-browser as a static site (`npm run build:static` → GitHub Pages export at physicshub.github.io); see CLAUDE.md "Two build modes" for the constraint this puts on any feature touching `app/api`.
+- Runs in-browser as a static site (`npm run build:static` → GitHub Pages export at physicshub.app); see CLAUDE.md "Two build modes" for the constraint this puts on any feature touching `app/api`.
 - Every simulation and article is tagged with a school level + difficulty (`core`/`extended`/`advanced`) so the catalogue and search can be filtered to match a curriculum.
 - Supports light/dark mode natively.
 - Custom i18n: language is picked via a Google Translate cookie, complete translations live in `app/(core)/locales/*.json` (currently includes at least ar, de, en, es, fr, it, rw), incomplete languages fall back to the Google Translate widget.

@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import { SITE_URL } from "@/app/(core)/constants/site.js";
 
 const description =
   "PhysicsHub is a free, open-source library of interactive physics simulations built by the community. Learn who makes it, why it exists, and how the physics engine works.";
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/about" },
   openGraph: {
     type: "website",
-    url: "https://physicshub.github.io/about",
+    url: `${SITE_URL}/about`,
     title: "About PhysicsHub – Open-Source Interactive Physics",
     description,
   },

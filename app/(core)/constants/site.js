@@ -4,7 +4,7 @@
 // (not .ts) so plain Node ESM (scripts/, site-seo-kit.config.mjs) can import it
 // directly alongside the app.
 
-export const SITE_URL = "https://physicshub.github.io";
+export const SITE_URL = "https://physicshub.app";
 export const SITE_NAME = "PhysicsHub";
 
 // Appended to every page <title> via the root layout's `title.template`.

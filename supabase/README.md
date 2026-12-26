@@ -34,10 +34,12 @@ community layer switches itself off, so forks and local checkouts need none of t
       starter presets per simulation, signed by a banned, password-less "PhysicsHub" system account
    4. `migrations/20261111000000_discord_notifications.sql` — Discord embeds
       for every community event (see "Discord notifications" below)
+   5. `migrations/20261226000000_custom_domain.sql` — points the links in those
+      embeds at physicshub.app
 3. **Auth → URL Configuration**
-   - Site URL: `https://physicshub.github.io`
+   - Site URL: `https://physicshub.app`
    - Redirect URLs — exactly these, no broader wildcards:
-     `https://physicshub.github.io/**`, `http://localhost:3000/**`, and your
+     `https://physicshub.app/**`, `http://localhost:3000/**`, and your
      Vercel domain `https://<app>.vercel.app/**`.
 4. **Auth → Providers**
    - _Email_: on by default (magic link). The built-in mailer is heavily

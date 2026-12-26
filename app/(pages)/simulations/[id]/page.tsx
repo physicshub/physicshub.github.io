@@ -8,6 +8,7 @@ import LevelBanner from "./_components/LevelBanner";
 import CommunityPresets from "./_components/CommunityPresets";
 import type { PresetField } from "./_components/presetFormat";
 import type { PresetInputs } from "@/app/(core)/lib/community";
+import { SITE_URL } from "@/app/(core)/constants/site.js";
 import { LEVELS, DIFFICULTIES } from "@/app/(core)/data/tags";
 import { blogsArray } from "@/app/(core)/data/articles/index.js";
 import { notFound } from "next/navigation";
@@ -15,8 +16,6 @@ import { Metadata } from "next";
 import Link from "next/link";
 
 export const dynamicParams = false;
-
-const SITE_URL = "https://physicshub.github.io";
 
 type Props = {
   params: Promise<{ id: string }>;

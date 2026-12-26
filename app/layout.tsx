@@ -40,7 +40,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",
-    url: "https://physicshub.github.io/",
+    url: `${SITE_URL}/`,
     title: "PhysicsHub – Interactive Physics Simulations Online",
     siteName: "PhysicsHub",
     description: SITE_DESCRIPTION,
@@ -48,7 +48,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    site: "https://physicshub.github.io/",
+    site: `${SITE_URL}/`,
     title: "PhysicsHub – Interactive Physics Simulations Online",
     description: SITE_DESCRIPTION,
     images: [OG_IMAGE],
@@ -78,12 +78,12 @@ export default function RootLayout({
     "@graph": [
       {
         "@type": "Organization",
-        "@id": "https://physicshub.github.io/#organization",
+        "@id": `${SITE_URL}/#organization`,
         name: "PhysicsHub",
-        url: "https://physicshub.github.io/",
+        url: `${SITE_URL}/`,
         logo: {
           "@type": "ImageObject",
-          url: "https://physicshub.github.io/Logo.png",
+          url: `${SITE_URL}/Logo.png`,
         },
         description:
           "A free, open-source library of interactive physics simulations and written theory for students, teachers and developers.",

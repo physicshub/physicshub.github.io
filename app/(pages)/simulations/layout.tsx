@@ -1,5 +1,6 @@
 // app/(pages)/simulations/layout.tsx
 import { Metadata } from "next";
+import { SITE_URL } from "@/app/(core)/constants/site.js";
 
 const description =
   "A free online physics lab: run real-time, interactive simulations of pendulums, projectiles, springs, gravity, collisions and more. Adjust the variables and watch the maths respond.";
@@ -18,7 +19,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/simulations" },
   openGraph: {
     type: "website",
-    url: "https://physicshub.github.io/simulations",
+    url: `${SITE_URL}/simulations`,
     title: "Interactive Physics Simulations – Free Online Lab | PhysicsHub",
     description,
   },

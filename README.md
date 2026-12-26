@@ -21,8 +21,8 @@
   </p>
 
   <p>
-    <a href="https://physicshub.github.io">
-      <img src="https://img.shields.io/badge/🌐%20Visit%20Live%20Site-physicshub.github.io-blueviolet?style=for-the-badge" alt="Live Site" />
+    <a href="https://physicshub.app">
+      <img src="https://img.shields.io/badge/🌐%20Visit%20Live%20Site-physicshub.app-blueviolet?style=for-the-badge" alt="Live Site" />
     </a>
   </p>
 
@@ -61,7 +61,7 @@
 
 Try it instantly in your browser — no setup needed:
 
-🔗 **[physicshub.github.io](https://physicshub.github.io)**
+🔗 **[physicshub.app](https://physicshub.app)**
 
 ---
 
@@ -211,7 +211,7 @@ Distributed under the **MIT License**. See [`LICENSE`](https://github.com/Physic
 ---
 
 <div align="center">
-  <sub>Made with ❤️ by the PhysicsHub community · <a href="https://physicshub.github.io">physicshub.github.io</a></sub>
+  <sub>Made with ❤️ by the PhysicsHub community · <a href="https://physicshub.app">physicshub.app</a></sub>
   <br><br>
   <a href="https://github.com/PhysicsHub/physicshub.github.io/stargazers">
     <img src="https://img.shields.io/github/stars/PhysicsHub/physicshub.github.io?style=social" alt="Star on GitHub" />

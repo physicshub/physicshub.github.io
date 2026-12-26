@@ -37,7 +37,9 @@ Versioning is fully automatic via semantic-release; **never edit `version` in pa
 
 The strip exists because a static export cannot contain route handlers that read request-time data, and every `app/api/auth/*` handler reads cookies. Keying off the directory rather than an env var keeps CI, Vercel and every contributor's machine in agreement. If a build crashes mid-way `app/api` shows as deleted in `git status` — the next `build:static` restores it, or `git checkout app/api` does.
 
-The consequence for features: **anything under `app/api` does not exist on `physicshub.github.io`**. The blog editor calls `/api/publish` with a relative URL, so publishing only works on the Vercel deploy or in `next dev`.
+The consequence for features: **anything under `app/api` does not exist on `physicshub.app`**. The blog editor calls `/api/publish` with a relative URL, so publishing only works on the Vercel deploy or in `next dev`.
+
+**Domain.** The site lives at `https://physicshub.app` (DNS on Cloudflare, records "DNS only"; hosting is still GitHub Pages). `SITE_URL` in `app/(core)/constants/site.js` is the only place the app and build scripts read it from, so never hardcode it. The custom domain is set in the repo's _Settings → Pages_, not by a `CNAME` file, which Actions deploys ignore; keep it set there, because it is also what 301-redirects the old `physicshub.github.io` URLs. `physicshub/physicshub.github.io` is still the **repository** name, so GitHub links and API calls keep it. Database functions hold their own copy of the address (`private.sim_link`, `private.preset_url`).
 
 ### Route groups
 

@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import { SITE_URL } from "@/app/(core)/constants/site.js";
 
 const description =
   "Interactive physics theory: clear, visual guides to mechanics, waves, gravity and more — each paired with a hands-on PhysicsHub simulation.";
@@ -19,7 +20,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    url: "https://physicshub.github.io/blog",
+    url: `${SITE_URL}/blog`,
     title: "Physics Blog – Interactive Theory & Visual Guides | PhysicsHub",
     description,
   },
