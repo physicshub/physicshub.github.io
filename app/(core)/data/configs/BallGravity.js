@@ -1,5 +1,6 @@
 // app/data/configs/BallGravity.js
 
+import * as formulas from "../../engine/formulas.js";
 import { toPixels, toMeters } from "../../constants/Utils.js";
 import { gravityTypes, EARTH_G_SI } from "../../constants/Config.js";
 
@@ -101,7 +102,7 @@ export const SimInfoMapper = (state, context, refs) => {
   }
 
   // Energia cinetica
-  const kineticEnergy = 0.5 * mass * Math.pow(speedMs, 2);
+  const kineticEnergy = formulas.kineticEnergy(mass, speedMs);
 
   return {
     "v (velocity)": `${speedMs.toFixed(2)} m/s`,

@@ -1,3 +1,5 @@
+import * as formulas from "../../engine/formulas.js";
+
 // Initial values (SI units, Y-up physics coordinates)
 export const INITIAL_INPUTS = {
   bobMass: 1,
@@ -97,7 +99,7 @@ export const SimInfoMapper = (state) => {
   const posXM = pos.x;
   const speedMs = Math.abs(vel.x); // horizontal only
 
-  const kineticEnergy = 0.5 * mass * Math.pow(speedMs, 2);
+  const kineticEnergy = formulas.kineticEnergy(mass, speedMs);
 
   const displacement = currentLengthM - restLength;
 

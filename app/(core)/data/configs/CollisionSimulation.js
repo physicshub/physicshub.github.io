@@ -1,3 +1,5 @@
+import * as formulas from "../../engine/formulas.js";
+
 // Default simulation inputs
 export const INITIAL_INPUTS = {
   // Mass of both collision bodies
@@ -142,9 +144,9 @@ export const SimInfoMapper = ({ body1, body2, initialState }) => {
   const p2 = body2.params.mass * v2;
 
   // Kinetic energy
-  const ke1 = 0.5 * body1.params.mass * v1 * v1;
+  const ke1 = formulas.kineticEnergy(m1, v1);
 
-  const ke2 = 0.5 * body2.params.mass * v2 * v2;
+  const ke2 = formulas.kineticEnergy(m2, v2);
 
   return {
     "m₁ (mass)": `${m1.toFixed(2)} kg`,
