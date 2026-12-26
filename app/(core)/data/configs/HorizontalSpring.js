@@ -1,3 +1,4 @@
+import { kineticEnergy } from "../../engine/formulas.js";
 import { EARTH_G_SI } from "../../constants/Config.js";
 import { oscillation } from "./SpringConnection.js";
 
@@ -114,8 +115,8 @@ export const INPUT_FIELDS = [
 
 export const SimInfoMapper = (state) => {
   const { vel, mass, k, damping, attached, displacement, length } = state;
-  const kineticEnergy = 0.5 * mass * vel.x * vel.x;
-  const totalEnergy = state.potentialEnergyElastic + kineticEnergy;
+  const kinetic = kineticEnergy(mass, vel.x);
+  const totalEnergy = state.potentialEnergyElastic + kinetic;
 
   return {
     "L (spring length)": `${(attached ? length : length - Math.max(0, displacement)).toFixed(2)} m`,
@@ -131,7 +132,7 @@ export const SimInfoMapper = (state) => {
         }
       : { Spring: displacement < 0 ? "pushing" : "free, the block has left" }),
     "Eₑ (elastic energy)": `${state.potentialEnergyElastic.toFixed(2)} J`,
-    "Eₖ (kinetic energy)": `${kineticEnergy.toFixed(2)} J`,
+    "Eₖ (kinetic energy)": `${kinetic.toFixed(2)} J`,
     "Eₜₒₜ (total energy)": `${totalEnergy.toFixed(2)} J`,
   };
 };
