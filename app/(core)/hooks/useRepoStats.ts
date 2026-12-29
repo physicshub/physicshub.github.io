@@ -68,7 +68,7 @@ async function load() {
           ? repoData.stargazers_count
           : state.stars,
       contributors: Array.isArray(contributorsData)
-        ? contributorsData.length
+        ? contributorsData.filter((c) => c.type !== "Bot").length
         : state.contributors,
     };
     writeStored(next);

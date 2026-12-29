@@ -19,6 +19,8 @@ import {
   ORG_ID,
   WEBSITE_ID,
 } from "../../../(core)/constants/site.js";
+import { getRelatedArticles } from "../../../(core)/utils/relatedArticles.js";
+import { articleCover } from "../../../(core)/utils/coverName.js";
 import BlogPostContent from "./BlogPostContent.jsx";
 
 // Articles author their `date` as DD/MM/YYYY. Return an ISO date for schema
@@ -32,12 +34,13 @@ function toISODate(value) {
   return Number.isNaN(Date.parse(iso)) ? undefined : iso;
 }
 
-function firstImage(blog) {
+function socialImage(blog) {
+  if (articleCover(blog.slug)) return `${SITE_URL}/og/blog/${blog.slug}.jpg`;
   for (const section of blog.theory?.sections ?? []) {
     const image = section.blocks?.find((b) => b.type === "image" && b.src);
     if (image?.src) return image.src;
   }
-  return `${SITE_URL}/Thumbnail.jpg`;
+  return `${SITE_URL}/og/library.jpg`;
 }
 
 export async function generateStaticParams() {
@@ -68,13 +71,13 @@ export async function generateMetadata({ params }) {
       modifiedTime: modified,
       authors: [resolveAuthor(blog.author).name],
       tags: topics,
-      images: [firstImage(blog)],
+      images: [socialImage(blog)],
     },
     twitter: {
       card: "summary_large_image",
       title: blog.name,
       description: blog.desc,
-      images: [firstImage(blog)],
+      images: [socialImage(blog)],
     },
   };
 }
@@ -90,9 +93,7 @@ export default async function BlogPost({ params }) {
   const prevPost = blogsArray[currentIndex - 1] || null;
   const nextPost = blogsArray[currentIndex + 1] || null;
 
-  const relatedPosts = blogsArray
-    .filter((b) => b.slug !== slug && b.tags.some((t) => blog.tags.includes(t)))
-    .slice(0, 3);
+  const relatedPosts = getRelatedArticles(blog, blogsArray);
 
   const readingTime = blog.theory
     ? getReadingTime(getPlainText(blog.theory))
@@ -120,7 +121,7 @@ export default async function BlogPost({ params }) {
     headline: blog.name,
     description: blog.desc,
     ...(keyFact ? { abstract: keyFact } : {}),
-    image: [firstImage(blog)],
+    image: [socialImage(blog)],
     url: canonical,
     mainEntityOfPage: { "@type": "WebPage", "@id": canonical },
     isPartOf: { "@id": WEBSITE_ID },
@@ -153,7 +154,7 @@ export default async function BlogPost({ params }) {
       {
         "@type": "ListItem",
         position: 2,
-        name: "Blog",
+        name: "Articles",
         item: `${SITE_URL}/blog`,
       },
       { "@type": "ListItem", position: 3, name: blog.name, item: canonical },

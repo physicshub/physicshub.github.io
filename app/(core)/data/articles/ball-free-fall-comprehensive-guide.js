@@ -14,7 +14,7 @@ export const ballFreeFallBlog = {
     TAGS.ACCELERATION,
   ],
   date: "24/01/2026",
-  updated: "23/09/2026",
+  updated: "27/12/2026",
   theory: {
     sections: [
       {
@@ -137,6 +137,24 @@ export const ballFreeFallBlog = {
             ],
           },
           {
+            type: "sectionTitle",
+            text: "How fast does a ball dropped from height h on Mars land?",
+          },
+          {
+            type: "paragraph",
+            text: "A ball dropped from rest at height $h$ on Mars lands at $v = \\sqrt{2gh}$ with $g = 3.71\\ \\text{m/s}^2$, which is $v \\approx 2.72\\sqrt{h}$ (metres in, m/s out). From $2$ m that is about $3.9$ m/s. The same drop on Earth gives $6.3$ m/s: Mars landings are about $38\\%$ slower and the fall takes about $1.6$ times longer.",
+          },
+          {
+            type: "formula",
+            ref: "free-fall-speed",
+            latex:
+              "v = \\sqrt{2\\,g_{\\text{Mars}}\\,h} = \\sqrt{2 \\times 3.71 \\times 2} \\approx 3.9\\ \\text{m/s}",
+          },
+          {
+            type: "paragraph",
+            text: "It also works backwards. Measure the drop height $h$ and the landing speed $v$, and $g = v^2/(2h)$ tells you which world you are on. Mars's thin air barely slows a dense ball over a few metres, so ignoring drag is a good approximation.",
+          },
+          {
             type: "callout",
             calloutType: "tip",
             title: "Try it",
@@ -178,7 +196,7 @@ export const ballFreeFallBlog = {
             type: "callout",
             calloutType: "warning",
             title: "The simulation ignores air drag",
-            text: "The Ball Gravity simulation models gravity, wind, floor friction and bounce — not air resistance — so its ball never reaches a terminal velocity. The drag section above describes the real-world extension.",
+            text: "The Free Fall simulation models gravity, wind, floor friction and bounce — not air resistance — so its ball never reaches a terminal velocity. The drag section above describes the real-world extension.",
           },
           {
             type: "sectionTitle",
@@ -231,7 +249,7 @@ export const ballFreeFallBlog = {
             type: "list",
             ordered: false,
             items: [
-              "Drop a ball on any world, add wind and friction: [Ball Gravity simulation](/simulations/BallGravity).",
+              "Drop a ball on any world, add wind and friction: [Free Fall simulation](/simulations/BallGravity).",
               "What the floor does next: [How a bouncing ball works](/blog/physics-bouncing-ball-comprehensive-educational-guide).",
               "Add a launch speed and angle: [How projectile motion works](/blog/projectile-parabolic-motion).",
               "Code the drag and check it against the exact solution: [Simulating a falling object with air resistance](/blog/simulating-air-resistance-in-code).",

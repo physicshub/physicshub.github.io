@@ -5,6 +5,7 @@ import {
   LockAxis,
   drawSegment,
   toScreen,
+  SCENE_COLORS,
 } from "../app/(core)/engine/index.js";
 import {
   INITIAL_INPUTS,
@@ -64,14 +65,14 @@ export default createSimulation({
             p,
             { x: stopX, y: cartY - 0.22 },
             { x: stopX, y: cartY - 0.03 },
-            { color: "#f8fafc", weight: 6 }
+            { color: SCENE_COLORS.ink, weight: 6 }
           );
           drawSegment(p, cart.state.position, { x: pulleyX, y: cartY });
           drawSegment(p, { x: pulleyX, y: cartY }, hanger.state.position);
           const pulley = toScreen({ x: pulleyX, y: cartY });
           p.push();
-          p.fill("#64748b");
-          p.stroke("#cbd5e1");
+          p.fill(SCENE_COLORS.paper);
+          p.stroke(SCENE_COLORS.anchor);
           p.strokeWeight(2);
           p.circle(pulley.x, pulley.y, 18);
           p.pop();

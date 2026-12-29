@@ -5,6 +5,7 @@ import {
   collide1D,
   Vectors,
   toScreen,
+  SCENE_COLORS,
 } from "../app/(core)/engine/index.js";
 import { toMeters, toPixels } from "../app/(core)/constants/Utils.js";
 import {
@@ -239,7 +240,7 @@ function wallAndFloor() {
       const floorY = toScreen({ x: 0, y: 0 }).y;
 
       p.push();
-      p.stroke(150);
+      p.stroke(SCENE_COLORS.ground);
       p.strokeWeight(4);
       p.line(0, floorY, p.width, floorY);
       p.strokeWeight(5);
@@ -255,11 +256,11 @@ function blockLabels(bodies) {
     render(ctx) {
       const { p } = ctx;
       p.push();
-      p.fill(255);
+      p.fill(SCENE_COLORS.ink);
       p.noStroke();
       p.textAlign(p.CENTER);
       p.textSize(p.width < 600 ? 12 : 16);
-      p.textFont("Poppins");
+      p.textFont("sans-serif");
       for (const body of bodies) {
         const screen = toScreen(body.state.position);
         p.text(body.label, screen.x, screen.y - (toPixels(body.radius) + 14));

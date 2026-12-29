@@ -1,204 +1,148 @@
 /* ============================================================================
    BUTTONS
-   .ph-btn      → primary site button (landing, simulations, blog)
-   .btn-glow    → legacy neon button (404 page, simulation controls)
-   .back-to-home / .btn-close → one off controls
+   .ph-btn      the site button, shaped like the key of an instrument:
+                --primary (one per view), --ghost, --quiet, --danger; --sm
+   .ph-key      flat control that pops out of its bar when pointed at; --danger
+   .btn-glow    older name for the ghost button (404 page)
+   .btn-close   round close button
    ============================================================================ */
 
-.ph-btn {
-  --pad-x: 1.1rem;
-  --pad-y: 0.78rem;
+.ph-btn,
+.btn-glow {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.5rem;
-  padding: var(--pad-y) var(--pad-x);
-  border-radius: 14px;
-  text-decoration: none;
-  font-weight: 600;
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
   border: 1px solid transparent;
-  transition:
-    transform 0.4s ease,
-    box-shadow 0.4s ease,
-    background 0.4s ease,
-    text-shadow 0.4s ease;
-  will-change: transform;
+  border-radius: var(--radius);
+  font: inherit;
+  font-weight: 500;
+  line-height: 1.25;
+  text-decoration: none;
   cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.1s ease,
+    transform 0.1s ease;
+}
+
+.ph-btn:hover,
+.btn-glow:hover {
+  text-decoration: none;
 }
 
 .ph-btn--primary {
-  color: #001919;
-  background: linear-gradient(
-    180deg,
-    color-mix(in oklab, var(--accent-color), white 20%),
-    var(--accent-color)
-  );
-  box-shadow:
-    0 18px 38px color-mix(in oklab, var(--accent-color), transparent 68%),
-    inset 0 1px 0 rgba(255, 255, 255, 0.42);
+  color: var(--on-accent);
+  background: var(--accent-color);
+  box-shadow: inset 0 -3px 0 var(--button-edge);
 }
 
 .ph-btn--primary:hover {
-  transform: scale3d(1.03, 1.03, 1);
-  box-shadow: 0 10px 28px
-    color-mix(in oklab, var(--accent-color), transparent 68%);
+  background: color-mix(in oklab, var(--accent-color), white 14%);
 }
 
-.ph-btn--ghost {
-  color: var(--ph-fg);
-  background: color-mix(in oklab, var(--accent-color), transparent 92%);
-  border-color: color-mix(in oklab, var(--accent-color), transparent 60%);
+.ph-btn--ghost,
+.btn-glow {
+  color: var(--text-color);
+  background: var(--raised);
+  border-color: var(--line-strong);
+  box-shadow: inset 0 -3px 0 var(--border-color);
 }
 
-.ph-btn--ghost:hover {
-  background: color-mix(in oklab, var(--accent-color), transparent 86%);
-  transform: translateY(-1px);
+.ph-btn--ghost:hover,
+.btn-glow:hover {
+  border-color: var(--accent-color);
+}
+
+/* Pressing a key: the edge disappears and the face moves down. */
+.ph-btn:active:not(:disabled),
+.btn-glow:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: inset 0 0 0 transparent;
+}
+
+.ph-btn--quiet {
+  color: var(--text-color);
+  background: none;
+}
+
+.ph-btn--quiet:hover {
+  background: var(--raised);
+}
+
+/* What it does can't be undone. */
+.ph-btn--danger {
+  color: color-mix(in oklab, var(--error-color) 78%, var(--text-color));
+}
+
+.ph-btn--sm {
+  min-height: 2.25rem;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.875rem;
+}
+
+/* --- Pop-out key ------------------------------------------------------------ */
+
+/* For quiet controls that sit in a bar: icons, small links, menu triggers. Flat
+   at rest; pointed at, the face rises, its side shows and the base stays put.
+   Pressed, chosen (aria-pressed) or open (aria-expanded), it is pushed in. Size and padding belong to
+   the element; --key-rest gives it a fill at rest, --key-color its colour. */
+.ph-key {
+  position: relative;
+  border-radius: 0.75rem;
+  background: var(--key-rest, transparent);
+  transition:
+    background-color 0.15s,
+    box-shadow 0.35s var(--spring),
+    transform 0.35s var(--spring);
+}
+
+/* Not on touch screens, where a hover stays on after the tap. */
+@media (hover: hover) {
+  .ph-key:hover {
+    background: var(--raised);
+    box-shadow:
+      inset 0 0 0 1px var(--line-strong),
+      0 4px 0 var(--line-strong);
+    transform: translateY(-4px);
+  }
+
+  /* Covers the side too, or the pointer on it would make the key flicker. */
+  .ph-key:hover::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 -4px;
+  }
+}
+
+.ph-key:is(:active, [aria-expanded="true"], [aria-pressed="true"]) {
+  background: var(--raised);
+  box-shadow:
+    inset 0 0 0 1px var(--line-strong),
+    inset 0 3px 0 var(--button-edge);
+  transform: none;
+}
+
+/* It deletes something. A variable, because each bar sets its keys' colour. */
+.ph-key--danger {
+  --key-color: color-mix(in oklab, var(--error-color) 78%, var(--text-color));
+  color: var(--key-color);
 }
 
 /* A disabled button must look disabled, or a click on it reads as broken. */
 .ph-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
-  transform: none;
 }
 
 /* Larger call to action variant */
 .main-btn {
-  --pad-x: 1.35rem;
-  --pad-y: 0.9rem;
-  font-size: 1.05rem;
-}
-
-/* --- Neon outline button --------------------------------------------------- */
-
-.btn-glow {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.75rem 1.5rem;
-  border: 2px solid var(--accent-color);
-  border-radius: var(--border-radius);
-  color: var(--accent-color);
-  text-shadow: 0 0 4px var(--glow-color);
-  background: rgba(0, 230, 230, 0);
-  transition:
-    background 0.3s,
-    box-shadow 0.3s;
-  position: relative;
-  overflow: hidden;
-  cursor: pointer;
-}
-
-.btn-glow::before {
-  content: "";
-  position: absolute;
-  top: -50%;
-  left: -50%;
-  width: 200%;
-  height: 200%;
-  background: radial-gradient(
-    circle at center,
-    rgba(0, 230, 230, 0.4) 0%,
-    transparent 50%
-  );
-  opacity: 0;
-  transition:
-    opacity 0.5s,
-    transform 0.5s;
-  transform: scale(0);
-}
-
-.btn-glow:hover::before {
-  opacity: 1;
-}
-
-.btn-glow:hover {
-  background: rgba(0, 230, 230, 0.1);
-  box-shadow: 0 0 12px var(--accent-color);
-  transform: scale(1.05);
-  transition: transform 0.5s;
-}
-
-.btn-glow:active {
-  transform: scale(0.95);
-  transition: transform 0.1s;
-}
-
-[data-theme="light"] .btn-glow:hover {
-  background: rgba(0, 184, 184, 0.1);
-  box-shadow: 0 4px 12px rgba(0, 184, 184, 0.2);
-}
-
-/* --- Back to home ---------------------------------------------------------- */
-
-.back-to-home {
-  margin: 1.5rem 0.7rem;
-  text-align: left;
-}
-
-.back-to-home__link {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.75em 1.5em;
-  border: 0.1em solid var(--accent-color);
-  border-radius: 0.5rem;
-  background: rgba(0, 0, 0, 0);
-  color: var(--accent-color);
-  font-family: inherit;
-  text-shadow: 0 0 4px var(--accent-color);
-  overflow: hidden;
-  transition:
-    background 0.3s,
-    box-shadow 0.3s,
-    transform 0.1s;
-}
-
-.back-to-home__link::before {
-  content: "";
-  position: absolute;
-  top: -50%;
-  left: -50%;
-  width: 200%;
-  height: 200%;
-  background: radial-gradient(
-    circle at center,
-    rgba(0, 230, 230, 0.1) 0%,
-    transparent 50%
-  );
-  opacity: 0;
-  transform: scale(0);
-  transition:
-    opacity 0.5s,
-    transform 0.5s;
-}
-
-.back-to-home__link:hover::before {
-  opacity: 1;
-  transform: scale(1);
-}
-
-.back-to-home__link:hover,
-.back-to-home__link:focus {
-  background: rgba(0, 230, 230, 0.1);
-  box-shadow: 0 0 12px var(--accent-color);
-  transform: translateY(-4px);
-}
-
-.back-to-home__icon {
-  font-size: 1.25em;
-  line-height: 1;
-}
-
-.back-to-home__text {
-  line-height: 1;
-}
-
-@media (max-width: 768px) {
-  .back-to-home__link {
-    padding: 0.5rem;
-    font-size: 0.9rem;
-  }
+  min-height: 3rem;
+  padding-inline: 1.25rem;
+  font-size: 1.0625rem;
 }
 
 /* --- Round close button ---------------------------------------------------- */
@@ -209,7 +153,7 @@
   border: none;
   border-radius: 50%;
   background: transparent;
-  color: #5eead4;
+  color: var(--text-muted);
   font-size: 16px;
   cursor: pointer;
   display: flex;
@@ -219,13 +163,6 @@
 }
 
 .btn-close:hover {
-  background: rgba(45, 212, 191, 0.15);
-  transform: scale(1.1);
-}
-
-@media (max-width: 640px) {
-  .ph-btn {
-    width: 100%;
-    justify-content: center;
-  }
+  background: var(--raised);
+  color: var(--text-color);
 }

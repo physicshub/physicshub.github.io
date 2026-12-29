@@ -1,6 +1,6 @@
 "use client";
 
-import { createSimulation } from "../app/(core)/engine/index.js";
+import { createSimulation, SCENE_COLORS } from "../app/(core)/engine/index.js";
 import {
   INITIAL_INPUTS,
   INPUT_FIELDS,
@@ -60,10 +60,10 @@ export default createSimulation({
     return {};
   },
 
-  update({ inputs, refs, dt }) {
+  update({ inputs, refs, dt, steps }) {
     // The runtime hands us a fixed dt; this is the only clock the engine owns.
     if (!refs.dragging && inputs.autoRotate) {
-      refs.theta += ((inputs.rotationSpeed * Math.PI) / 180) * dt;
+      refs.theta += ((inputs.rotationSpeed * Math.PI) / 180) * dt * steps;
     }
   },
 
@@ -296,7 +296,7 @@ function drawCirclePanel(p, inputs, refs) {
 
   // Axes.
   p.strokeWeight(1);
-  p.stroke(120, 120, 130, 140);
+  p.stroke(SCENE_COLORS.guide);
   p.line(cx - R * 1.5, cy, cx + R * 1.5, cy);
   p.line(cx, cy - R * 1.5, cx, cy + R * 1.5);
 
@@ -305,7 +305,7 @@ function drawCirclePanel(p, inputs, refs) {
     const a = (deg * Math.PI) / 180;
     const tick = deg % 30 === 0 ? R * 0.06 : R * 0.03;
     p.strokeWeight(deg % 30 === 0 ? 1.5 : 1);
-    p.stroke(180, 180, 190, 120);
+    p.stroke(SCENE_COLORS.guide);
     const from = unitToScreen(cx, cy, R - tick, Math.cos(a), Math.sin(a));
     const to = unitToScreen(cx, cy, R + tick, Math.cos(a), Math.sin(a));
     p.line(from.x, from.y, to.x, to.y);
@@ -330,7 +330,7 @@ function drawCirclePanel(p, inputs, refs) {
   drawRayAndPoint(p, inputs, cx, cy, R, theta);
 
   p.textSize(12);
-  p.fill(200, 200, 210);
+  p.fill(SCENE_COLORS.ink);
   p.noStroke();
   p.text("Unit circle", cx, p.height * 0.04);
   p.text(
@@ -380,14 +380,11 @@ function drawSegment(p, from, to, color, label) {
   // Tiny label at the segment midpoint.
   const mx = (from.x + to.x) / 2;
   const my = (from.y + to.y) / 2;
-  p.noFill();
-  p.stroke(40, 40, 48);
-  p.strokeWeight(1);
+  p.noStroke();
+  p.fill(SCENE_COLORS.paper);
   p.rectMode(p.CENTER);
   p.rect(mx, my, 40, 16, 4);
-  p.stroke(0);
-  p.noStroke();
-  p.fill(220);
+  p.fill(SCENE_COLORS.ink);
   p.textSize(10);
   p.text(label, mx, my);
   p.rectMode(p.CORNER);
@@ -400,7 +397,7 @@ function drawProjections(p, inputs, cx, cy, R, theta) {
   const P = unitToScreen(cx, cy, R, cos, sin);
 
   p.push();
-  p.stroke(255, 255, 255, 120);
+  p.stroke(`${SCENE_COLORS.ink}78`);
   p.strokeWeight(1);
   p.drawingContext.setLineDash([4, 4]);
   p.line(P.x, cy, P.x, P.y);
@@ -408,7 +405,7 @@ function drawProjections(p, inputs, cx, cy, R, theta) {
   p.drawingContext.setLineDash([]);
 
   p.noStroke();
-  p.fill(230, 230, 240);
+  p.fill(SCENE_COLORS.ink);
   p.textSize(11);
   p.textAlign(p.RIGHT, p.CENTER);
   p.text(`cos = ${cos.toFixed(2)}`, P.x, cy + 18);
@@ -427,13 +424,13 @@ function drawTriangle(p, cx, cy, R, theta) {
 
   p.push();
   p.strokeWeight(1.5);
-  p.stroke(240, 240, 250, 200);
-  p.fill(70, 80, 140, 40);
+  p.stroke(`${SCENE_COLORS.ink}c8`);
+  p.fill(`${SCENE_COLORS.ink}14`);
   p.rectMode(p.CORNER);
   p.triangle(O.x, O.y, F.x, F.y, P.x, P.y);
 
   p.noStroke();
-  p.fill(240, 240, 250);
+  p.fill(SCENE_COLORS.ink);
   p.textSize(11);
   p.text("adj = |cosθ|", (O.x + F.x) / 2, (O.y + F.y) / 2 + 14);
   p.text("opp = |sinθ|", (F.x + P.x) / 2 + 14, (F.y + P.y) / 2);
@@ -442,7 +439,7 @@ function drawTriangle(p, cx, cy, R, theta) {
   // SOH-CAH-TOA hint.
   p.textAlign(p.CENTER, p.TOP);
   p.textSize(10);
-  p.fill(180, 180, 200);
+  p.fill(SCENE_COLORS.guide);
   p.text(
     "SOH sin=opp/hyp · CAH cos=adj/hyp · TOA tan=opp/adj",
     cx,
@@ -459,14 +456,14 @@ function drawRayAndPoint(p, inputs, cx, cy, R, theta) {
 
   // Faint ray beyond P.
   p.push();
-  p.stroke(255, 255, 255, 60);
+  p.stroke(`${SCENE_COLORS.ink}3c`);
   p.strokeWeight(1);
   const ext = unitToScreen(cx, cy, R * 1.6, cos, sin);
   p.line(cx, cy, ext.x, ext.y);
 
   // The point itself.
   p.strokeWeight(3);
-  p.stroke(20, 20, 26);
+  p.stroke(SCENE_COLORS.paper);
   p.fill(inputs.pointColor);
   p.circle(P.x, P.y, inputs.radius * 26);
 
@@ -512,7 +509,7 @@ function drawGraphPanel(p, inputs, theta) {
 
   // Panel frame.
   p.strokeWeight(1);
-  p.stroke(90, 90, 100);
+  p.stroke(SCENE_COLORS.guide);
   p.noFill();
   p.rect(box.x0, box.y0, box.x1 - box.x0, box.y1 - box.y0);
 
@@ -521,11 +518,11 @@ function drawGraphPanel(p, inputs, theta) {
     const step = invDef ? 1 : Math.PI / 2;
     for (let i = Math.ceil(xMin / step); i <= Math.floor(xMax / step); i++) {
       const px = mapX(i * step);
-      p.stroke(70, 70, 80, i % 2 === 0 ? 150 : 90);
+      p.stroke(`${SCENE_COLORS.ink}${i % 2 === 0 ? "30" : "1c"}`);
       p.line(px, box.y0, px, box.y1);
     }
     for (let j = Math.ceil(yMin); j <= Math.floor(yMax); j++) {
-      p.stroke(70, 70, 80, 120);
+      p.stroke(`${SCENE_COLORS.ink}26`);
       p.line(box.x0, mapY(j), box.x1, mapY(j));
     }
   }
@@ -577,7 +574,7 @@ function drawGraphPanel(p, inputs, theta) {
 
   // Title.
   p.noStroke();
-  p.fill(220, 220, 230);
+  p.fill(SCENE_COLORS.ink);
   p.textAlign(p.CENTER, p.TOP);
   p.text(
     `y = ${invDef ? def.label : `A·${def.label}`}`,
@@ -605,7 +602,7 @@ function drawAsymptotes(p, box, inputs, xMin, xMax, mapX) {
   if (w <= 0) return;
 
   p.strokeWeight(1);
-  p.stroke(255, 255, 255, 45);
+  p.stroke(`${SCENE_COLORS.ink}40`);
   p.drawingContext.setLineDash([4, 4]);
   for (let k = k0; k <= k1; k++) {
     const x = (kink - phase + k * Math.PI) / w;
@@ -665,7 +662,7 @@ function drawMarker(
   const mY = clamp(mapY(markerY), mapY(yMin), mapY(yMax));
 
   p.push();
-  p.stroke(255, 255, 255, 130);
+  p.stroke(`${SCENE_COLORS.ink}82`);
   p.strokeWeight(1);
   p.drawingContext.setLineDash([3, 3]);
   p.line(mapX(xMin), mY, mX, mY);
@@ -673,7 +670,7 @@ function drawMarker(
 
   p.drawingContext.setLineDash([]);
   p.strokeWeight(3);
-  p.stroke(20, 20, 26);
+  p.stroke(SCENE_COLORS.paper);
   p.fill(inputs.pointColor);
   p.circle(mX, mY, 9);
   p.pop();

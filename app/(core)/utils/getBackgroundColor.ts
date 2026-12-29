@@ -1,6 +1,7 @@
 export default function getBackgroundColor(): number[] | null {
-  const bodyBg = getComputedStyle(document.body).backgroundColor;
-  const matches = bodyBg.match(/\d+/g);
+  // The stage paints the canvas frame, so the sketch and its frame are one.
+  const surface = document.querySelector(".screen") ?? document.body;
+  const matches = getComputedStyle(surface).backgroundColor.match(/\d+/g);
 
   if (!matches) {
     return null;

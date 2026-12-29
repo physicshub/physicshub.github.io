@@ -1,535 +1,1253 @@
 /* ============================================================================
-   HEADER — fixed top bar: logo, primary navigation, header controls.
-
-   Layout
-     .header          fixed, full-width, blurred bar (z: --z-header)
-       .header-inner  centered 1200px flex row: logo · nav · controls · toggle
-     .nav-backdrop    dimmed layer behind the mobile drawer (sibling of
-                      .header so it escapes the bar's backdrop-filter
-                      containing block; < 1080px only)
-
-   Responsive tiers (every control keeps a fixed size inside a tier, so the
-   bar never shifts once auth / curriculum detection / repo stats land):
-     >= 1280px     full bar: nav inline, GitHub badge with its stat carousel
-     1080–1279px   GitHub badge collapses to its icon, nav tightens
-     < 1080px      nav moves to the drawer (DRAWER_QUERY in Header.jsx), the
-                   GitHub badge moves into the drawer, toggle closes the row
-     < 640px       curriculum / language triggers drop code + chevron and
-                   become squares, like theme and account
-     < 400px       everything shrinks one step to fit a 320px phone
-
-   Every selector here is class-scoped on purpose: bare `nav` / `nav a` rules
-   used to leak into unrelated navs (e.g. the blog breadcrumb).
+   HEADER — fixed bar, 64px at the top of the page (--header-height); once
+   scrolled (.sticky) it tightens and lifts off the content.
+     .header-nav, .header-search   inline from 1024px
+     .project-menu                 About and Contribute, under "Project"
+     .suggest                      suggestions under the search
+     .header-panel                 settings; below 1024px the full-screen menu
    ============================================================================ */
 
 :root {
-  /* Side of every square header control (theme, account, menu toggle, and
-     the curriculum / language triggers once they collapse). */
-  --header-control-size: 2.75rem;
-
-  /* Stacking order for the header system. */
-  --z-header-backdrop: 1990;
   --z-header: 2000;
-  --z-header-drawer: 2020;
 }
-
-/* --- Bar ----------------------------------------------------------------- */
 
 .header {
   position: fixed;
   inset: 0 0 auto 0;
   z-index: var(--z-header);
-  padding: 1rem clamp(1rem, 5vw, 2rem);
-  padding-right: max(clamp(1rem, 5vw, 2rem), env(safe-area-inset-right));
-  padding-left: max(clamp(1rem, 5vw, 2rem), env(safe-area-inset-left));
+  height: var(--header-height);
+  padding-inline: max(1.25rem, env(safe-area-inset-right));
   border-bottom: 1px solid var(--border-color);
-  /* Resolved on .header so it follows the theme on <body data-theme>. */
   background: color-mix(in oklab, var(--bg-color), transparent 28%);
   backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   transition:
-    padding 0.3s ease,
-    box-shadow 0.3s ease,
-    background 0.3s ease;
+    height 0.45s var(--spring),
+    box-shadow 0.3s,
+    background-color 0.3s;
 }
 
-/* Browsers without backdrop-filter (older Firefox, some in-app webviews)
-   get a near-opaque bar instead of an unreadable transparent one. */
-@supports not (
-  (backdrop-filter: blur(12px)) or (-webkit-backdrop-filter: blur(12px))
-) {
-  .header {
-    background: color-mix(in oklab, var(--bg-color), transparent 6%);
-  }
-}
-
-/* Past the scroll threshold: tighten the bar and lift it off the page.
-   The bar stays put — it never slides out of reach. */
 .header.sticky {
-  padding-top: 0.55rem;
-  padding-bottom: 0.55rem;
+  height: 3.25rem;
   background: color-mix(in oklab, var(--bg-color), transparent 8%);
-  box-shadow: 0 2px 18px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--shadow-pop);
 }
 
 .header-inner {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: clamp(0.5rem, 2.5vw, 1.5rem);
+  gap: 0.75rem;
   max-width: var(--max-content-width);
+  height: 100%;
   margin-inline: auto;
 }
 
-/* --- Logo -------------------------------------------------------------------- */
-
 .logo {
   display: inline-flex;
-  flex-shrink: 0;
+  flex: none;
+  align-items: center;
+  gap: 0.625rem;
+  color: var(--text-color);
 }
 
-.logo img {
-  height: clamp(2.5rem, 8vw, 3rem);
-  width: auto;
-  border-radius: 10%;
-  transition: transform 0.3s ease;
+.logo .logo__name {
+  height: 1.4375rem;
 }
 
-@media (hover: hover) {
-  .logo img:hover {
-    transform: scale(1.05);
-  }
+.logo:hover {
+  text-decoration: none;
 }
 
-/* --- Menu toggle (drawer trigger, < 1080px) ------------------------------
-   Same square as the curriculum / language / account triggers, so the right
-   end of the bar reads as one row of controls. */
-
-.menu-toggle {
-  display: none;
-  flex-shrink: 0;
-  place-items: center;
-  width: var(--header-control-size);
-  height: var(--header-control-size);
-  padding: 0;
-  border: 1px solid var(--border-color);
-  border-radius: 0.75rem;
-  background: var(--bg-color);
+.logo svg:first-child {
+  width: 1.875rem;
+  height: 1.875rem;
   color: var(--accent-color);
-  font-size: 1.15rem;
-  line-height: 1;
-  cursor: pointer;
-  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.12);
-  transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
+  transition: rotate 0.9s var(--spring);
 }
 
-.menu-toggle:hover,
-.menu-toggle:focus-visible {
-  border-color: var(--accent-color);
-  box-shadow: 0 0 0 2px
-    color-mix(in oklab, var(--accent-color), transparent 75%);
-  outline: none;
+/* One step of the mark's symmetry: it ends looking the same. */
+.logo:hover svg:first-child,
+.header.sticky .logo svg:first-child {
+  rotate: 60deg;
 }
 
-/* --- Primary navigation --------------------------------------------------- */
+.header.sticky .logo:hover svg:first-child {
+  rotate: 120deg;
+}
 
-.nav-menu {
+/* --- Sections -------------------------------------------------------------- */
+
+.header-nav {
   position: relative;
-  z-index: 1;
-  flex: 1;
-  min-width: 0;
   display: flex;
-  justify-content: center;
+  flex: none;
+  margin-right: auto;
+  margin-left: 0.75rem;
+  transition: opacity 0.2s;
 }
 
-.nav-list {
+.header-nav__pill {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: var(--pill-w, 0);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  opacity: 0;
+  transform: translateX(var(--pill-x, 0));
+  transition: opacity 0.15s;
+}
+
+/* Only a pill already on screen travels; see moveTo in HeaderNav.jsx. */
+.header-nav[data-lit] .header-nav__pill {
+  opacity: 1;
+  transition:
+    opacity 0.15s,
+    width 0.55s var(--spring),
+    transform 0.55s var(--spring);
+}
+
+.header-link {
   position: relative;
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: clamp(0.5rem, 1.8vw, 2.5rem);
-  list-style: none;
-}
-
-.nav-link {
-  position: relative;
-  display: inline-block;
-  padding: 0.5rem 0.25rem;
-  color: var(--text-color);
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding-inline: 0.875rem;
+  border-radius: 999px;
+  color: var(--text-muted);
+  font-weight: 500;
   white-space: nowrap;
-  transition: color 0.25s ease;
+  transition: color 0.15s;
 }
 
-.nav-link:hover,
-.nav-link:focus-visible {
+button.header-link {
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: inherit;
+  cursor: pointer;
+}
+
+.header-link:hover {
+  color: var(--text-color);
+  text-decoration: none;
+}
+
+.header-link:is([aria-current], [aria-expanded="true"]) {
+  color: var(--text-color);
+}
+
+.header-link:active .glyph {
+  scale: 0.85;
+}
+
+/* Small drawings that move by their own physics while pointed at. */
+.glyph {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: scale 0.4s var(--spring);
+}
+
+.header-link:is(:hover, :focus-visible, [aria-current], [aria-expanded="true"])
+  .glyph {
   color: var(--accent-color);
 }
 
-.nav-link.active {
-  color: var(--accent-color);
+.glyph-solid {
+  fill: currentcolor;
 }
 
-/* Hover underline that grows from the left (inactive links only — the active
-   link carries the sliding indicator below). */
-.nav-link::after {
-  content: "";
+.glyph-swing {
+  transform-origin: 10px 3.5px;
+}
+
+:is(.header-nav, .header-panel, .ld, .pj, .footer)
+  :is(a, button):is(:hover, :focus-visible)
+  .glyph-swing {
+  animation: glyph-swing 1.1s infinite;
+}
+
+:is(.header-nav, .header-panel, .ld, .pj, .footer)
+  :is(a, button):is(:hover, :focus-visible)
+  .glyph-wave {
+  animation: glyph-wave 1s linear infinite;
+}
+
+.glyph-orbit {
+  transform-origin: 10px 10px;
+}
+
+:is(.header-nav, .header-panel, .ld, .pj, .footer)
+  :is(a, button):is(:hover, :focus-visible)
+  .glyph-orbit {
+  animation: glyph-orbit 1.4s linear infinite;
+}
+
+@keyframes glyph-orbit {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.glyph-write {
+  stroke-dasharray: 1;
+}
+
+:is(.header-nav, .header-panel, .ld, .pj, .footer)
+  :is(a, button):is(:hover, :focus-visible)
+  .glyph-write {
+  animation: glyph-write 0.35s backwards;
+}
+
+:is(.header-link, .ld-key, .ld-reasons, .footer) .glyph-write:nth-of-type(3) {
+  animation-delay: 0.2s;
+}
+
+:is(.header-link, .ld-key, .ld-reasons, .footer) .glyph-write:nth-of-type(4) {
+  animation-delay: 0.4s;
+}
+
+/* From rest to one side and back and forth: cosine-like easing throughout. */
+@keyframes glyph-swing {
+  0%,
+  50%,
+  100% {
+    animation-timing-function: cubic-bezier(0.36, 0.55, 0.64, 1);
+    transform: rotate(0);
+  }
+
+  25% {
+    animation-timing-function: cubic-bezier(0.36, 0, 0.64, 0.45);
+    transform: rotate(28deg);
+  }
+
+  75% {
+    animation-timing-function: cubic-bezier(0.36, 0, 0.64, 0.45);
+    transform: rotate(-28deg);
+  }
+}
+
+@keyframes glyph-wave {
+  to {
+    transform: translateX(12px);
+  }
+}
+
+@keyframes glyph-write {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* "Project": the two pages about PhysicsHub itself. */
+.header-link__caret {
+  width: 0.625rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  transition: rotate 0.4s var(--spring);
+}
+
+.header-link[aria-expanded="true"] .header-link__caret {
+  rotate: 180deg;
+}
+
+.project-menu {
   position: absolute;
-  left: 0.25rem;
-  right: 0.25rem;
-  bottom: -1px;
-  height: 2px;
-  background: var(--accent-color);
-  border-radius: 2px;
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 0.25s ease;
+  top: calc(100% + 0.875rem);
+  right: 0;
+  display: grid;
+  width: 21rem;
+  padding: 0.5rem;
+  border: 1px solid var(--border-color);
+  border-radius: 1rem;
+  background: var(--raised);
+  box-shadow: var(--shadow-pop);
+  transform-origin: 80% 0;
+  animation: pop-in 0.4s var(--spring);
 }
 
-.nav-link:hover::after,
-.nav-link:focus-visible::after {
-  transform: scaleX(1);
-}
-
-.nav-link.active::after {
+.project-menu[hidden] {
   display: none;
 }
 
-/* Sliding indicator under the active link — positioned from Nav.tsx. */
-.nav-underline {
-  position: absolute;
-  bottom: -1px;
-  left: 0;
-  height: 2px;
-  background: var(--accent-color);
-  border-radius: 2px;
+.project-menu a {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 0.75rem;
+  border-radius: 0.625rem;
+  color: var(--text-color);
+}
+
+.project-menu a:is(:hover, [aria-current]) {
+  background: var(--accent-soft);
+  text-decoration: none;
+}
+
+.project-menu .glyph {
+  width: 1.75rem;
+  height: 1.75rem;
+  color: var(--accent-color);
+}
+
+.project-menu span {
+  display: grid;
+}
+
+.project-menu b {
+  font-weight: 600;
+}
+
+.project-menu small {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+/* --- Search ---------------------------------------------------------------- */
+
+.header-search {
+  position: relative;
+  display: flex;
+  flex: 0 1 17.5rem;
+  align-items: center;
+  gap: 0.625rem;
+  min-width: 0;
+  height: 2.5rem;
+  padding-inline: 1rem;
+  border-radius: 999px;
+  background: var(--card-bg);
+  color: var(--text-muted);
   transition:
-    left 0.3s ease,
-    width 0.3s ease;
+    flex-basis 0.5s var(--spring),
+    margin 0.5s var(--spring),
+    background-color 0.15s;
+}
+
+.header-search:hover {
+  background: var(--color-background-hover);
+}
+
+.header-search:focus-within {
+  outline: 2px solid var(--focus-ring);
+}
+
+/* While searching, the field stretches over the sections, which step aside. */
+.header-inner > .header-search:focus-within {
+  z-index: 1;
+  flex-basis: 36rem;
+  margin-left: -22rem;
+}
+
+.header-inner:has(> .header-search:focus-within) > .header-nav {
+  opacity: 0;
   pointer-events: none;
 }
 
-/* Close button and GitHub link — only shown inside the mobile drawer. */
-.nav-close,
-.nav-drawer-github {
+.header-search__lens {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  transition: rotate 0.5s var(--spring);
+}
+
+.header-search:focus-within .header-search__lens {
+  color: var(--accent-color);
+  rotate: -90deg;
+}
+
+.header-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--text-color);
+  font: inherit;
+  font-size: 0.9375rem;
+  text-overflow: ellipsis;
+}
+
+.header-search input::placeholder {
+  color: var(--text-muted);
+}
+
+.suggest {
+  position: absolute;
+  top: calc(100% + 0.625rem);
+  right: 0;
+  /* The controls on its right take about 15rem: stay inside at 1024px too. */
+  width: min(46rem, calc(100vw - 17rem));
+  max-height: calc(100dvh - var(--header-height) - 1.5rem);
+  overflow-y: auto;
+  border: 1px solid var(--border-color);
+  border-radius: 1rem;
+  background: var(--raised);
+  box-shadow: var(--shadow-pop);
+  color: var(--text-color);
+  transform-origin: 85% 0;
+  animation: pop-in 0.4s var(--spring);
+}
+
+/* Simulations on the left; formulas over articles on the right. */
+.suggest__list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto 1fr;
+}
+
+.suggest__group {
+  min-width: 0;
+  padding: 0.75rem;
+}
+
+.suggest__group--simulations {
+  grid-row: 1 / 3;
+}
+
+.suggest__group--simulations ~ .suggest__group {
+  grid-column: 2;
+  border-left: 1px solid var(--border-color);
+}
+
+.suggest__group--formulas + .suggest__group--articles {
+  border-top: 1px solid var(--border-color);
+}
+
+/* No simulations: what is left takes the full width. */
+.suggest__group:not(
+  .suggest__group--simulations,
+  .suggest__group--simulations ~ *
+),
+.suggest__group--simulations:only-child {
+  grid-column: 1 / -1;
+}
+
+.suggest__title {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  padding: 0.25rem 0.625rem 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.suggest__title span {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.suggest__item,
+.suggest__more {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.25rem;
+  padding: 0.375rem 0.625rem;
+  border-radius: 0.625rem;
+  color: var(--text-color);
+}
+
+.suggest__more {
+  min-height: 2.5rem;
+  color: var(--accent-color);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+:is(.suggest__item, .suggest__more):hover {
+  text-decoration: none;
+}
+
+:is(.suggest__item, .suggest__more)[aria-selected="true"] {
+  background: var(--accent-soft);
+}
+
+.suggest__text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.suggest__text b {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.suggest__text mark {
+  background: none;
+  color: var(--accent-color);
+  font-weight: 600;
+}
+
+.suggest__text small {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.suggest__art {
+  flex: none;
+  overflow: hidden;
+  border-radius: 0.5rem;
+  background: var(--bg-color);
+}
+
+.suggest__art--simulations {
+  width: 5rem;
+}
+
+.suggest__art--simulations .dg :is(path, line, circle, ellipse, polyline) {
+  stroke-width: 5;
+}
+
+.suggest__art--formulas {
+  display: grid;
+  align-items: center;
+  justify-content: safe center;
+  width: 8rem;
+  height: 2.75rem;
+  padding-inline: 0.375rem;
+  font-size: 0.75rem;
+}
+
+/* Wider than its plate: cut at the end, never wrapped. */
+.suggest__art--formulas .katex {
+  font-size: 1.1em;
+  white-space: nowrap;
+}
+
+.suggest__empty {
+  margin: 0;
+  padding: 1.25rem;
+  color: var(--text-muted);
+}
+
+.suggest__empty:empty {
   display: none;
 }
 
-/* --- Header controls (GitHub · curriculum · language · theme · account) -- */
-
-.controls {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: clamp(0.3rem, 1.5vw, 0.75rem);
-  flex-shrink: 0;
-  /* Below 1080px the nav leaves the row: push the controls to the right. */
-  margin-left: auto;
-}
-
-/* Tailwind sizes the theme button (size-11); the tiers below resize it with
-   the other squares. Unlayered CSS wins over Tailwind's utilities layer. */
-.header .theme-toggle {
-  flex-shrink: 0;
-  width: var(--header-control-size);
-  height: var(--header-control-size);
-}
-
-/* --- Compact desktop (1080–1279px) -----------------------------------------
-   Logo + six links + five controls need ~1200px at full size. Collapse the
-   GitHub badge to its icon (its label stays in aria-label/title) and tighten
-   the links before giving up and moving the nav into the drawer. */
-@media (max-width: 1279px) {
-  .nav-link {
-    font-size: 0.95rem;
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
   }
 }
 
-/* --- Mobile drawer (< 1080px): nav slides in from the right ------------ */
+/* --- GitHub ---------------------------------------------------------------- */
 
-.nav-backdrop {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  height: 100dvh;
-  z-index: var(--z-header-backdrop);
+.gh-stars {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.875rem 0.25rem 0.75rem;
+  color: var(--text-color);
+}
+
+.gh-stars:hover {
+  text-decoration: none;
+}
+
+.gh-stars > svg {
+  font-size: 1.625rem;
+}
+
+.gh-stars__text {
+  display: grid;
+  line-height: 1.2;
+}
+
+.gh-stars b {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.gh-stars b svg {
+  color: var(--warning-color);
+  font-size: 0.875rem;
+  transition: rotate 0.7s var(--spring);
+}
+
+/* A fifth of a turn: a star comes back to itself. */
+.gh-stars:hover b svg {
+  rotate: 72deg;
+}
+
+.gh-stars__count {
+  min-width: 2ch;
+  min-height: 1.2em;
+}
+
+.gh-stars__unit {
   display: none;
+}
+
+.gh-stars small {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+/* --- Theme ----------------------------------------------------------------- */
+
+.theme-toggle,
+.header-trigger {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  color: var(--text-color);
+  cursor: pointer;
+}
+
+.theme-toggle svg {
+  width: 1.375rem;
+  height: 1.375rem;
+  overflow: visible;
+  fill: currentcolor;
+  rotate: 40deg;
+  transition: rotate 0.6s var(--spring);
+}
+
+.theme-toggle__shadow {
+  fill: #000;
+  transition: transform 0.6s var(--spring);
+}
+
+.theme-toggle__disc {
+  transform-origin: 9px 9px;
+  transition: transform 0.6s var(--spring);
+}
+
+.theme-toggle__ray {
+  transform: scale(0);
+  transform-origin: 17px 9px;
+  transition: transform 0.45s var(--spring);
+}
+
+.theme-toggle {
+  --key-rest: var(--card-bg);
+}
+
+[data-theme="light"] .theme-toggle svg {
+  rotate: 90deg;
+}
+
+[data-theme="light"] .theme-toggle__shadow {
+  transform: translateX(15px);
+}
+
+[data-theme="light"] .theme-toggle__disc {
+  transform: scale(0.625);
+}
+
+[data-theme="light"] .theme-toggle__ray {
+  transform: scale(1);
+  transition-delay: calc(var(--i) * 0.05s);
+}
+
+/* Only names for the button: out of the grid, or they push the icon up. */
+.header-trigger > span {
+  position: absolute;
+}
+
+/* --- Settings -------------------------------------------------------------- */
+
+.glyph--sliders circle {
+  fill: var(--bg-color);
+  transition: transform 0.5s var(--spring);
+}
+
+.header-trigger:is(:hover, [aria-expanded="true"]) .glyph--sliders {
+  color: var(--accent-color);
+}
+
+.header-trigger:is(:hover, [aria-expanded="true"])
+  .glyph--sliders
+  circle:nth-of-type(odd) {
+  transform: translateX(6px);
+}
+
+.header-trigger:is(:hover, [aria-expanded="true"])
+  .glyph--sliders
+  circle:nth-of-type(even) {
+  transform: translateX(-6px);
+}
+
+.glyph--burger,
+.header-trigger__menu {
+  display: none;
+}
+
+.header-panel {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  display: grid;
+  gap: 1.5rem;
+  width: min(26.5rem, calc(100vw - 2.5rem));
+  max-height: calc(100dvh - var(--header-height) - 1.5rem);
+  padding: 1.25rem;
+  overflow-y: auto;
+  border: 1px solid var(--border-color);
+  border-radius: 1rem;
+  background: var(--raised);
+  box-shadow: var(--shadow-pop);
+  transform-origin: 80% 0;
+  animation: pop-in 0.4s var(--spring);
+}
+
+.header-panel[hidden],
+.header-panel__menu {
+  display: none;
+}
+
+.setting {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
-  background: rgba(6, 10, 20, 0.62);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+}
+
+.setting legend,
+.setting__row {
+  padding: 0;
+  font-weight: 600;
+}
+
+.setting legend {
+  margin-bottom: 0.5rem;
+}
+
+.setting__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.setting__reset {
+  justify-self: start;
+  padding: 0.25rem 0;
+  border: 0;
+  background: none;
+  color: var(--accent-color);
+  font: 500 0.875rem var(--font-sans);
+  cursor: pointer;
+}
+
+/* Big keys with a flag: they go down when pressed, like the buttons. */
+.tiles {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+}
+
+.tile {
+  position: relative;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 0.375rem;
+  padding: 0.625rem 0.125rem 0.5rem;
+  border: 2px solid var(--border-color);
+  border-bottom-width: 4px;
+  border-radius: 0.875rem;
+  text-align: center;
+  cursor: pointer;
+}
+
+.tile input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
   opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.3s ease;
+  cursor: pointer;
 }
 
-[data-theme="light"] .nav-backdrop {
-  background: rgba(255, 255, 255, 0.72);
+.tile > span:last-child {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.2;
 }
 
-.nav-backdrop.open {
-  opacity: 1;
-  pointer-events: auto;
+.tile:hover {
+  background: var(--color-background-hover);
 }
 
-@media (max-width: 1079px) {
-  .nav-backdrop {
-    display: block;
-  }
+.tile:active {
+  margin-top: 2px;
+  border-bottom-width: 2px;
+}
 
-  .menu-toggle {
-    display: inline-grid;
-  }
+.tile:has(:checked) {
+  border-color: var(--accent-color);
+  background: var(--accent-soft);
+}
 
-  .nav-menu {
-    position: fixed;
-    inset: 0 0 0 auto;
-    z-index: var(--z-header-drawer);
-    display: block;
-    width: min(86vw, 360px);
-    height: 100vh;
-    height: 100dvh;
-    padding-top: max(5rem, calc(env(safe-area-inset-top) + 4.25rem));
-    padding-right: env(safe-area-inset-right);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    background: color-mix(in oklab, var(--bg-color), black 6%);
-    border-left: 1px solid
-      color-mix(in oklab, var(--accent-color), transparent 70%);
-    box-shadow: -20px 0 40px rgba(0, 0, 0, 0.35);
-    transform: translateX(100%);
-    transition: transform 0.35s ease;
-  }
+.tile:has(:checked) .flag {
+  animation: flag-pick 0.5s var(--spring);
+}
 
-  .header.open .nav-menu {
-    transform: translateX(0);
-  }
+.tile:has(:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
 
-  .nav-close {
-    position: absolute;
-    top: 1rem;
-    right: 1rem;
-    display: inline-grid;
-    place-items: center;
-    width: 2.75rem;
-    height: 2.75rem;
-    border: 1px solid color-mix(in oklab, var(--accent-color), transparent 65%);
-    border-radius: 999px;
-    background: color-mix(in oklab, var(--accent-color), transparent 88%);
-    color: var(--accent-color);
-    font-size: 1.05rem;
-    line-height: 1;
-    cursor: pointer;
-    transition:
-      background 0.2s ease,
-      transform 0.2s ease;
+@keyframes flag-pick {
+  from {
+    rotate: -10deg;
+    scale: 0.8;
   }
+}
 
-  @media (hover: hover) {
-    .nav-close:hover {
-      background: color-mix(in oklab, var(--accent-color), transparent 80%);
-      transform: translateY(-1px);
-    }
-  }
+.flag {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  width: 2.75rem;
+  border-radius: 0.625rem;
+}
 
-  .nav-list {
-    flex-direction: column;
-    align-items: stretch;
-    justify-content: flex-start;
-    gap: 0.25rem;
-    padding: 1.25rem;
-  }
+.flag svg {
+  display: block;
+  width: 100%;
+}
 
-  .nav-link {
-    display: block;
-    padding: 0.85rem 1rem;
-    border-radius: var(--border-radius);
-    font-size: 1rem;
-  }
+/* The thickness of a toy, and an edge for the white parts. */
+.flag::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 -3px 0 rgb(0 0 0 / 0.18),
+    inset 0 0 0 1px rgb(0 0 0 / 0.12);
+}
 
-  .nav-drawer-github {
-    display: flex;
-    align-items: center;
-    gap: 0.65rem;
-    margin: 0.5rem 1.25rem 1.25rem;
-    padding: 0.85rem 1rem;
-    border: 1px solid var(--border-color);
-    border-radius: var(--border-radius);
-    color: var(--text-color);
-    font-size: 0.95rem;
-    font-weight: 600;
-    text-decoration: none;
-    opacity: 0;
-    transform: translateX(16px);
-    transition:
-      transform 0.35s ease,
-      opacity 0.35s ease,
-      border-color 0.2s ease,
-      color 0.2s ease;
-  }
+/* The school years as a staircase, climbing from the first school up. */
+.steps {
+  /* The panel's inner width: a percentage would resolve against the padding. */
+  --steps-width: min(23.875rem, 100vw - 2.5rem);
 
-  .nav-drawer-github:hover,
-  .nav-drawer-github:focus-visible {
-    border-color: var(--accent-color);
-    color: var(--accent-color);
-    outline: none;
-  }
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
 
-  .nav-drawer-github__count {
-    margin-left: auto;
-    color: var(--subtitle-color);
-    font-size: 0.85rem;
-    font-variant-numeric: tabular-nums;
-  }
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 1.625rem;
+  margin: 0;
+  padding-left: calc(var(--from) * 100%);
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  transition: padding 0.6s var(--spring);
+}
 
-  .header.open .nav-drawer-github {
-    opacity: 1;
-    transform: translateX(0);
-    transition-delay: 0.42s, 0.42s, 0s, 0s;
-  }
+/* High on the stairs the free side is the left. */
+.steps li[data-side="end"] {
+  flex-direction: row-reverse;
+  padding-right: calc((1 - var(--from) - var(--size)) * 100%);
+  padding-left: 0;
+}
 
-  .nav-link.active {
-    background: color-mix(in oklab, var(--accent-color), transparent 90%);
-  }
+.steps b {
+  flex: none;
+  box-sizing: border-box;
+  width: calc(var(--size) * var(--steps-width));
+  min-width: 2.875rem;
+  padding-block: 0.25rem;
+  border-radius: 0.375rem;
+  background: var(--step);
+  color: #06121c;
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+  transition: width 0.6s var(--spring);
+}
 
-  @media (hover: hover) {
-    .nav-link:hover {
-      background: color-mix(in oklab, var(--accent-color), transparent 92%);
-    }
-  }
+:is(
+  .steps b,
+  .ld-step,
+  .footer-step,
+  .level-step,
+  .level-chip,
+  .level-dot,
+  .ask__step
+)[data-color="green"] {
+  --step: #7ddc6f;
+}
 
-  /* No room for the growing underline in the stacked drawer. */
-  .nav-link::after,
-  .nav-underline {
+:is(
+  .steps b,
+  .ld-step,
+  .footer-step,
+  .level-step,
+  .level-chip,
+  .level-dot,
+  .ask__step
+)[data-color="teal"] {
+  --step: #3fd6b8;
+}
+
+:is(
+  .steps b,
+  .ld-step,
+  .footer-step,
+  .level-step,
+  .level-chip,
+  .level-dot,
+  .ask__step
+)[data-color="bluesky"] {
+  --step: #56c1f7;
+}
+
+:is(
+  .steps b,
+  .ld-step,
+  .footer-step,
+  .level-step,
+  .level-chip,
+  .level-dot,
+  .ask__step
+)[data-color="indigo"] {
+  --step: #93a5ff;
+}
+
+:is(
+  .steps b,
+  .ld-step,
+  .footer-step,
+  .level-step,
+  .level-chip,
+  .level-dot,
+  .ask__step
+)[data-color="purple"] {
+  --step: #cb9bff;
+}
+
+/* Segmented choice, shared with the toolbars */
+.seg {
+  display: flex;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+}
+
+.seg button {
+  flex: 1;
+  min-height: 2.5rem;
+  padding-inline: 0.875rem;
+  border: 0;
+  background: none;
+  color: var(--text-color);
+  font: inherit;
+  cursor: pointer;
+}
+
+.seg button + button {
+  border-left: 1px solid var(--border-color);
+}
+
+.seg button:focus-visible {
+  outline-offset: -3px;
+}
+
+.seg button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent-color);
+  font-weight: 600;
+}
+
+/* Narrow laptops: words before drawings. */
+@media (max-width: 1199px) {
+  .header-nav .header-link > .glyph {
     display: none;
   }
 
-  /* Links stagger in once the drawer opens. */
-  .nav-list li {
-    opacity: 0;
-    transform: translateX(16px);
-    transition:
-      transform 0.35s ease,
-      opacity 0.35s ease;
-  }
-
-  .header.open .nav-list li {
-    opacity: 1;
-    transform: translateX(0);
-  }
-
-  .header.open .nav-list li:nth-child(1) {
-    transition-delay: 0.06s;
-  }
-  .header.open .nav-list li:nth-child(2) {
-    transition-delay: 0.12s;
-  }
-  .header.open .nav-list li:nth-child(3) {
-    transition-delay: 0.18s;
-  }
-  .header.open .nav-list li:nth-child(4) {
-    transition-delay: 0.24s;
-  }
-  .header.open .nav-list li:nth-child(5) {
-    transition-delay: 0.3s;
-  }
-  .header.open .nav-list li:nth-child(6) {
-    transition-delay: 0.36s;
+  .header-inner > .gh-stars small {
+    display: none;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .header,
-  .nav-menu,
-  .nav-link,
-  .nav-link::after,
-  .nav-underline,
-  .nav-list li,
-  .nav-drawer-github {
-    transition-duration: 0.01ms;
-    transition-delay: 0ms;
-  }
-}
+/* --- Phones and tablets ------------------------------------------------------ */
 
-/* --- Phones (< 640px) ---------------------------------------------------------
-   Logo + curriculum + language + theme + account + menu must fit a 360px bar.
-   The two dropdown triggers drop their code and chevron (the popover still
-   opens on tap; the code is in the trigger's title) and every control becomes
-   the same square. Selectors are scoped to .header so they outrank the
-   component stylesheets, which are imported after this file. */
-@media (max-width: 639px) {
-  :root {
-    --header-control-size: 2.5rem;
-  }
-
-  .header .curriculum-switcher__code,
-  .header .curriculum-switcher__chevron,
-  .header .lang-switcher__code,
-  .header .lang-switcher__chevron {
+@media (max-width: 1023px) {
+  .header-nav,
+  .header-inner > :is(.header-search, .gh-stars),
+  .glyph--sliders,
+  .header-trigger__settings {
     display: none;
   }
 
-  .header .curriculum-switcher__trigger,
-  .header .lang-switcher__trigger,
-  .header .account-menu__trigger {
-    width: var(--header-control-size);
-    min-width: var(--header-control-size);
-    height: var(--header-control-size);
-    padding: 0;
+  .header-trigger__menu,
+  .glyph--burger {
+    display: block;
   }
 
-  .header .theme-toggle svg {
-    width: 1.35rem;
-    height: 1.35rem;
-  }
-
-  .logo img {
-    height: 2.5rem;
-  }
-}
-
-/* --- Small phones (< 400px, down to 320px) --------------------------------- */
-@media (max-width: 399px) {
-  :root {
-    --header-control-size: 2.25rem;
-  }
-
-  .header {
-    padding-right: max(0.75rem, env(safe-area-inset-right));
-    padding-left: max(0.75rem, env(safe-area-inset-left));
-  }
-
+  /* Logo, account, then the hamburger under the thumb. */
   .header-inner {
-    gap: 0.4rem;
-  }
-
-  .controls {
+    position: static;
     gap: 0.25rem;
   }
 
-  .header .curriculum-switcher__trigger,
-  .header .lang-switcher__trigger,
-  .header .account-menu__trigger,
-  .header .theme-toggle,
-  .menu-toggle {
-    border-radius: 0.6rem;
+  .account-menu {
+    margin-left: auto;
   }
 
-  .header .theme-toggle svg {
-    width: 1.2rem;
-    height: 1.2rem;
+  .header-trigger {
+    order: 1;
+    margin-right: -0.625rem;
   }
 
-  .header .account-menu__initial {
+  .header-inner:not(:has(.account-menu)) .header-trigger {
+    margin-left: auto;
+  }
+
+  .glyph--burger {
+    width: 1.625rem;
+    height: 1.625rem;
+    stroke-width: 2;
+  }
+
+  /* Three bars that cross into an X. */
+  .glyph--burger path {
+    transform-origin: 10px 10px;
+    transition:
+      transform 0.5s var(--spring),
+      opacity 0.15s;
+  }
+
+  .header-trigger[aria-expanded="true"] .glyph--burger {
+    color: var(--accent-color);
+  }
+
+  .header-trigger[aria-expanded="true"] path:nth-of-type(1) {
+    transform: rotate(45deg) translateY(5px);
+  }
+
+  .header-trigger[aria-expanded="true"] path:nth-of-type(2) {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+
+  .header-trigger[aria-expanded="true"] path:nth-of-type(3) {
+    transform: rotate(-45deg) translateY(-5px);
+  }
+
+  /* The menu takes the screen, and the page behind it stops scrolling. */
+  html:has(.header-panel:not([hidden])) {
+    overflow: hidden;
+  }
+
+  .header:has(.header-panel:not([hidden])) {
+    height: var(--header-height);
+    background: var(--bg-color);
+    box-shadow: none;
+  }
+
+  .header-panel {
+    top: 100%;
+    right: 0;
+    left: 0;
+    align-content: start;
+    gap: 1.75rem;
+    width: auto;
+    height: calc(100dvh - var(--header-height));
+    max-height: none;
+    padding: 1.25rem max(1.25rem, calc(50vw - 17rem))
+      calc(2rem + env(safe-area-inset-bottom));
+    overscroll-behavior: contain;
+    border: 0;
+    border-radius: 0;
+    background: var(--bg-color);
+    box-shadow: none;
+    animation: none;
+  }
+
+  /* One after the other, from the top. */
+  :is(.header-panel__menu > *, .header-panel > .setting) {
+    animation: menu-in 0.5s var(--spring) backwards;
+  }
+
+  .header-panel__menu > :nth-child(2) {
+    animation-delay: 0.04s;
+  }
+
+  .header-panel__menu > :nth-child(n + 3) {
+    animation-delay: 0.08s;
+  }
+
+  .header-panel > .setting {
+    animation-delay: 0.12s;
+  }
+
+  @keyframes menu-in {
+    from {
+      opacity: 0;
+      transform: translateY(1.25rem);
+    }
+  }
+
+  .header-panel__menu {
+    display: grid;
+    gap: 1rem;
+  }
+
+  /* Three big sections, then the two about the project. */
+  .header-panel nav {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 0.625rem;
+  }
+
+  .header-panel .header-link {
+    grid-column: span 3;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 6rem;
+    padding: 0.5rem 0.25rem;
+    border-radius: 1rem;
+    background: var(--card-bg);
+    color: var(--text-color);
+    font-size: 0.9375rem;
+  }
+
+  .header-panel .header-link .glyph {
+    width: 2rem;
+    height: 2rem;
+    color: var(--accent-color);
+    stroke-width: 1.3;
+  }
+
+  .header-panel .header-link:nth-child(n + 5) {
+    flex-direction: row;
+    min-height: 3.5rem;
+  }
+
+  .header-panel .header-link:nth-child(n + 5) .glyph {
     width: 1.5rem;
     height: 1.5rem;
   }
 
-  .logo img {
-    height: 2.1rem;
+  .header-panel .header-link:active {
+    scale: 0.97;
+  }
+
+  .header-panel .header-link[aria-current] {
+    background: var(--accent-soft);
+  }
+
+  .header-panel .gh-stars {
+    min-height: 4rem;
+    padding-inline: 1.125rem;
+    border-radius: 1rem;
+    --key-rest: var(--card-bg);
+  }
+
+  .header-panel .gh-stars > svg {
+    font-size: 2rem;
+  }
+
+  .header-panel .gh-stars b {
+    font-size: 1.0625rem;
+  }
+
+  .header-panel .gh-stars__unit {
+    display: inline;
+  }
+
+  /* A row that slides; the cut tile says there is more. */
+  .tiles {
+    display: flex;
+    margin-inline: -1.25rem;
+    padding-inline: 1.25rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    scroll-snap-type: x proximity;
+  }
+
+  .tile {
+    flex: 0 0 auto;
+    min-width: 5.75rem;
+    padding-inline: 0.75rem;
+    white-space: nowrap;
+    scroll-snap-align: center;
+  }
+
+  .steps {
+    --steps-width: min(34rem, 100vw - 2.5rem);
+  }
+
+  .header-panel .header-search {
+    flex-wrap: wrap;
+    height: auto;
+    margin: 0;
+    border-radius: 1.5rem;
+  }
+
+  .header-panel .header-search input {
+    height: 3rem;
+    font-size: 1rem; /* under 16px iOS zooms the page in */
+  }
+
+  /* In the flow of the menu, one column. */
+  .suggest {
+    position: static;
+    flex-basis: 100%;
+    max-height: none;
+    margin-bottom: 0.5rem;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    animation: none;
+  }
+
+  .suggest__list {
+    display: block;
+  }
+
+  .suggest .suggest__group {
+    padding: 0.5rem 0;
+    border: 0;
+  }
+
+  .suggest :is(.suggest__title, .suggest__item, .suggest__more) {
+    padding-inline: 0.25rem;
+  }
+
+  .suggest__art--formulas {
+    width: 6.5rem;
   }
 }

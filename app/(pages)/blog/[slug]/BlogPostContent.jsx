@@ -39,7 +39,7 @@ export default function BlogPostContent({
       <nav className="breadcrumb-nav">
         <Link href="/">{t("Home")}</Link>
         <FontAwesomeIcon icon={faChevronRight} className="breadcrumb-sep" />
-        <Link href="/blog">{t("Blog")}</Link>
+        <Link href="/blog">{t("Articles")}</Link>
         <FontAwesomeIcon icon={faChevronRight} className="breadcrumb-sep" />
         <span className="current-path">{t(blog.name)}</span>
       </nav>

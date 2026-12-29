@@ -25,7 +25,13 @@ export const TheorySection: React.FC<
 export const TheorySectionTitle: React.FC<
   { id?: string } & Children & EditableProps
 > = ({ children, id, ...props }) => (
-  <EditableWrapper as="h2" id={id} className="theory-section-title" {...props}>
+  <EditableWrapper
+    as="h2"
+    id={id}
+    className="theory-section-title"
+    placeholder={/* i18n */ "Section title, best as a question"}
+    {...props}
+  >
     {children}
   </EditableWrapper>
 );
@@ -35,7 +41,12 @@ export const TheoryParagraph: React.FC<Children & EditableProps> = ({
   children,
   ...props
 }) => (
-  <EditableWrapper as="p" className="theory-paragraph" {...props}>
+  <EditableWrapper
+    as="p"
+    className="theory-paragraph"
+    placeholder={/* i18n */ "Write here. Enter starts a new paragraph."}
+    {...props}
+  >
     {children}
   </EditableWrapper>
 );
@@ -45,7 +56,12 @@ export const TheorySubheading: React.FC<Children & EditableProps> = ({
   children,
   ...props
 }) => (
-  <EditableWrapper as="h3" className="theory-subheading" {...props}>
+  <EditableWrapper
+    as="h3"
+    className="theory-subheading"
+    placeholder={/* i18n */ "Subsection title"}
+    {...props}
+  >
     {children}
   </EditableWrapper>
 );
@@ -61,7 +77,12 @@ export const TheorySubtitle: React.FC<
   ];
   const style = sizes[level - 1] || sizes[2];
   return (
-    <EditableWrapper as="h4" className={`theory-subtitle ${style}`} {...props}>
+    <EditableWrapper
+      as="h4"
+      className={`theory-subtitle ${style}`}
+      placeholder={/* i18n */ "Small heading"}
+      {...props}
+    >
       {children}
     </EditableWrapper>
   );
@@ -77,6 +98,7 @@ export const TheoryNote: React.FC<Children & EditableProps> = ({
       as="div"
       className="note-content"
       fieldToUpdate="text"
+      placeholder={/* i18n */ "Write a note"}
       {...props}
     >
       {children}

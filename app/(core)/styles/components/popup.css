@@ -18,10 +18,10 @@
 
 .popup-overlay {
   --popup-pad: 1.5rem;
-  --popup-radius: 18px;
-  --popup-border: color-mix(in oklab, var(--accent-color), transparent 74%);
-  --popup-surface: var(--card-bg);
-  --popup-footer-bg: color-mix(in oklab, var(--card-bg), var(--bg-color) 55%);
+  --popup-radius: var(--radius);
+  --popup-border: var(--border-color);
+  --popup-surface: var(--raised);
+  --popup-footer-bg: transparent;
   --popup-scrim: rgba(2, 6, 14, 0.66);
 
   position: fixed;
@@ -32,15 +32,11 @@
   justify-content: center;
   padding: 1.5rem;
   background: var(--popup-scrim);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
   overscroll-behavior: contain;
   animation: popup-fade-in 0.2s ease-out both;
 }
 
 [data-theme="light"] .popup-overlay {
-  --popup-surface: #ffffff;
-  --popup-footer-bg: #f8f9fa;
   --popup-scrim: rgba(15, 23, 42, 0.38);
 }
 
@@ -63,34 +59,10 @@
   border-radius: var(--popup-radius);
   background: var(--popup-surface);
   color: var(--text-color);
-  box-shadow:
-    0 32px 80px rgba(0, 0, 0, 0.55),
-    0 0 0 1px color-mix(in oklab, var(--accent-color), transparent 92%),
-    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  box-shadow: var(--shadow-pop);
   overflow: hidden;
   outline: none;
   animation: popup-in 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-[data-theme="light"] .popup {
-  box-shadow:
-    0 24px 60px rgba(15, 23, 42, 0.18),
-    0 0 0 1px color-mix(in oklab, var(--accent-color), transparent 88%);
-}
-
-/* A hairline of accent light along the top edge. */
-.popup::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    color-mix(in oklab, var(--accent-color), transparent 35%),
-    transparent
-  );
-  pointer-events: none;
 }
 
 .popup--sm {
@@ -128,7 +100,7 @@
   width: 2.5rem;
   height: 2.5rem;
   border: 1px solid color-mix(in oklab, var(--accent-color), transparent 68%);
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: color-mix(in oklab, var(--accent-color), transparent 88%);
   color: var(--accent-color);
   font-size: 1.05rem;
@@ -172,7 +144,7 @@
   margin-top: -0.2rem;
   padding: 0;
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: var(--radius);
   background: transparent;
   color: var(--text-muted);
   font-size: 1.05rem;
@@ -236,19 +208,9 @@
   justify-content: center;
   min-height: 2.75rem;
   padding: 0.65rem 1.15rem;
-  border-radius: 12px;
+  border-radius: var(--radius);
   font-size: 0.92rem;
   line-height: 1.2;
-}
-
-.popup__action.ph-btn--primary {
-  box-shadow:
-    0 10px 24px color-mix(in oklab, var(--accent-color), transparent 72%),
-    inset 0 1px 0 rgba(255, 255, 255, 0.42);
-}
-
-.popup__action.ph-btn--primary:hover:not(:disabled) {
-  transform: translateY(-1px);
 }
 
 .popup__action:focus-visible {
@@ -295,13 +257,13 @@
 .popup-field__optional {
   margin-left: 0.35rem;
   color: var(--text-muted);
-  font-size: 0.78rem;
+  font-size: 0.8125rem;
   font-weight: 400;
 }
 
 .popup-field__count {
   color: var(--text-muted);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
 }
 
@@ -313,9 +275,9 @@
   min-width: 0;
   min-height: 2.75rem;
   padding: 0.65rem 0.85rem;
-  border: 1px solid var(--border-color);
-  border-radius: 12px;
-  background: color-mix(in oklab, var(--bg-color), transparent 30%);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--bg-color);
   color: var(--text-color);
   font: inherit;
   font-size: 0.95rem;
@@ -323,10 +285,6 @@
   transition:
     border-color 0.15s ease,
     box-shadow 0.15s ease;
-}
-
-[data-theme="light"] .popup-input {
-  background: #ffffff;
 }
 
 .popup-input::placeholder {
@@ -371,12 +329,31 @@ textarea.popup-input {
   width: auto;
 }
 
+/* --- Checkbox with a sentence --------------------------------------------------- */
+
+.popup-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.popup-check input {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-top: 0.1rem;
+  accent-color: var(--accent-color);
+}
+
 /* --- Small print ------------------------------------------------------------- */
 
 .popup-note {
   margin: 0;
   color: var(--subtitle-color);
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   line-height: 1.55;
 }
 
@@ -388,10 +365,8 @@ textarea.popup-input {
 .popup-label {
   margin: 0;
   color: var(--text-muted);
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 /* --- Divider with a caption ("or with your email") ----------------------------- */
@@ -402,7 +377,7 @@ textarea.popup-input {
   gap: 0.75rem;
   margin: 0;
   color: var(--text-muted);
-  font-size: 0.78rem;
+  font-size: 0.8125rem;
 }
 
 .popup-divider::before,
@@ -422,7 +397,7 @@ textarea.popup-input {
   margin: 0;
   padding: 0.75rem 0.9rem;
   border: 1px solid transparent;
-  border-radius: 12px;
+  border-radius: var(--radius);
   color: var(--text-color);
   font-size: 0.87rem;
   line-height: 1.5;
@@ -474,7 +449,7 @@ textarea.popup-input {
   gap: 0.5rem;
   padding: 1rem;
   border: 1px solid var(--border-color);
-  border-radius: 14px;
+  border-radius: var(--radius);
   background: var(--bg-light);
 }
 
@@ -491,7 +466,7 @@ textarea.popup-input {
   height: 2.75rem;
   padding: 0;
   border: 1px solid transparent;
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: transparent;
   color: color-mix(in oklab, var(--text-color), transparent 78%);
   font-size: 1.55rem;
@@ -500,10 +475,6 @@ textarea.popup-input {
     color 0.15s ease,
     transform 0.15s ease,
     background 0.15s ease;
-}
-
-.feedback-rating__star:hover {
-  transform: scale(1.12);
 }
 
 .feedback-rating__star.is-on {
@@ -525,9 +496,35 @@ textarea.popup-input {
 
 /* --- Share link (controls/ShareLinkControl.jsx) -------------------------------- */
 
+/* The system's own share sheet: worth a button where apps are. */
+.share-native {
+  justify-content: center;
+}
+
+@media (hover: hover) {
+  .share-native {
+    display: none;
+  }
+}
+
+/* In place of the rest, as large as it fits: it is shown to a class. */
+.share-qr {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+}
+
+/* White around the code in both themes, or phones can't read it. */
+.share-qr img {
+  width: min(100%, 24rem, 55dvh);
+  border-radius: var(--radius);
+  background: #fff;
+  image-rendering: pixelated;
+}
+
 .share-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.5rem;
   margin: 0;
   padding: 0;
@@ -540,15 +537,16 @@ textarea.popup-input {
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
+  width: 100%;
   height: 100%;
-  padding: 0.8rem 0.4rem 0.7rem;
+  padding: 0.8rem 0.25rem 0.7rem;
   border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: var(--bg-light);
   color: var(--text-color);
-  font-size: 0.75rem;
-  font-weight: 600;
+  font: 600 0.8125rem / 1.4 var(--font-sans);
   text-decoration: none;
+  cursor: pointer;
   transition:
     border-color 0.15s ease,
     background 0.15s ease,
@@ -568,7 +566,6 @@ textarea.popup-input {
   background: color-mix(in oklab, var(--accent-color), transparent 92%);
   color: var(--title-color);
   outline: none;
-  transform: translateY(-1px);
 }
 
 .share-grid__item:hover svg,
@@ -686,4 +683,39 @@ textarea.popup-input {
   .share-grid__item:hover {
     transform: none;
   }
+}
+
+/* --- Analytics question (components/AnalyticsConsent.tsx) ----------------------
+   Not a dialog: the page stays usable while it waits. */
+
+.consent {
+  position: fixed;
+  bottom: 1rem;
+  left: 1rem;
+  z-index: 1001; /* over the back-to-top button */
+  max-width: min(26rem, calc(100vw - 2rem));
+  box-sizing: border-box;
+  padding: 0.875rem 1rem 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: 1rem;
+  background: var(--raised);
+  box-shadow: var(--shadow-pop);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.consent p {
+  margin: 0;
+}
+
+.consent a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.consent div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
 }

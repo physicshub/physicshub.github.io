@@ -9,6 +9,8 @@ type Props = {
   id: string;
   /** Server-rendered learning content, under the community presets. */
   overview?: ReactNode;
+  /** Other simulations of the topic. */
+  more?: ReactNode;
   /** Server-rendered recommended reading, closing the page. */
   related?: ReactNode;
   /** Community presets — client-loaded, right under the stage and before the
@@ -40,6 +42,7 @@ function getSimulation(id: string, fields: SkeletonField[]) {
 export default function SimulationWrapper({
   id,
   overview,
+  more,
   related,
   community,
   fields = [],
@@ -56,6 +59,7 @@ export default function SimulationWrapper({
           the stage mounts above them, and crawlable without running p5. */}
       {community}
       {overview}
+      {more}
       {related}
     </div>
   );

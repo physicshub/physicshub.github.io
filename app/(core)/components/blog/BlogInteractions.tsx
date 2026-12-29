@@ -3,13 +3,19 @@
 import { useState, useEffect } from "react";
 import useTranslation from "../../../(core)/hooks/useTranslation.ts";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faShareNodes, faCheck } from "@fortawesome/free-solid-svg-icons";
+import {
+  faArrowUpFromBracket,
+  faShareNodes,
+  faCheck,
+} from "@fortawesome/free-solid-svg-icons";
 import {
   faLinkedin,
   faWhatsapp,
   faTwitter,
 } from "@fortawesome/free-brands-svg-icons";
 import BackToTopButton from "../BackToTop";
+import { canShare, share } from "../../utils/share";
+import { track } from "../../utils/track";
 
 interface BlogInteractionsProps {
   title: string;
@@ -50,6 +56,7 @@ export default function BlogInteractions({ title }: BlogInteractionsProps) {
   const copyLink = () => {
     if (!shareUrl) return;
     navigator.clipboard.writeText(shareUrl);
+    track("share");
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -120,6 +127,21 @@ export default function BlogInteractions({ title }: BlogInteractionsProps) {
           <FontAwesomeIcon icon={copied ? faCheck : faShareNodes} />
           {copied && <span className="copy-feedback">{t("Copied!")}</span>}
         </button>
+
+        {isReady && canShare() ? (
+          <button
+            type="button"
+            onClick={() => {
+              track("share");
+              share(title, shareUrl);
+            }}
+            className="share-btn"
+            aria-label={t("Send with…")}
+            title={t("Send with…")}
+          >
+            <FontAwesomeIcon icon={faArrowUpFromBracket} />
+          </button>
+        ) : null}
       </div>
     </div>
   );

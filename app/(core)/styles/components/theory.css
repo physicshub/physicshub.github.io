@@ -66,7 +66,10 @@
 /* Only the very first heading of the article sits flush — no rule, no reclaimed
    space above it. A heading that opens a later section keeps its full H2
    treatment (the section itself adds no margin, see the `:has()` rule above). */
-.theory-renderer .theory-section:first-child .theory-section-title:first-child {
+.theory-renderer
+  .theory-section:first-child
+  > .theory-blocks
+  > .theory-section-title:first-child {
   margin-top: 0;
   padding-top: 0;
   border-top: 0;
@@ -95,10 +98,8 @@
 }
 
 .theory-renderer .theory-subtitle.text-sm {
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--text-secondary);
 }
 
@@ -223,7 +224,7 @@
 .theory-formula__card-link {
   display: inline-block;
   margin-top: 0.6rem;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--accent-color);
   text-decoration: none;
@@ -288,7 +289,7 @@
 /* --- Code blocks ----------------------------------------------------------- */
 
 .theory-codeblock {
-  border-radius: 10px;
+  border-radius: var(--radius);
 }
 
 .code-actions {
@@ -302,10 +303,22 @@
 
 .code-lang {
   font-family: var(--font-mono);
-  font-size: 0.72rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 0.8125rem;
   color: var(--text-muted);
+}
+
+.code-actions .copy-btn {
+  margin-left: auto;
+  padding: 4px 8px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-xs);
+  color: var(--text-secondary);
+  opacity: 1;
+}
+
+.code-actions .copy-btn:hover {
+  border-color: var(--accent-color);
+  color: var(--accent-color);
 }
 
 /* --- Callouts --------------------------------------------------------------
@@ -331,12 +344,20 @@
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-sm);
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--raised);
 }
 
 .callout-body {
   flex: 1;
   min-width: 0;
+}
+
+.callout-header-editor {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
 }
 
 .callout-title {
@@ -417,10 +438,8 @@
 
 .takeaways-label {
   margin: 0 0 0.5rem;
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   font-weight: 800;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
   color: color-mix(in oklab, var(--accent-color), var(--text-primary) 45%);
 }
 
@@ -531,10 +550,8 @@
   text-align: left;
   padding: 0.7rem 0.85rem;
   background: var(--bg-light);
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--text-primary);
   border-bottom: 1px solid var(--border-color);
   white-space: nowrap;
@@ -631,7 +648,6 @@
   color: white;
   overflow: hidden;
   white-space: nowrap;
-  backdrop-filter: blur(4px);
   box-sizing: border-box;
   transition:
     width 0.4s cubic-bezier(0.4, 0, 0.2, 1),
@@ -640,7 +656,7 @@
 
 .copyright-badge:hover {
   width: 180px;
-  background-color: rgba(0, 0, 0, 0.701);
+  background-color: rgb(0 0 0 / 0.7);
 }
 
 .badge-icon {
@@ -657,7 +673,7 @@
   display: none;
   opacity: 0;
   margin-left: 0.2rem;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   text-decoration: underline;
   transition: opacity 0.3s ease;
 }
@@ -667,35 +683,6 @@
   opacity: 1;
   /* Wait for the badge to be almost open before revealing the label */
   transition-delay: 0.15s;
-}
-
-/* Image editing affordances (TheoryImage in edit mode) */
-.image-editor-toolbar {
-  background: var(--bg-light);
-  padding: 10px;
-  border-radius: 8px;
-  margin-bottom: 10px;
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.url-input {
-  flex: 1;
-  padding: 4px 8px;
-}
-
-.size-select {
-  padding: 4px;
-  border-radius: var(--border-radius);
-}
-
-.upload-btn::after {
-  display: none !important;
-}
-
-.editing-border {
-  border: 2px dashed #ccc;
 }
 
 /* --- Toggle / accordion ---------------------------------------------------- */
@@ -750,7 +737,7 @@
 .theory-table-wrap::-webkit-scrollbar-thumb,
 .theory-codeblock pre::-webkit-scrollbar-thumb {
   background: color-mix(in oklab, var(--accent-color), transparent 70%);
-  border-radius: 999px;
+  border-radius: var(--radius-xs);
 }
 
 .theory-formula,

@@ -32,6 +32,7 @@ import { Backdrop } from "../render/Backdrop.js";
 import { INTEGRATORS } from "../integrators.js";
 import {
   computeSteps,
+  MANUAL_STEP,
   resetTime,
   isPaused,
   setPause,
@@ -39,6 +40,7 @@ import {
 import { toMeters } from "../../constants/Utils.js";
 
 import SimulationLayout from "../../components/SimulationLayout.jsx";
+import { createHistory } from "./history.js";
 import P5Wrapper from "../../components/P5Wrapper.jsx";
 import DynamicInputs from "../../components/inputs/DynamicInputs";
 import SimInfoPanel from "../../components/SimInfoPanel.jsx";
@@ -46,6 +48,8 @@ import SimInfoPanel from "../../components/SimInfoPanel.jsx";
 import useSimulationState from "../../hooks/useSimulationState";
 import useSimInfo from "../../hooks/useSimInfo";
 import useExternalInputs from "../../hooks/useExternalInputs";
+import { notifyInputChanged } from "../../utils/simulationEvents.js";
+import { track } from "../../utils/track.ts";
 import { sanitizeInputs, simIdFromPath } from "../../utils/simulationUrl.js";
 
 /**
@@ -120,6 +124,7 @@ export default function createSimulation(spec) {
     const [overlayState, setOverlayState] = useState(null);
 
     const worldRef = useRef(null);
+    const historyRef = useRef(null);
     const handlesRef = useRef({});
     /** Free-form per-simulation storage, handed to every hook as `refs`. */
     const refsRef = useRef({});
@@ -144,12 +149,17 @@ export default function createSimulation(spec) {
       customRefs: simInfoRefs,
     });
 
+    const changedRef = useRef(false);
     const handleInputChange = useCallback(
       (name, value) => {
         setInputs((prev) => ({ ...prev, [name]: value }));
         refsRef.current.inputsChanged = true;
+        notifyInputChanged(name);
+        if (changedRef.current) return;
+        changedRef.current = true; // once per visit, not at every slider step
+        track("parameter_change", { simulation: simIdFromPath(location) });
       },
-      [setInputs]
+      [setInputs, location]
     );
 
     /**
@@ -167,7 +177,7 @@ export default function createSimulation(spec) {
 
     const sketch = useCallback(
       (p) => {
-        /** (Re)build the world from scratch — on setup and on every resize. */
+        /** (Re)build the world from scratch. */
         const rebuild = () => {
           const world = new World(p, {
             integrator:
@@ -193,6 +203,14 @@ export default function createSimulation(spec) {
               setOverlay: setOverlayState,
               setInput,
             }) ?? {};
+
+          const { refs, ...accumulators } = simInfoRefsRef.current;
+          historyRef.current = createHistory(
+            world,
+            [refs.current, ...Object.values(accumulators)],
+            MANUAL_STEP
+          );
+          historyRef.current.record();
         };
 
         /** The argument every user hook receives. */
@@ -216,11 +234,9 @@ export default function createSimulation(spec) {
           rebuild();
         };
 
-        p.windowResized = () => {
-          const { clientWidth, clientHeight } = p._userNode;
-          p.resizeCanvas(clientWidth, clientHeight);
-          rebuild();
-        };
+        // Called by P5Wrapper only when the new space has another shape;
+        // otherwise it scales the picture and the run goes on.
+        p.onResize = rebuild;
 
         p.draw = () => {
           const world = worldRef.current;
@@ -233,6 +249,9 @@ export default function createSimulation(spec) {
           world.bounds.height = toMeters(p.height);
 
           const { dt, steps } = computeSteps(p);
+
+          // A step by hand: keep where it starts from, so a step back returns there.
+          if (steps && isPaused()) historyRef.current.record(true);
 
           update?.(hookContext({ dt, steps }));
           for (let i = 0; i < steps; i++) world.step(dt);
@@ -251,6 +270,8 @@ export default function createSimulation(spec) {
               );
             }
           }
+
+          if (steps) historyRef.current.record();
         };
 
         // --- Pointer events, dispatched to any element that wants them --------
@@ -281,6 +302,11 @@ export default function createSimulation(spec) {
       setResetVersion((v) => v + 1);
     }, [resetSimInfo]);
 
+    const handleStepBack = useCallback(
+      () => historyRef.current?.back() ?? false,
+      []
+    );
+
     // Every set of inputs from outside the controls — an uploaded JSON file, a
     // community preset, a cloud-saved config — is untrusted: sanitised against
     // the config and laid over the defaults.
@@ -309,6 +335,7 @@ export default function createSimulation(spec) {
     return (
       <SimulationLayout
         onReset={handleReset}
+        onStepBack={handleStepBack}
         inputs={inputs}
         initialInputs={INITIAL_INPUTS}
         simulation={location}
@@ -320,12 +347,9 @@ export default function createSimulation(spec) {
             onChange={handleInputChange}
           />
         }
+        liveValues={<SimInfoPanel data={simData} />}
       >
-        <P5Wrapper
-          sketch={sketch}
-          key={resetVersion}
-          simInfos={<SimInfoPanel data={simData} />}
-        />
+        <P5Wrapper sketch={sketch} key={resetVersion} />
         {overlay?.({ inputs, state: overlayState, refs: refsRef.current })}
       </SimulationLayout>
     );

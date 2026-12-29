@@ -65,7 +65,7 @@ function extract(source) {
     const block = source.slice(from, end);
     for (const [, quote, body] of block.matchAll(LITERAL)) {
       if (quote === "`" && body.includes("${")) continue;
-      if (/^(primary|secondary)$/.test(body)) continue; // button types
+      if (/^(primary|secondary|danger)$/.test(body)) continue; // button types
       keys.add(unescape(body));
     }
     from = end;

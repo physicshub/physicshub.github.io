@@ -1,18 +1,41 @@
 import "./(core)/styles/index.css";
 import "katex/dist/katex.min.css";
-import Script from "next/script";
+import { Gabarito, IBM_Plex_Sans } from "next/font/google";
+import AnalyticsConsent from "./(core)/components/AnalyticsConsent";
 import Layout from "./(core)/components/Layout.jsx";
 import { Metadata } from "next";
 import { FeedbackProvider } from "./(core)/context/FeedbackProvider.tsx";
-import { SITE_URL, SITE_NAME } from "./(core)/constants/site.js";
+import {
+  DISCORD_URL,
+  REPO_URL,
+  SITE_URL,
+  SITE_NAME,
+} from "./(core)/constants/site.js";
+
+// Downloaded at build time and served from our own origin.
+const plex = IBM_Plex_Sans({
+  subsets: ["latin", "latin-ext"],
+  weight: ["400", "500", "600"],
+  style: ["normal", "italic"],
+  variable: "--font-plex",
+  display: "swap",
+});
+
+// The lettering of the logo, for the headline of the homepage only.
+const gabarito = Gabarito({
+  subsets: ["latin", "latin-ext"],
+  weight: "800",
+  variable: "--font-display",
+  display: "swap",
+});
 
 const SITE_DESCRIPTION =
   "Explore interactive physics simulations online. Try physical phenomena, visualize complex concepts with PhysicsHub's free educational tools for students and coders.";
 
 const OG_IMAGE = {
-  url: "/Thumbnail.jpg",
+  url: "/og/home.jpg",
   width: 1200,
-  height: 800,
+  height: 630,
   alt: "PhysicsHub – interactive physics simulations",
 };
 
@@ -55,10 +78,10 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: "/Logo.ico", type: "image/x-icon" },
-      { url: "/Logo.png", type: "image/png" },
+      { url: "/Logo.ico", sizes: "48x48" },
+      { url: "/Logo.svg", type: "image/svg+xml" },
     ],
-    apple: "/Logo.png",
+    apple: "/apple-touch-icon.png",
   },
   verification: {
     google: [
@@ -87,7 +110,20 @@ export default function RootLayout({
         },
         description:
           "A free, open-source library of interactive physics simulations and written theory for students, teachers and developers.",
-        sameAs: ["https://github.com/physicshub/physicshub.github.io"],
+        foundingDate: "2025-08",
+        founder: {
+          "@type": "Person",
+          name: "mattqdev",
+          url: "https://github.com/mattqdev",
+        },
+        knowsAbout: [
+          "Physics education",
+          "Physics simulations",
+          "Classical mechanics",
+          "Optics",
+          "Electric circuits",
+        ],
+        sameAs: [REPO_URL, "https://github.com/physicshub", DISCORD_URL],
       },
       {
         "@type": "WebSite",
@@ -109,7 +145,12 @@ export default function RootLayout({
   };
 
   return (
-    <html lang="en" dir="ltr" data-scroll-behavior="smooth">
+    <html
+      lang="en"
+      dir="ltr"
+      data-scroll-behavior="smooth"
+      className={`${plex.variable} ${gabarito.variable}`}
+    >
       <body suppressHydrationWarning>
         {/* Theme + embed-mode initialization — runs inline before paint to
               avoid flash. `?embed=1` hides the site chrome (simulation.css). */}
@@ -127,9 +168,6 @@ export default function RootLayout({
                     const saved = localStorage.getItem(key);
                     const theme = saved && ['light','dark'].includes(saved) ? saved : 'dark';
                     document.body.dataset.theme = theme;
-                    if (theme === 'light') {
-                      document.body.style.backgroundColor = '#ffffff';
-                    }
                   } catch(e) {}
                 })();
               `,
@@ -142,44 +180,18 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
 
-        {/* Microsoft Clarity */}
-        <Script id="microsoft-clarity" strategy="afterInteractive">
-          {`
-              (function(c,l,a,r,i,t,y){
-                  c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-                  t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-                  y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-              })(window, document, "clarity", "script", "xpg8g0yoq0");
-            `}
-        </Script>
-
-        {/* Google Analytics */}
-        <Script
-          src="https://www.googletagmanager.com/gtag/js?id=G-ELZTKTE86N"
-          strategy="afterInteractive"
-        />
-        <Script id="ga-init" strategy="afterInteractive">
-          {`
-              window.dataLayer = window.dataLayer || [];
-              function gtag(){dataLayer.push(arguments);}
-              gtag('js', new Date());
-              gtag('config', 'G-ELZTKTE86N');
-            `}
-        </Script>
-
         {/* Inside <body>, not around <html>: React owns <html>/<body> as
             singletons, and a portal committed from a component outside them
             (the feedback Popup) is swept out of <body> on first open. */}
         <FeedbackProvider>
-          <Layout showStars={true} showGradient={true}>
-            {children}
-          </Layout>
+          <Layout>{children}</Layout>
         </FeedbackProvider>
+        <AnalyticsConsent />
       </body>
     </html>
   );
 }
 
 export const viewport = {
-  themeColor: "#ffffff",
+  themeColor: "#0b0f19",
 };

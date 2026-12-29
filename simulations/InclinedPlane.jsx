@@ -10,6 +10,7 @@ import {
   ForceRenderer,
   toScreen,
   formulas,
+  SCENE_COLORS,
 } from "../app/(core)/engine/index.js";
 import { toMeters } from "../app/(core)/constants/Utils.js";
 import {
@@ -207,14 +208,14 @@ function angleGauge(origin, inputs) {
 
       p.push();
       p.noFill();
-      p.stroke(255, 200);
+      p.stroke(SCENE_COLORS.guide);
       p.strokeWeight(2);
       p.arc(screen.x, screen.y, radius * 2, radius * 2, -angleRad, 0);
 
       const label = `${Number(inputs.angle).toFixed(1)}°`;
       p.textSize(14);
       p.noStroke();
-      p.fill(0, 0, 0, 150);
+      p.fill(SCENE_COLORS.paper);
       p.rect(
         screen.x + radius + 15,
         screen.y - 25,
@@ -222,7 +223,7 @@ function angleGauge(origin, inputs) {
         20,
         3
       );
-      p.fill(255, 220, 100);
+      p.fill(SCENE_COLORS.ink);
       p.textAlign(p.CENTER, p.CENTER);
       p.text(
         label,

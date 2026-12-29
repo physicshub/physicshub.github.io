@@ -1,562 +1,442 @@
 /* ============================================================================
    CATALOGUE FILTER BAR  (components/Search.jsx)
-   Search field + popover filters (School level · Difficulty · Topic · Sort),
-   shared by /simulations and /blog. Popovers become bottom sheets on phones.
+   Shared by /simulations, /blog and /formulas.
    ============================================================================ */
 
+/* No box of its own, so the bar can stay on screen for the whole catalogue. */
 .filterbar {
-  width: 100%;
-  max-width: 1400px;
-  margin-inline: auto;
-  padding-inline: 2rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
+  display: contents;
 }
 
-.filterbar ::selection {
-  background: color-mix(in oklab, var(--accent-color), transparent 68%);
+/* --- School levels: a staircase, one step per stage ------------------------- */
+
+.filterbar__levels {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 0.375rem;
+  align-items: end;
+  height: 6.5rem;
 }
 
-/* --- Search field -------------------------------------------------------- */
+.level-step {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-content: space-between;
+  height: calc(4rem + var(--i) * 0.5rem);
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-top: 5px solid var(--step);
+  border-radius: var(--radius);
+  background: var(--card-bg);
+  color: var(--text-color);
+  font: inherit;
+  font-size: 0.9375rem;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    translate 0.4s var(--spring),
+    background-color 0.15s;
+}
+
+.level-step:hover:not(:disabled) {
+  translate: 0 -4px;
+}
+
+.level-step[aria-pressed="true"] {
+  background: var(--step);
+  color: #06121c;
+}
+
+.level-step:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.level-step__name {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.level-step:not([aria-pressed="true"])
+  :is(.level-step__years, .level-step__count) {
+  color: var(--text-muted);
+}
+
+/* --- Search, Topic, Difficulty, Sort ----------------------------------------- */
+
+.filterbar__bar {
+  position: sticky;
+  top: 3.25rem; /* the header once scrolled */
+  z-index: 50;
+  display: grid;
+  grid-template-columns: minmax(14rem, 1fr) auto;
+  gap: 0.5rem;
+  padding-block: 0.75rem;
+}
+
+.filterbar__search,
+.filterbar__trigger {
+  height: 2.75rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+}
 
 .filterbar__search {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  width: 100%;
-  padding: 0.6rem 0.85rem;
-  border-radius: var(--ph-radius);
-  border: 1px solid color-mix(in oklab, var(--accent-color), transparent 62%);
-  background: color-mix(in oklab, var(--accent-color), transparent 93%);
-  transition:
-    border-color 0.25s ease,
-    box-shadow 0.25s ease;
+  gap: 0.625rem;
+  padding-inline: 0.875rem;
+  background: var(--bg-color);
+  color: var(--text-muted);
 }
 
 .filterbar__search:focus-within {
-  border-color: var(--accent-color);
-  box-shadow:
-    0 0 0 3px color-mix(in oklab, var(--accent-color), transparent 84%),
-    0 0 14px color-mix(in oklab, var(--accent-color), transparent 55%);
-}
-
-.filterbar__search-icon {
-  color: var(--ph-fg-muted);
-  font-size: 0.9rem;
-  flex-shrink: 0;
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
 }
 
 .filterbar__search input {
   flex: 1;
   min-width: 0;
   border: 0;
-  outline: none;
+  outline: 0;
   background: none;
   color: var(--text-color);
   font: inherit;
-  font-size: 0.95rem;
 }
 
 .filterbar__search input::placeholder {
-  color: var(--ph-fg-muted);
+  color: var(--text-muted);
 }
 
 .filterbar__search input::-webkit-search-cancel-button {
-  -webkit-appearance: none;
   appearance: none;
 }
 
-.filterbar__search-clear {
-  flex-shrink: 0;
+.filterbar__search-clear,
+.filterbar__chip-remove {
   display: grid;
   place-items: center;
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 1.75rem;
+  height: 1.75rem;
   border: 0;
-  border-radius: 999px;
   background: none;
-  color: var(--ph-fg-muted);
+  color: inherit;
   cursor: pointer;
-  transition:
-    color 0.15s ease,
-    background 0.15s ease;
 }
-
-.filterbar__search-clear:hover {
-  color: var(--text-color);
-  background: color-mix(in oklab, var(--accent-color), transparent 85%);
-}
-
-/* --- Control row ------------------------------------------------------- */
 
 .filterbar__controls {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: 0.5rem;
 }
 
 .filterbar__control {
   position: relative;
-  display: flex;
-}
-
-.filterbar__spacer {
-  flex: 1 1 auto;
 }
 
 .filterbar__trigger {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.5rem 0.85rem;
-  border-radius: 999px;
-  border: 1px solid var(--border-color);
-  background: color-mix(in oklab, var(--accent-color), transparent 94%);
+  gap: 0.5rem;
+  padding-inline: 0.875rem;
+  background: var(--raised);
+  box-shadow: inset 0 -3px 0 var(--border-color);
   color: var(--text-color);
   font: inherit;
-  font-size: 0.82rem;
-  font-weight: 600;
-  line-height: 1;
-  cursor: pointer;
   white-space: nowrap;
-  transition:
-    border-color 0.18s ease,
-    background 0.18s ease,
-    box-shadow 0.18s ease,
-    transform 0.08s ease;
+  cursor: pointer;
 }
 
-.filterbar__trigger:hover {
-  border-color: color-mix(in oklab, var(--accent-color), transparent 55%);
-  background: color-mix(in oklab, var(--accent-color), transparent 88%);
-}
-
-.filterbar__trigger:active {
-  transform: scale(0.97);
-}
-
+.filterbar__trigger:hover,
 .filterbar__trigger[aria-expanded="true"] {
   border-color: var(--accent-color);
-  box-shadow: 0 0 10px color-mix(in oklab, var(--accent-color), transparent 62%);
 }
 
-.filterbar__trigger--active {
-  border-color: color-mix(in oklab, var(--accent-color), transparent 42%);
-  background: color-mix(in oklab, var(--accent-color), transparent 82%);
-}
-
-.filterbar__trigger-icon {
-  font-size: 0.8rem;
-  color: color-mix(in oklab, var(--accent-color), var(--text-color) 25%);
-}
-
-.filterbar__trigger span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 24ch;
+.filterbar__trigger[aria-pressed="true"] {
+  border-color: var(--accent-color);
+  background: var(--accent-soft);
+  color: var(--accent-color);
 }
 
 .filterbar__trigger-caret {
-  font-size: 0.6rem;
-  opacity: 0.55;
-  transition: transform 0.2s ease;
-}
-
-.filterbar__trigger[aria-expanded="true"] .filterbar__trigger-caret {
-  transform: rotate(180deg);
+  font-size: 0.75rem;
 }
 
 .filterbar__count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 1.2rem;
-  height: 1.2rem;
-  padding: 0 0.3rem;
-  border-radius: 999px;
-  background: var(--accent-color);
-  color: var(--bg-color);
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  font-weight: 700;
+  min-width: 1.375rem;
+  padding-inline: 0.375rem;
+  border-radius: var(--radius-xs);
+  background: var(--accent-soft);
+  color: var(--accent-color);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: center;
 }
 
-/* --- Popover / bottom sheet ------------------------------------------- */
+/* --- One filter's options ---------------------------------------------------- */
 
 .filterbar__pop {
   position: absolute;
   top: calc(100% + 0.5rem);
   left: 0;
   z-index: 60;
-  width: 300px;
-  max-width: calc(100vw - 2rem);
-  border-radius: var(--border-radius);
-  border: 1px solid color-mix(in oklab, var(--accent-color), transparent 55%);
-  background: var(--card-bg);
-  box-shadow:
-    0 20px 44px rgba(0, 0, 0, 0.45),
-    0 0 0 1px color-mix(in oklab, var(--accent-color), transparent 88%);
-  overflow: hidden;
-  animation: filterbar-pop 0.16s ease-out both;
-}
-
-.filterbar__pop--topics {
-  width: 320px;
-}
-
-.filterbar__pop--difficulty {
-  width: 264px;
+  width: 20rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  background: var(--raised);
+  box-shadow: var(--shadow-pop);
 }
 
 .filterbar__pop--sort {
-  left: auto;
   right: 0;
-  width: 264px;
+  left: auto;
+  width: 16rem;
 }
 
 .filterbar__pop-head {
   display: none;
   align-items: center;
   justify-content: space-between;
-  padding: 0.85rem 1rem;
+  padding: 0.5rem 1rem;
   border-bottom: 1px solid var(--border-color);
-}
-
-.filterbar__pop-title {
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: var(--ph-fg-muted);
+  font-weight: 600;
 }
 
 .filterbar__pop-done {
+  min-height: 2.75rem;
   border: 0;
   background: none;
   color: var(--accent-color);
   font: inherit;
-  font-size: 0.85rem;
-  font-weight: 700;
   cursor: pointer;
-  padding: 0.2rem 0.4rem;
 }
 
 .filterbar__pop-body {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  padding: 0.4rem;
-  max-height: min(60vh, 400px);
+  max-height: min(60vh, 26rem);
+  padding: 0.5rem;
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in oklab, var(--accent-color), transparent 55%)
-    transparent;
 }
-
-.filterbar__pop-body::-webkit-scrollbar {
-  width: 6px;
-}
-
-.filterbar__pop-body::-webkit-scrollbar-thumb {
-  background: color-mix(in oklab, var(--accent-color), transparent 55%);
-  border-radius: 999px;
-}
-
-.filterbar__backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 2999;
-  background: color-mix(in oklab, var(--bg-color), transparent 28%);
-  backdrop-filter: blur(3px);
-  animation: filterbar-fade 0.2s ease both;
-}
-
-/* --- Option rows ---------------------------------------------------- */
 
 .filterbar__opt {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.625rem;
   width: 100%;
-  padding: 0.5rem 0.55rem;
+  min-height: 2.5rem;
+  padding: 0.25rem 0.5rem;
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-xs);
   background: none;
   color: var(--text-color);
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: background 0.14s ease;
 }
 
 .filterbar__opt:hover:not(:disabled) {
-  background: color-mix(in oklab, var(--accent-color), transparent 90%);
+  background: var(--color-background-hover);
 }
 
-.filterbar__opt[aria-pressed="true"] {
-  background: color-mix(in oklab, var(--accent-color), transparent 84%);
+.filterbar__pop .filterbar__opt:hover:not(:disabled) {
+  background: var(--accent-soft);
 }
 
 .filterbar__opt:disabled {
-  opacity: 0.38;
+  opacity: 0.45;
   cursor: not-allowed;
 }
 
 .filterbar__opt-mark {
-  flex-shrink: 0;
   display: grid;
+  flex: none;
   place-items: center;
-  width: 1.15rem;
-  height: 1.15rem;
-  border-radius: 5px;
-  border: 1.5px solid color-mix(in oklab, var(--accent-color), transparent 45%);
-  color: var(--bg-color);
-  font-size: 0.6rem;
+  width: 1.125rem;
+  height: 1.125rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-xs);
+  color: var(--on-accent);
+  font-size: 0.6875rem;
 }
 
 .filterbar__opt-mark--radio {
-  border-radius: 999px;
+  border-radius: 50%;
 }
 
 .filterbar__opt-mark.is-on {
-  background: var(--accent-color);
   border-color: var(--accent-color);
+  background: var(--accent-color);
 }
 
 .filterbar__opt-main {
+  display: grid;
   flex: 1;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.15rem;
-}
-
-/* Keep the popover calm: the data-coloured tag carries identity, the row
-   background carries the on/off state — no resting glow per chip. */
-.filterbar__opt-main .tag {
-  margin: 0;
-  box-shadow: none;
-  white-space: normal;
-}
-
-.filterbar__opt-name {
-  font-size: 0.86rem;
-  font-weight: 600;
+  line-height: 1.35;
 }
 
 .filterbar__opt-sub {
-  font-size: 0.72rem;
-  color: var(--ph-fg-muted);
+  color: var(--text-muted);
+  font-size: 0.8125rem;
 }
 
 .filterbar__opt-count {
-  flex-shrink: 0;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  color: var(--ph-fg-muted);
-  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
 }
 
-/* --- Meta row: live count + active chips + clear -------------------- */
+/* --- Count, chips, view ---------------------------------------------------------- */
 
 .filterbar__meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.4rem;
-  min-height: 1.6rem;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  margin-bottom: 1rem;
 }
 
 .filterbar__result-count {
-  font-family: var(--font-mono);
-  font-size: 0.76rem;
-  color: var(--ph-fg-muted);
-  font-variant-numeric: tabular-nums;
-  margin-right: 0.15rem;
+  margin-right: 0.5rem;
 }
 
 .filterbar__chip {
   display: inline-flex;
   align-items: center;
-  gap: 0.15rem;
-  padding: 0.1rem 0.15rem 0.1rem 0;
-}
-
-.filterbar__chip .tag {
-  margin: 0;
-  box-shadow: none;
+  padding-left: 0.75rem;
+  border-radius: var(--radius-xs);
+  background: var(--accent-soft);
+  color: var(--accent-color);
+  font-weight: 500;
 }
 
 .filterbar__chip-remove {
-  display: grid;
-  place-items: center;
-  width: 1.15rem;
-  height: 1.15rem;
-  border: 0;
-  border-radius: 999px;
-  background: none;
-  color: var(--ph-fg-muted);
-  font-size: 0.75rem;
-  cursor: pointer;
-  transition:
-    color 0.15s ease,
-    background 0.15s ease;
-}
-
-.filterbar__chip-remove:hover {
-  color: var(--text-color);
-  background: color-mix(in oklab, var(--accent-color), transparent 85%);
+  width: 2rem;
+  height: 2rem;
 }
 
 .filterbar__clear {
-  margin-left: 0.1rem;
-  padding: 0.3rem 0.5rem;
+  padding: 0.375rem 0.5rem;
   border: 0;
-  border-radius: 999px;
   background: none;
-  color: var(--ph-fg-muted);
+  color: var(--accent-color);
   font: inherit;
-  font-size: 0.78rem;
-  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
   cursor: pointer;
-  transition:
-    color 0.15s ease,
-    background 0.15s ease;
 }
 
-.filterbar__clear:hover {
-  color: var(--text-color);
-  background: color-mix(in oklab, var(--accent-color), transparent 87%);
+.filterbar__extra {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
 }
 
-/* --- Focus rings: brand cyan, not the default blue ----------------- */
-
-.filterbar__trigger:focus-visible,
-.filterbar__opt:focus-visible,
-.filterbar__pop-done:focus-visible,
-.filterbar__clear:focus-visible,
-.filterbar__chip-remove:focus-visible,
-.filterbar__search-clear:focus-visible {
-  outline: 2px solid var(--accent-color);
-  outline-offset: 2px;
+.filterbar__extra .ph-btn {
+  width: auto;
 }
 
-/* --- Legacy: tag-removal button reused by the blog editor --------- */
-
-.remove-tag-btn {
-  border: none;
-  background: none;
-  color: var(--ph-fg-muted);
-  cursor: pointer;
-  font-size: 0.8em;
-  line-height: 1;
-  opacity: 0.7;
-  transition:
-    transform 0.2s,
-    opacity 0.2s;
-}
-
-.remove-tag-btn:hover {
-  transform: scale(1.1);
-  opacity: 1;
-}
-
-/* --- Motion ------------------------------------------------------- */
-
-@keyframes filterbar-pop {
-  from {
-    opacity: 0;
-    transform: translateY(-6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes filterbar-sheet {
-  from {
-    transform: translateY(100%);
-  }
-  to {
-    transform: translateY(0);
-  }
-}
-
-@keyframes filterbar-fade {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-/* --- Phones: popovers dock to the bottom as sheets --------------- */
+/* --- Phones: the levels show their ages, the filters open as bottom sheets ------ */
 
 @media (max-width: 767px) {
-  .filterbar {
-    padding-inline: 1rem;
+  .filterbar__levels {
+    height: 5rem;
+  }
+
+  .level-step {
+    height: calc(3.5rem + var(--i) * 0.25rem);
+    padding: 0.375rem 0.25rem;
+    grid-template-columns: 1fr;
+    text-align: center;
+  }
+
+  .level-step__name {
+    display: none;
+  }
+
+  .level-step__years {
+    font-weight: 600;
+  }
+
+  /* The search scrolls away, the filters stay. */
+  .filterbar__bar {
+    display: contents;
+  }
+
+  .filterbar__search {
+    margin-top: 0.75rem;
   }
 
   .filterbar__controls {
-    gap: 0.4rem;
+    gap: 0.375rem;
+    position: sticky;
+    top: 3.25rem;
+    z-index: 50;
+    flex-wrap: nowrap;
+    padding-block: 0.5rem;
   }
 
-  .filterbar__trigger span {
-    max-width: 16ch;
-  }
-
-  .filterbar__spacer {
-    flex-basis: 100%;
-    height: 0;
-  }
-
-  .filterbar__pop,
-  .filterbar__pop--sort {
-    position: fixed;
-    inset: auto 0 0 0;
-    left: 0;
-    right: 0;
-    top: auto;
-    width: 100%;
-    max-width: none;
+  /* An open sheet also covers the header. */
+  .filterbar__controls:has([aria-expanded="true"]) {
     z-index: 3000;
-    border: 1px solid color-mix(in oklab, var(--accent-color), transparent 60%);
-    border-bottom: 0;
-    border-radius: var(--ph-radius) var(--ph-radius) 0 0;
-    padding-bottom: calc(0.5rem + env(safe-area-inset-bottom));
-    animation: filterbar-sheet 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .filterbar__control {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .filterbar__trigger > span:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .filterbar__trigger {
+    justify-content: center;
+    padding-inline: 0.375rem;
+    font-size: 0.875rem;
+  }
+
+  .filterbar__control > .filterbar__trigger {
+    width: 100%;
+  }
+
+  /* Four filters on one line at 320px. */
+  .filterbar__trigger-caret {
+    display: none;
+  }
+
+  .filterbar__value {
+    display: none;
+  }
+
+  .filterbar__backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    background: rgb(0 0 0 / 0.55);
+  }
+
+  .filterbar__pop {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 2;
+    width: auto;
+    max-height: 85dvh;
+    overflow-y: auto;
+    border-radius: var(--radius) var(--radius) 0 0;
+    padding-bottom: calc(1rem + env(safe-area-inset-bottom));
   }
 
   .filterbar__pop-head {
     display: flex;
   }
 
-  .filterbar__pop-body {
-    max-height: 62vh;
-    padding: 0.5rem;
-    gap: 0.2rem;
-  }
-
   .filterbar__opt {
-    padding: 0.7rem 0.6rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .filterbar__pop,
-  .filterbar__pop--sort,
-  .filterbar__backdrop {
-    animation: none;
-  }
-
-  .filterbar__trigger,
-  .filterbar__opt,
-  .filterbar__trigger-caret {
-    transition: none;
+    min-height: 2.75rem;
   }
 }

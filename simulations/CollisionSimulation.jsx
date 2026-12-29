@@ -8,6 +8,7 @@ import {
   Dragging,
   Vectors,
   toScreen,
+  SCENE_COLORS,
 } from "../app/(core)/engine/index.js";
 import {
   INITIAL_INPUTS,
@@ -105,7 +106,7 @@ function trackWalls(left, right) {
     render(ctx) {
       const { p } = ctx;
       p.push();
-      p.stroke(150);
+      p.stroke(SCENE_COLORS.ground);
       p.strokeWeight(5);
       for (const x of [left, right]) {
         const screen = toScreen({ x, y: 0 });
@@ -122,11 +123,11 @@ function labels(bodies, p) {
     zIndex: 11,
     render() {
       p.push();
-      p.fill(255);
+      p.fill(SCENE_COLORS.ink);
       p.noStroke();
       p.textAlign(p.CENTER);
       p.textSize(p.width < 600 ? 14 : 22);
-      p.textFont("Poppins");
+      p.textFont("sans-serif");
       for (const body of bodies) {
         const screen = toScreen(body.state.position);
         p.text(body.label, screen.x, screen.y - 36);

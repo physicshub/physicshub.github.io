@@ -23,7 +23,11 @@ export class ForceRenderer {
       labelOffset: options.labelOffset ?? 15,
       minMagnitude: options.minMagnitude ?? 0.01,
     };
-    this.colors = { ...FORCE_COLORS, ...options.colors };
+    // Inherited, not copied, so the defaults keep following the theme.
+    this.colors = Object.create(
+      FORCE_COLORS,
+      Object.getOwnPropertyDescriptors(options.colors ?? {})
+    );
   }
 
   /**
@@ -82,7 +86,8 @@ export class ForceRenderer {
     p.noStroke();
     p.textSize(this.config.labelSize);
 
-    p.fill(0, 0, 0, 150);
+    if (document.body.dataset.theme === "light") p.fill(255, 255, 255, 200);
+    else p.fill(0, 0, 0, 150);
     p.rect(
       x + offset - 4,
       y - (this.config.labelSize + 4) / 2 - 2,

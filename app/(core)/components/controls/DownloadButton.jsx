@@ -28,12 +28,12 @@ export default function DownloadButton({ inputs, simulation }) {
   return (
     <div className={isCompleted ? "notranslate" : ""}>
       <button
+        type="button"
         onClick={handleClick}
-        className="btn-glow"
-        title={t("Download inputs as JSON file")}
-        aria-label={t("Download inputs as JSON file")}
+        className="ph-btn ph-btn--quiet"
       >
-        <FontAwesomeIcon icon={faDownload} />
+        <FontAwesomeIcon icon={faDownload} fixedWidth />
+        <span>{t("Download values (JSON)")}</span>
       </button>
 
       <Popup

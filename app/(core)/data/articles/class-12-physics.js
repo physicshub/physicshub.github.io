@@ -3,7 +3,7 @@ import TAGS, { LEVELS, DIFFICULTIES } from "../tags.js";
 export const class12PhysicsBlog = {
   slug: "class-12-physics-complete-guide",
   name: "Class 12 Physics Complete Guide – All Chapters with Formulas & Examples",
-  desc: "Class 12 Physics (CBSE 2025–26) chapter by chapter: clear explanations, key formulas, derivations and exam strategy from electrostatics to semiconductors.",
+  desc: "Class 12 Physics (CBSE 2025–26) has 14 chapters in 9 units. Every chapter explained, with key formulas, derivations, worked examples and exam strategy.",
   tags: [
     LEVELS.upperSecondary,
     DIFFICULTIES.extended,
@@ -14,7 +14,7 @@ export const class12PhysicsBlog = {
     TAGS.WAVES,
   ],
   date: "09/03/2026",
-  updated: "24/09/2026",
+  updated: "27/12/2026",
   theory: {
     title: "Class 12 Physics: Master Every Chapter for Board Exams",
     sections: [
@@ -22,11 +22,15 @@ export const class12PhysicsBlog = {
         blocks: [
           {
             type: "sectionTitle",
-            text: "Overview: What You Will Learn in Class 12 Physics",
+            text: "How many chapters are there in Class 12 Physics?",
           },
           {
             type: "paragraph",
-            text: "Class 12 Physics is one of the most important subjects you will study in your school career. It forms the foundation for engineering, medicine, research, and technology—and its concepts appear in every major competitive exam, from JEE and NEET to university entrance tests worldwide. The CBSE Class 12 Physics syllabus (2025–26) is divided into **9 units** covering 14 chapters, worth 70 marks in theory and 30 marks in practicals.",
+            text: "**Class 12 Physics has 14 chapters, grouped into 9 units**, in the CBSE 2025–26 syllabus. They run from Electric Charges and Fields (Chapter 1) to Semiconductor Devices (Chapter 14); the table below lists them all. The exam is worth 70 marks in theory and 30 in practicals.",
+          },
+          {
+            type: "paragraph",
+            text: "Class 12 Physics is one of the most important subjects you will study in your school career. It forms the foundation for engineering, medicine, research, and technology—and its concepts appear in every major competitive exam, from JEE and NEET to university entrance tests worldwide.",
           },
           {
             type: "paragraph",
@@ -1364,6 +1368,10 @@ export const class12PhysicsBlog = {
                 a: "The CBSE syllabus followed in this guide has 9 units covering 14 chapters, from Electric Charges and Fields to Semiconductor Devices. The table at the top of the guide maps each unit to its chapters.",
               },
               {
+                q: "How many chapters of modern physics are in Class 12?",
+                a: "Three: Dual Nature of Radiation and Matter (Chapter 11), Atoms (Chapter 12) and Nuclei (Chapter 13). Semiconductor Devices (Chapter 14) is often taught with them, which makes four.",
+              },
+              {
                 q: "Where do I find the important derivations?",
                 a: "In the last section, **Exam Strategy, High-Weightage Derivations & Formula Quick-Reference**, which lists the must-know derivations for the 5-mark questions and a formula reference for last-minute revision.",
               },
@@ -1391,7 +1399,7 @@ export const class12PhysicsBlog = {
             items: [
               "Start from the big picture: [What is physics?](/blog/what-is-physics).",
               "The cross product behind the magnetic force: [Vectors: components, addition, dot and cross products](/blog/comprehensive-guide-to-vector-operations).",
-              "Phasors and waves start on the unit circle: [Trigonometric Circle simulation](/simulations/TrigonometricCircle).",
+              "Phasors and waves start on the unit circle: [Unit Circle simulation](/simulations/TrigonometricCircle).",
               "Another oscillating system: [How does a spring work?](/blog/spring-connection).",
             ],
           },

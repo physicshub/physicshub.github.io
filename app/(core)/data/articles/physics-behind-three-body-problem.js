@@ -2,8 +2,8 @@ import TAGS, { LEVELS, DIFFICULTIES } from "../tags.js";
 
 export const threeBodyProblemBlog = {
   slug: "physics-behind-three-body-problem",
-  name: "The Three-Body Problem: The Equation That Broke Physics",
-  desc: "Two bodies under gravity are perfectly predictable; three are chaotic. Why the three-body problem has no formula — and what the Netflix show gets right.",
+  name: "What is the three-body problem in physics?",
+  desc: "The three-body problem asks how three masses move under each other's gravity. Why it has no general formula, why it is chaotic, and what Netflix gets right.",
   tags: [
     LEVELS.undergraduate,
     DIFFICULTIES.advanced,
@@ -14,9 +14,9 @@ export const threeBodyProblemBlog = {
     TAGS.ANIMATIONS,
   ],
   date: "20/04/2026",
-  updated: "06/09/2026",
+  updated: "27/12/2026",
   theory: {
-    title: "The Three-Body Problem: The Equation That Broke Physics",
+    title: "What is the three-body problem in physics?",
     sections: [
       // ─────────────────────────────────────────────
       // HOOK
@@ -25,15 +25,11 @@ export const threeBodyProblemBlog = {
         blocks: [
           {
             type: "sectionTitle",
-            text: "The Problem That Humbled Isaac Newton",
+            text: "What is the three-body problem in physics?",
           },
           {
             type: "paragraph",
-            text: 'Isaac Newton invented calculus, discovered the law of universal gravitation, and explained the motion of every planet in the solar system. He was, by any measure, one of the most powerful minds in human history. And yet, when he tried to calculate how the Sun, Earth, and Moon would move together — three gravitational bodies influencing each other simultaneously — he failed. Completely. So completely, in fact, that he wrote that an exact solution **"exceeds, if I am not mistaken, the force of any human mind."**',
-          },
-          {
-            type: "paragraph",
-            text: "He was right. For over three centuries, the greatest mathematicians and physicists on Earth — Euler, Lagrange, Poincaré, Kolmogorov — threw everything they had at this problem. And the problem fought back. It turned out to be hiding something nobody expected: **chaos itself**, lurking inside the most beautifully simple equations ever written. The Netflix series **3 Body Problem** brought this centuries-old scientific nightmare to 70 million households. This article tells you the whole story — the real physics, the breathtaking mathematics, the actual science behind the show, and why this problem is still very much alive in 2026.",
+            text: "The three-body problem asks how three objects, such as the Sun, Earth and Moon, move when each one pulls on the other two with gravity. **No general formula gives their positions at any future time**: the motion is usually chaotic, so it has to be computed step by step.",
           },
           {
             type: "callout",
@@ -66,6 +62,18 @@ export const threeBodyProblemBlog = {
               "The famous figure-eight solution: three equal masses chasing each other in a perfect figure-eight orbit. This is one of only a handful of stable, periodic solutions ever found to the three-body problem — and it took until 1993 to discover it.",
             href: "https://en.wikipedia.org/wiki/Three-body_problem",
             size: "small",
+          },
+          {
+            type: "sectionTitle",
+            text: "The Problem That Humbled Isaac Newton",
+          },
+          {
+            type: "paragraph",
+            text: 'Isaac Newton invented calculus, discovered the law of universal gravitation, and explained the motion of every planet in the solar system. He was, by any measure, one of the most powerful minds in human history. And yet, when he tried to calculate how the Sun, Earth, and Moon would move together — three gravitational bodies influencing each other simultaneously — he failed. Completely. So completely, in fact, that he wrote that an exact solution **"exceeds, if I am not mistaken, the force of any human mind."**',
+          },
+          {
+            type: "paragraph",
+            text: "He was right. For over three centuries, the greatest mathematicians and physicists on Earth — Euler, Lagrange, Poincaré, Kolmogorov — threw everything they had at this problem. And the problem fought back. It turned out to be hiding something nobody expected: **chaos itself**, lurking inside the most beautifully simple equations ever written. The Netflix series **3 Body Problem** brought this centuries-old scientific nightmare to 70 million households. This article tells you the whole story — the real physics, the breathtaking mathematics, the actual science behind the show, and why this problem is still very much alive in 2026.",
           },
         ],
       },

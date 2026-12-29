@@ -53,7 +53,7 @@ Vectors are the language of physics: force, velocity, acceleration and displacem
 - Sum of two vectors: `\vec{a} + \vec{b} = (a_x + b_x,\; a_y + b_y)` (https://physicshub.app/formulas#vector-sum)
 - Dot product: `\vec{a}\cdot\vec{b} = a_x b_x + a_y b_y = |\vec{a}||\vec{b}|\cos\theta` (https://physicshub.app/formulas#dot-product)
 
-## [Ball Acceleration](https://physicshub.app/simulations/BallAcceleration)
+## [Velocity and Acceleration](https://physicshub.app/simulations/BallAcceleration)
 
 A ball is pulled toward your cursor: the further away the cursor, the longer the ball accelerates and the faster it is moving when it arrives. This is a hands-on picture of Newton's second law — a constant force produces a constant acceleration, and acceleration is the rate at which velocity changes, not the velocity itself.
 
@@ -77,7 +77,7 @@ A ball is pulled toward your cursor: the further away the cursor, the longer the
 - Velocity under constant acceleration: `v = v_0 + a\,t` (https://physicshub.app/formulas#velocity-constant-acceleration)
 - Displacement under constant acceleration: `x = x_0 + v_0 t + \tfrac{1}{2} a t^{2}` (https://physicshub.app/formulas#displacement-constant-acceleration)
 
-## [Ball Gravity](https://physicshub.app/simulations/BallGravity)
+## [Free Fall](https://physicshub.app/simulations/BallGravity)
 
 A ball falls under gravity, bounces off the floor and loses a little energy on every impact. Adjust the gravitational acceleration, the ball's mass, the wind, the friction and the restitution to see how each one changes the motion. It connects free fall, Newton's laws and the coefficient of restitution in a single scene.
 
@@ -156,7 +156,7 @@ A bob on a string swings back and forth about its lowest point. For small swings
 - Pendulum equation of motion: `\ddot{\theta} + \dfrac{g}{L}\sin\theta = 0` (https://physicshub.app/formulas#pendulum-equation-of-motion)
 - Pendulum speed at the bottom: `v = \sqrt{2 g L\,(1 - \cos\theta_0)}` (https://physicshub.app/formulas#pendulum-speed-bottom)
 
-## [Projectile & Parabolic Motion](https://physicshub.app/simulations/ParabolicMotion)
+## [Projectile Motion](https://physicshub.app/simulations/ParabolicMotion)
 
 Launch a projectile and watch its path. With gravity as the only force, horizontal and vertical motion are independent: the horizontal velocity stays constant while the vertical velocity changes at g, and the combination traces a parabola. Add drag or wind to see how the ideal trajectory deforms.
 
@@ -310,7 +310,7 @@ A second pendulum hangs from the end of the first. The system has just two degre
 - Lagrangian: `\mathcal{L} = T - V` (https://physicshub.app/formulas#lagrangian)
 - Euler–Lagrange equation: `\dfrac{d}{dt}\dfrac{\partial \mathcal{L}}{\partial \dot{q}_i} - \dfrac{\partial \mathcal{L}}{\partial q_i} = 0` (https://physicshub.app/formulas#euler-lagrange)
 
-## [1D Collision simulation](https://physicshub.app/simulations/CollisionSimulation)
+## [1D Collision Simulation](https://physicshub.app/simulations/CollisionSimulation)
 
 Two bodies move along a line and collide. Momentum is always conserved in the collision; kinetic energy is conserved only if the collision is perfectly elastic. Set the masses, the initial velocities and the restitution, then read off the momentum and kinetic energy before and after to see which quantities survive.
 
@@ -359,7 +359,7 @@ Two blocks slide on a frictionless floor with a wall on one side. When the left 
 - Conservation of momentum: `m_1 u_1 + m_2 u_2 = m_1 v_1 + m_2 v_2` (https://physicshub.app/formulas#momentum-conservation)
 - Kinetic energy: `K = \tfrac{1}{2} m v^{2}` (https://physicshub.app/formulas#kinetic-energy)
 
-## [Trigonometric Circle](https://physicshub.app/simulations/TrigonometricCircle)
+## [Unit Circle](https://physicshub.app/simulations/TrigonometricCircle)
 
 Drag the angle θ around the unit circle and watch every trigonometric function appear as a real length: sine and cosine as the coordinates of the point, tangent on the vertical line x = 1, and their reciprocals as related segments. A generalized sine wave A·sin(ωθ + φ) plots alongside, tying the circle to the graph.
 

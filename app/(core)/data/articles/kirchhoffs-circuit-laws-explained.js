@@ -3,8 +3,8 @@ import TAGS, { LEVELS, DIFFICULTIES } from "../tags.js";
 export const kirchhoffLawsBlog = {
   id: "bb-012",
   slug: "kirchhoffs-circuit-laws-explained",
-  name: "Kirchhoff's Circuit Laws Explained",
-  desc: "Why current splits at a junction and why voltages around a loop always add to zero — with a fully worked two-loop network, sign conventions that actually survive contact with a problem, and the nodal method the simulation uses to solve any circuit you build.",
+  name: "What are Kirchhoff's circuit laws?",
+  desc: "Kirchhoff's laws: the currents at a junction balance, and the voltages around a loop add to zero. Sign rules and a worked two-loop circuit, with a simulation.",
   tags: [
     LEVELS.upperSecondary,
     DIFFICULTIES.extended,
@@ -13,31 +13,43 @@ export const kirchhoffLawsBlog = {
     TAGS.ENERGY,
   ],
   date: "11/09/2026",
+  updated: "29/12/2026",
   theory: {
     sections: [
       {
-        title: "Introduction",
         blocks: [
+          { type: "sectionTitle", text: "What are Kirchhoff's circuit laws?" },
           {
             type: "paragraph",
-            text: "Ohm's law tells you what a single resistor does. It says nothing about what happens when three resistors and two batteries are wired into a loop that feeds back on itself. For that you need two statements that Gustav Kirchhoff published in 1845, while he was still a student: the **junction rule** and the **loop rule**.",
+            text: "Kirchhoff's circuit laws are two rules that together solve any resistive DC circuit. The **junction rule** says the current flowing into a junction equals the current flowing out. The **loop rule** says the voltage rises and drops around any closed loop add up to zero.",
           },
           {
             type: "paragraph",
-            text: "Neither is a new law of nature. The junction rule is conservation of charge, written for a wire. The loop rule is conservation of energy, written for a charge that goes all the way around and comes back to where it started. Everything else in DC circuit analysis — series resistance, parallel resistance, potential dividers, internal resistance — falls out of those two.",
+            text: "[[ohms-law]] tells you what a single resistor does, but not what happens when three resistors and two batteries share the same wires. Gustav Kirchhoff published the two missing statements in 1845, while he was still a student. Neither is a new law of nature: the junction rule is conservation of charge, and the loop rule is conservation of energy. Series resistance, parallel resistance and internal resistance all follow from them.",
+          },
+          {
+            type: "callout",
+            calloutType: "key",
+            title: "Key fact",
+            text: "At every junction the currents in equal the currents out ($\\sum I = 0$), and around every closed loop the voltage changes add to zero ($\\sum \\Delta V = 0$). The first is conservation of charge, the second conservation of energy.",
+          },
+          {
+            type: "takeaways",
+            title: "Key takeaways",
+            items: [
+              "**Current law (KCL):** charge does not pile up at a junction, so what flows in flows out.",
+              "**Voltage law (KVL):** go all the way around a loop and you return to the same potential, so rises and drops cancel.",
+              "Guess the current directions freely: a negative answer only means the real current flows the other way.",
+              "Points joined by plain wire are the same node, which is why parallel components share the same voltage.",
+            ],
           },
           {
             type: "callout",
             calloutType: "info",
             title: "What the simulation shows",
-            text: "Pick one of four circuits, set the EMFs and resistances, and the readout solves the network and then **checks itself in front of you**: it walks each loop term by term and shows the running sum landing on zero, and it shows the current into each junction matching the current out. If the physics were wrong, those rows would not balance.",
+            text: "Pick one of four circuits in the [Kirchhoff's Circuit Laws simulation](/simulations/KirchhoffCircuit) and set the EMFs and resistances. The readout solves the network and then **checks itself in front of you**: it walks each loop term by term until the sum lands on zero, and compares the current into each junction with the current out.",
           },
-        ],
-      },
-
-      {
-        title: "The vocabulary: nodes, branches and loops",
-        blocks: [
+          { type: "sectionTitle", text: "What are nodes, branches and loops?" },
           {
             type: "paragraph",
             text: "Before either law makes sense you need three words, and the first one is the one people get wrong.",
@@ -57,18 +69,17 @@ export const kirchhoffLawsBlog = {
             title: "Smart Tip!",
             text: "In the simulation, nodes are the labelled white dots and each one shows its own potential. Notice that the parallel circuit has only **two** nodes, even though it looks busy — the entire top rail is one node and the entire bottom rail is another. That single observation explains why parallel components all have the same voltage across them.",
           },
-        ],
-      },
-
-      {
-        title: "Kirchhoff's current law (the junction rule)",
-        blocks: [
+          {
+            type: "sectionTitle",
+            text: "What is Kirchhoff's current law (the junction rule)?",
+          },
           {
             type: "paragraph",
             text: "Charge does not pile up in a wire. Whatever flows into a junction in one second must flow out of it in the same second, so:",
           },
           {
             type: "formula",
+            ref: "kirchhoffs-current-law",
             latex:
               "\\sum_{\\text{into node}} I \\;=\\; \\sum_{\\text{out of node}} I",
           },
@@ -90,19 +101,17 @@ export const kirchhoffLawsBlog = {
             title: "Attention!",
             text: "The junction rule is about **current**, not charge carriers, and not energy. Electrons are not consumed by a lamp. The same number per second leave the lamp as entered it — what the lamp takes is energy, and that is the other law's business.",
           },
-        ],
-      },
-
-      {
-        title: "Kirchhoff's voltage law (the loop rule)",
-        blocks: [
+          {
+            type: "sectionTitle",
+            text: "What is Kirchhoff's voltage law (the loop rule)?",
+          },
           {
             type: "paragraph",
             text: "Electric potential is a property of a point in the circuit. If you walk from a point all the way around a loop and arrive back at that same point, you must be back at the same potential — there is only one value there. So the rises and drops you accumulated on the way round have to cancel exactly:",
           },
           {
             type: "formula",
-            latex: "\\sum_{\\text{closed loop}} \\Delta V = 0",
+            ref: "kirchhoffs-voltage-law",
           },
           {
             type: "paragraph",
@@ -114,12 +123,7 @@ export const kirchhoffLawsBlog = {
             title: "Where the readout comes from",
             text: "The `KVL loop` rows in the simulation are literally this walk, written out: one signed number for each EMF you pass through and one for each resistance you pass through, followed by the total. Change any slider and watch every term move while the total stays pinned at 0.00 V.",
           },
-        ],
-      },
-
-      {
-        title: "Sign conventions — the part that actually goes wrong",
-        blocks: [
+          { type: "sectionTitle", text: "How do you get the signs right?" },
           {
             type: "paragraph",
             text: "Almost every mistake in Kirchhoff problems is a sign, not a formula. Two habits make it reliable.",
@@ -144,12 +148,10 @@ export const kirchhoffLawsBlog = {
             type: "note",
             text: "Internal resistance is not special. A real cell is an ideal EMF in series with a resistance r, so crossing it gives you both a +E term and a −Ir term, one after the other. The simulation prints them as two separate numbers for exactly this reason.",
           },
-        ],
-      },
-
-      {
-        title: "A fully worked example: the two-loop network",
-        blocks: [
+          {
+            type: "sectionTitle",
+            text: "Worked example: how do you solve a two-loop circuit?",
+          },
           {
             type: "paragraph",
             text: "This is the circuit the simulation opens on, with its default values. Two cells and three resistors are wired between the same pair of nodes, $A$ at the top and $B$ at the bottom.",
@@ -230,12 +232,10 @@ export const kirchhoffLawsBlog = {
             content:
               "Walking loop ② up the right branch you pass E₂ as a rise of +6 V, then meet r₂ and R₃ — but $I_3$ is negative, so $-I_3 R$ is **positive**. The two resistances therefore add +0.07 V and +0.42 V instead of subtracting, and the loop still closes on the same $-6.49$ V drop through R₂. The algebra handles the reversed flow for you, provided you never quietly flip a sign by hand.",
           },
-        ],
-      },
-
-      {
-        title: "Series and parallel are just special cases",
-        blocks: [
+          {
+            type: "sectionTitle",
+            text: "How do series and parallel resistors follow from the laws?",
+          },
           {
             type: "paragraph",
             text: "The rules you were taught first are what the two laws reduce to in simple topologies. Switch the simulation between the `Series` and `Parallel` presets and watch the readout.",
@@ -263,18 +263,17 @@ export const kirchhoffLawsBlog = {
             title: "Try this",
             text: "In the parallel preset, drag the ammeter onto each branch in turn and add the three readings. With the defaults they come to 2.182 + 1.455 + 2.909 = 6.545 A, which is exactly the reading on the cell's branch. Then lower R₁ and watch the **smallest** resistor take the **largest** share.",
           },
-        ],
-      },
-
-      {
-        title: "Real cells: EMF, internal resistance and terminal voltage",
-        blocks: [
+          {
+            type: "sectionTitle",
+            text: "Why does a real battery's voltage drop under load?",
+          },
           {
             type: "paragraph",
             text: "An ideal cell would hold its terminals at $E$ volts no matter how much current you drew. A real one cannot: its own chemistry has resistance $r$, and the current has to get through that too. What the outside world actually sees is the **terminal voltage**:",
           },
           {
             type: "formula",
+            ref: "emf-terminal-voltage",
             latex: "V_{\\text{term}} = E - I r",
           },
           {
@@ -287,12 +286,7 @@ export const kirchhoffLawsBlog = {
             title: "Why the simulation will not let r be zero",
             text: "A branch with no resistance at all is a short circuit: the equations demand infinite current and the matrix becomes singular. That is not a numerical wobble, it is the model honestly reporting that an ideal EMF across an ideal wire is unphysical. Every resistance in the simulation is therefore held at or above 0.01 Ω.",
           },
-        ],
-      },
-
-      {
-        title: "Power: where the energy actually goes",
-        blocks: [
+          { type: "sectionTitle", text: "Where does the energy go?" },
           {
             type: "paragraph",
             text: "Each cell delivers $P = EI$ into the circuit, and each resistance turns $P = I^2R$ of it into heat. Because KVL is conservation of energy, multiplying the loop equation by the current proves these must be equal overall:",
@@ -310,12 +304,10 @@ export const kirchhoffLawsBlog = {
             type: "note",
             text: "The glow on each resistor is scaled by its own I²R, so brightness is a fair visual proxy for how hot that component is getting. In the parallel preset the smallest resistor glows brightest.",
           },
-        ],
-      },
-
-      {
-        title: "How the simulation solves an arbitrary circuit",
-        blocks: [
+          {
+            type: "sectionTitle",
+            text: "How does the simulation solve any circuit?",
+          },
           {
             type: "paragraph",
             text: "Guessing loops by hand does not scale. The simulation uses **nodal analysis**, which turns the junction rule into a matrix equation and solves it by Gaussian elimination — the same method any circuit simulator uses.",
@@ -334,38 +326,13 @@ export const kirchhoffLawsBlog = {
             text: "Here s = +1 when the branch is oriented away from node n and −1 when it points into it. One node is grounded at 0 V and its row is dropped, which is what makes the system solvable at all — only potential **differences** are physical.",
           },
           {
-            type: "code",
-            language: "javascript",
-            code: `
-// Assemble the conductance system G·v = i, one row per unsolved node.
-for (const branch of branches) {
-  const g = 1 / branch.R;
-  for (const [id, s] of [[branch.from, 1], [branch.to, -1]]) {
-    const row = unknowns.get(id);
-    if (row === undefined) continue;       // the grounded node has no row
-    G[row][row] += g;
-    const col = unknowns.get(s === 1 ? branch.to : branch.from);
-    if (col !== undefined) G[row][col] -= g;
-    rhs[row] -= s * branch.emf * g;
-  }
-}
-
-// Solve for the node potentials, then read every branch current back off them.
-const V = gaussian(G, rhs);
-for (const branch of branches) {
-  branch.I = (V[branch.from] - V[branch.to] + branch.emf) / branch.R;
-}`,
-          },
-          {
             type: "paragraph",
             text: "Unlike the rest of the site's simulations, there is nothing to integrate here — no positions, no velocities, no timestep. A resistive circuit settles instantly, so its state is the **exact** solution of a linear system, recomputed from scratch every frame. The only thing that advances with time is the animation of the charge carriers.",
           },
-        ],
-      },
-
-      {
-        title: "Simulation Parameters",
-        blocks: [
+          {
+            type: "sectionTitle",
+            text: "What can you change in the simulation?",
+          },
           {
             type: "table",
             columns: ["Parameter", "Symbol", "Description"],
@@ -407,12 +374,7 @@ for (const branch of branches) {
               },
             ],
           },
-        ],
-      },
-
-      {
-        title: "Things worth trying",
-        blocks: [
+          { type: "sectionTitle", text: "What is worth trying?" },
           {
             type: "list",
             ordered: true,
@@ -429,6 +391,38 @@ for (const branch of branches) {
             calloutType: "success",
             title: "Success!",
             text: "If you can look at any circuit, mark arbitrary current arrows, write one junction equation per node and one loop equation per mesh, and then trust a negative answer when you get one — you can solve any DC network that will ever be put in front of you.",
+          },
+          {
+            type: "faq",
+            title: "Frequently asked questions",
+            items: [
+              {
+                q: "What is the difference between KCL and KVL?",
+                a: "KCL, the current law, is about a point: the currents entering a junction equal the currents leaving it. KVL, the voltage law, is about a path: the voltage changes around a closed loop add to zero. KCL expresses conservation of charge, KVL conservation of energy.",
+              },
+              {
+                q: "What does a negative current mean in Kirchhoff's laws?",
+                a: "It means the real current flows opposite to the arrow you drew. The size is still correct, so you do not need to start again. In a circuit with two cells, it can show that one cell is being charged by the other.",
+              },
+              {
+                q: "Do Kirchhoff's laws work for AC circuits?",
+                a: "Yes, as long as the circuit is small compared with the wavelength of the signal. The laws hold at every instant, and for steady sine waves they are written with phasors and impedances instead of plain resistances. At very high frequencies, or where a changing magnetic field passes through the loop, the simple form stops being accurate.",
+              },
+              {
+                q: "How many equations do you need to solve a circuit?",
+                a: "As many as there are unknown branch currents. With $N$ nodes and $B$ branches, the junction rule gives $N - 1$ independent equations and the loop rule gives the remaining $B - N + 1$. The two-loop circuit has 2 nodes and 3 branches, so it needs one junction equation and two loop equations.",
+              },
+            ],
+          },
+          { type: "sectionTitle", text: "Keep exploring" },
+          {
+            type: "list",
+            ordered: false,
+            items: [
+              "Build the circuits yourself in the [Kirchhoff's Circuit Laws simulation](/simulations/KirchhoffCircuit).",
+              "See where circuits fit in the syllabus: [Class 12 Physics Complete Guide](/blog/class-12-physics-complete-guide).",
+              "Another conservation law at work: [elastic and inelastic collisions](/blog/elastic-inelastic-collisions).",
+            ],
           },
         ],
       },

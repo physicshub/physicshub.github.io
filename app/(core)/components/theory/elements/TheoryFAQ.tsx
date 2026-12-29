@@ -10,7 +10,7 @@ import useTranslation from "../../../../../app/(core)/hooks/useTranslation.ts";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faPlus } from "@fortawesome/free-solid-svg-icons";
 import { EditableProps } from "../types.ts";
-import { parseBoldText } from "../utils.tsx";
+import { parseBoldText, readText } from "../utils.tsx";
 
 export interface FaqItem {
   q: string;
@@ -64,7 +64,7 @@ export const TheoryFAQ: React.FC<TheoryFAQProps> = ({
 
   const commit = (next: FaqItem[]) => {
     if (!isBlockEditable) return;
-    onContentUpdate(sectionIndex, blockIndex, "items", JSON.stringify(next));
+    onContentUpdate(sectionIndex, blockIndex, "items", next);
   };
 
   const updateField = (index: number, field: keyof FaqItem, text: string) => {
@@ -82,15 +82,16 @@ export const TheoryFAQ: React.FC<TheoryFAQProps> = ({
     >
       <h2
         className="faq-heading"
+        data-title
         contentEditable={isBlockEditable}
         suppressContentEditableWarning={isBlockEditable}
         onBlur={(e) => {
-          if (isBlockEditable && e.currentTarget.innerText !== heading) {
+          if (isBlockEditable && readText(e.currentTarget) !== heading) {
             onContentUpdate(
               sectionIndex,
               blockIndex,
               "title",
-              e.currentTarget.innerText
+              readText(e.currentTarget)
             );
           }
         }}
@@ -104,7 +105,8 @@ export const TheoryFAQ: React.FC<TheoryFAQProps> = ({
             className="faq-question"
             contentEditable={isBlockEditable}
             suppressContentEditableWarning={isBlockEditable}
-            onBlur={(e) => updateField(i, "q", e.currentTarget.innerText)}
+            onBlur={(e) => updateField(i, "q", readText(e.currentTarget))}
+            data-placeholder={t("A question people really ask")}
           >
             {isBlockEditable ? item.q : parseBoldText(t(item.q))}
           </h3>
@@ -112,7 +114,10 @@ export const TheoryFAQ: React.FC<TheoryFAQProps> = ({
             className="faq-answer"
             contentEditable={isBlockEditable}
             suppressContentEditableWarning={isBlockEditable}
-            onBlur={(e) => updateField(i, "a", e.currentTarget.innerText)}
+            onBlur={(e) => updateField(i, "a", readText(e.currentTarget))}
+            data-placeholder={t(
+              "An answer that stands on its own, in two or three sentences"
+            )}
           >
             {isBlockEditable ? item.a : parseBoldText(t(item.a))}
           </div>
@@ -122,16 +127,8 @@ export const TheoryFAQ: React.FC<TheoryFAQProps> = ({
       {isBlockEditable && (
         <button
           type="button"
-          onClick={() =>
-            commit([
-              ...items,
-              {
-                q: t("A new question?"),
-                a: t("A short, self-contained answer."),
-              },
-            ])
-          }
-          className="ph-btn ph-btn--small add-item-btn"
+          onClick={() => commit([...items, { q: "", a: "" }])}
+          className="ph-btn ph-btn--quiet ph-btn--sm add-item-btn"
         >
           <FontAwesomeIcon icon={faPlus} /> {t("Add Q&A")}
         </button>

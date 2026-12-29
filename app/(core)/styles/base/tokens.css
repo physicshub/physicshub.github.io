@@ -8,45 +8,43 @@
 :root {
   /* --- Brand ------------------------------------------------------------ */
   --accent-color: #00e6e6;
-  --glow-color: #fff;
-  --stars-color: #ffffff; /* read from JS in FullLandingPage.tsx */
+  --glow-color: transparent;
 
   /* --- Surfaces --------------------------------------------------------- */
   --bg-color: #0b0f19;
-  --card-bg: #111;
-  --bg-gradient: linear-gradient(135deg, #0a0a0a, #141416);
-  --bg-gradient-rotated: linear-gradient(0, #0a0a0a, #141416);
-  --bg: rgba(255, 255, 255, 0.04); /* soft panel fill */
-  --bg-light: rgba(255, 255, 255, 0.02); /* toggles, table headers */
-  --bg-darker: #0d0d0d;
+  --card-bg: #131927;
+  --bg-gradient: var(--card-bg);
+  --bg-gradient-rotated: var(--card-bg);
+  --bg: #131927; /* soft panel fill */
+  --bg-light: #101624; /* toggles, table headers */
+  --bg-darker: #0b0f19;
 
   /* --- Text ------------------------------------------------------------- */
   --text-color: #e8eefb;
   --title-color: #e8eefb;
-  --subtitle-color: #cfd6e3;
-  --text-primary: #fff;
-  --text-secondary: rgba(255, 255, 255, 0.75);
-  --text-muted: rgba(255, 255, 255, 0.6);
-  --text-placeholder: #999;
+  --subtitle-color: #a5b0c5;
+  --text-primary: #e8eefb;
+  --text-secondary: #a5b0c5;
+  --text-muted: #a5b0c5;
+  --text-placeholder: #8390a8;
   --text-code: #d4d4d4;
-  --text-shadow-color: #ffffff82;
-  --footer-link-color: #ffffff;
+  --text-shadow-color: transparent;
+  --footer-link-color: #e8eefb;
 
   /* --- Landing / hero --------------------------------------------------- */
   --ph-fg: #e8eefb;
-  --ph-fg-muted: rgba(232, 238, 251, 0.55);
-  --ph-grid: rgba(115, 130, 175, 0.16);
+  --ph-fg-muted: #a5b0c5;
 
   /* --- Borders, inputs, interaction ------------------------------------- */
-  --border-color: rgba(255, 255, 255, 0.08);
-  --input-bg: rgba(0, 70, 70, 0.6);
-  --input-border: rgb(0, 230, 230);
-  --focus-ring: rgba(59, 130, 246, 0.5);
-  --primary-light: rgba(59, 130, 246, 0.1);
-  --tooltip-bg: rgba(0, 0, 0, 0.9);
-  --color-background-hover: rgba(255, 255, 255, 0.03);
-  --color-background-active: rgba(255, 255, 255, 0.05);
-  --color-background-code: #1e1e1e;
+  --border-color: #2a3447;
+  --input-bg: #0b0f19;
+  --input-border: #64718a;
+  --focus-ring: #00e6e6;
+  --primary-light: #0d2c36;
+  --tooltip-bg: #1c2434;
+  --color-background-hover: #1c2434;
+  --color-background-active: #1c2434;
+  --color-background-code: #131927;
 
   /* --- Status ----------------------------------------------------------- */
   --success-color: #10b981;
@@ -60,60 +58,105 @@
   --bg-note: rgba(255, 255, 0, 0.07);
 
   /* --- Geometry --------------------------------------------------------- */
-  --border-radius: 10px;
-  --ph-radius: 14px;
+  --border-radius: 8px;
+  --ph-radius: 8px;
   --radius: 8px;
-  --radius-sm: 6px;
+  --radius-sm: 4px;
   --radius-xs: 4px;
   --max-content-width: 1200px;
+  --header-height: 4rem;
 
   /* --- Typography ------------------------------------------------------- */
+  --font-sans: var(--font-plex), system-ui, sans-serif;
   --font-mono:
     ui-monospace, SFMono-Regular, Menlo, Monaco, "Roboto Mono", monospace;
+  --raised: #1c2434;
+  --line-strong: #64718a;
+  --on-accent: #04201f;
+  --accent-soft: #0d2c36;
+  --button-edge: rgb(0 0 0 / 0.28);
+  --shadow-pop: 0 12px 32px rgb(0 0 0 / 0.5);
+
+  /* --- Motion ------------------------------------------------------------ */
+  /* A damped spring (ζ = 0.6), sampled from its closed form. */
+  --spring: linear(
+    0,
+    0.045,
+    0.155,
+    0.302,
+    0.46,
+    0.614,
+    0.751,
+    0.865,
+    0.954,
+    1.019,
+    1.062,
+    1.085,
+    1.094,
+    1.093,
+    1.084,
+    1.07,
+    1.056,
+    1.041,
+    1.027,
+    1.016,
+    1.007,
+    1,
+    0.995,
+    0.992,
+    1
+  );
 }
 
 [data-theme="light"] {
   /* --- Brand ------------------------------------------------------------ */
-  --accent-color: #00b8b8;
-  --glow-color: #000;
-  --stars-color: var(--accent-color);
+  --accent-color: #00747a;
+  --glow-color: transparent;
 
   /* --- Surfaces --------------------------------------------------------- */
   --bg-color: #ffffff;
-  --card-bg: #f8f9fa;
-  --bg-gradient: linear-gradient(135deg, #ffffff, #f8f9fa);
-  --bg-gradient-rotated: linear-gradient(0, #ffffff, #f8f9fa);
-  --bg: rgba(0, 0, 0, 0.08);
-  --bg-light: rgba(0, 0, 0, 0.04);
-  --bg-darker: #f0f0f0;
+  --card-bg: #f3f6fa;
+  --bg-gradient: var(--card-bg);
+  --bg-gradient-rotated: var(--card-bg);
+  --bg: #f3f6fa;
+  --bg-light: #f8fafc;
+  --bg-darker: #f3f6fa;
 
   /* --- Text ------------------------------------------------------------- */
-  --text-color: #1a1a1a;
-  --title-color: #003344;
-  --subtitle-color: #005566;
-  --text-primary: #333;
-  --text-secondary: rgba(0, 0, 0, 0.6);
-  --text-muted: rgba(0, 0, 0, 0.7);
-  --text-code: #333;
-  --text-shadow-color: #00000082;
-  --footer-link-color: #000000;
+  --text-color: #121a28;
+  --title-color: #121a28;
+  --subtitle-color: #526078;
+  --text-primary: #121a28;
+  --text-secondary: #526078;
+  --text-muted: #526078;
+  --text-code: #121a28;
+  --text-shadow-color: transparent;
+  --footer-link-color: #121a28;
 
   /* --- Landing / hero --------------------------------------------------- */
-  --ph-fg: #1a1a1a;
-  --ph-fg-muted: rgba(26, 26, 26, 0.65);
-  --ph-grid: rgba(0, 0, 0, 0.08);
+  --ph-fg: #121a28;
+  --ph-fg-muted: #526078;
 
   /* --- Borders, inputs, interaction ------------------------------------- */
-  --border-color: rgba(0, 0, 0, 0.15);
+  --border-color: #d5dce7;
   --input-bg: #ffffff;
-  --input-border: #00b8b8;
-  --color-background-hover: rgba(0, 0, 0, 0.04);
-  --color-background-active: rgba(0, 0, 0, 0.08);
-  --color-background-code: #f7f7f7;
+  --input-border: #7c879b;
+  --color-background-hover: #e9eef5;
+  --color-background-active: #e9eef5;
+  --color-background-code: #f3f6fa;
 
   /* --- Status ----------------------------------------------------------- */
   --bg-success: rgba(16, 185, 129, 0.1);
   --bg-warning: rgba(245, 158, 11, 0.1);
   --bg-info: rgba(59, 130, 246, 0.1);
   --bg-note: rgba(255, 255, 0, 0.15);
+  --text-placeholder: #66728a;
+  --focus-ring: #00747a;
+  --primary-light: #dcf1f2;
+  --tooltip-bg: #ffffff;
+  --raised: #ffffff;
+  --line-strong: #7c879b;
+  --on-accent: #ffffff;
+  --accent-soft: #dcf1f2;
+  --shadow-pop: 0 12px 32px rgb(18 26 40 / 0.16);
 }

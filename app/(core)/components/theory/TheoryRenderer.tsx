@@ -5,7 +5,7 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
-  faTimes,
+  faTrash,
   faClone,
   faGripVertical,
 } from "@fortawesome/free-solid-svg-icons";
@@ -56,7 +56,7 @@ const BlockEditorControls: React.FC<BlockControlsProps> = ({
   } = useSortable({ id });
 
   const style = {
-    transform: CSS.Transform.toString(transform),
+    transform: CSS.Translate.toString(transform),
     transition,
     opacity: isDragging ? 0.5 : 1,
   };
@@ -66,20 +66,29 @@ const BlockEditorControls: React.FC<BlockControlsProps> = ({
   }
 
   return (
-    <div ref={setNodeRef} style={style} className="theory-block-wrapper">
+    <div
+      ref={setNodeRef}
+      style={style}
+      className="theory-block-wrapper"
+      data-block={id}
+    >
       <div className="theory-block-controls">
-        <div
-          className="drag-handle"
+        <button
+          type="button"
+          className="ph-key drag-handle"
           title={t("Drag to move")}
+          aria-label={t("Drag to move")}
           {...attributes}
           {...listeners}
         >
           <FontAwesomeIcon icon={faGripVertical} />
-        </div>
+        </button>
         {onDuplicateBlock && (
           <button
             onClick={() => onDuplicateBlock(sectionIndex, blockIndex)}
+            className="ph-key"
             title={t("Duplicate Block")}
+            aria-label={t("Duplicate Block")}
             type="button"
           >
             <FontAwesomeIcon icon={faClone} />
@@ -88,10 +97,12 @@ const BlockEditorControls: React.FC<BlockControlsProps> = ({
         {onDeleteBlock && (
           <button
             onClick={() => onDeleteBlock(sectionIndex, blockIndex)}
+            className="ph-key ph-key--danger"
             title={t("Delete Block")}
+            aria-label={t("Delete Block")}
             type="button"
           >
-            <FontAwesomeIcon icon={faTimes} />
+            <FontAwesomeIcon icon={faTrash} />
           </button>
         )}
       </div>
@@ -215,10 +226,7 @@ const renderBlock = (
 
     case "toggle":
       return (
-        <TheoryToggle
-          {...commonProps}
-          title={t(block.title || "") || t("Details")}
-        >
+        <TheoryToggle {...commonProps} title={block.title}>
           {block.content || ""}
         </TheoryToggle>
       );

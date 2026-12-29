@@ -6,6 +6,8 @@
 
 export const SITE_URL = "https://physicshub.app";
 export const SITE_NAME = "PhysicsHub";
+export const REPO_URL = "https://github.com/physicshub/physicshub.github.io";
+export const DISCORD_URL = "https://discord.gg/hT68DTcwfD";
 
 // Appended to every page <title> via the root layout's `title.template`.
 // Child routes must NOT re-add this suffix in their own `title` strings.

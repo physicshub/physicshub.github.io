@@ -10,8 +10,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SITE_URL } from "@/app/(core)/constants/site.js";
 
-const LAST_UPDATED = "11 November 2026";
-const CONTACT = "mattqdevv@gmail.com";
+const LAST_UPDATED = "30 December 2026";
+const CONTACT = "mattq@physicshub.app";
 
 const description =
   "What PhysicsHub collects, why, who processes it, how long it is kept, and how to download or delete your data. Written for students, parents and teachers.";
@@ -26,6 +26,7 @@ export const metadata: Metadata = {
     url: `${SITE_URL}/privacy`,
     title: "Privacy Policy | PhysicsHub",
     description,
+    images: ["/og/home.jpg"],
   },
 };
 
@@ -62,21 +63,28 @@ export default function PrivacyPage() {
         <ul>
           <li>
             <strong>Settings stored in your browser.</strong> Your theme,
-            language, school curriculum and saved simulation parameters are kept
-            in your browser&apos;s local storage. They never leave your device
-            unless you sign in and press Save (see below). Your curriculum is
-            guessed from your browser&apos;s time zone and language, on your
-            device — no location lookup is made.
+            language, school curriculum, saved simulation parameters, the last
+            simulations you used, the days you used one and the articles you are
+            writing are kept in your browser&apos;s local storage. They never
+            leave your device unless you sign in and save them to your account
+            (see below), or send an article for review. Drafts stay in the
+            browser until you delete them, also after you sign out: on a shared
+            computer, delete them when you finish. Your curriculum is guessed
+            from your browser&apos;s time zone and language, on your device — no
+            location lookup is made.
           </li>
           <li>
-            <strong>Usage statistics.</strong> We use Google Analytics and
+            <strong>Usage statistics, only if you say yes.</strong> We ask
+            first, and nothing is loaded before your answer; &quot;Cookies&quot;
+            at the bottom of every page changes it. We use Google Analytics and
             Microsoft Clarity to understand which pages are used and where the
             site is confusing or broken. They record pages visited, clicks,
-            scrolling, device and browser type and an approximate location
-            derived from your IP address, and use cookies to recognise a
-            returning browser. Clarity can replay how a page was used; fields
-            with personal data (your email, nickname and account page) are
-            masked so they are never recorded.
+            scrolling, the first time you use a simulation or change one of its
+            parameters, sharing and publishing, device and browser type and an
+            approximate location derived from your IP address, and use cookies
+            to recognise a returning browser. Clarity can replay how a page was
+            used; fields with personal data (your email, nickname and account
+            page) are masked so they are never recorded.
           </li>
           <li>
             <strong>Feedback.</strong> If you use &quot;Leave feedback&quot;,
@@ -87,12 +95,15 @@ export default function PrivacyPage() {
           <li>
             <strong>Community activity.</strong> When you create, rename or
             delete an account, publish, like, report or delete a preset, save a
-            configuration to your account for the first time, hit a rate limit,
-            or propose a blog post, a notice is posted to the same Discord
-            server so maintainers can follow and moderate the community. It
-            contains your public nickname, the sign-in method you used, the
-            preset or simulation involved and, for reports, the reason you wrote
-            — never your email address.
+            configuration, a profile picture or an article draft to your account
+            for the first time, save a named setup, answer the optional
+            questions about you, hit a rate limit, or propose a blog post, a
+            notice is posted to the same Discord server so maintainers can
+            follow and moderate the community. It contains your public nickname,
+            the sign-in method you used, the preset or simulation involved and,
+            for reports, the reason you wrote — never your email address, your
+            picture, the name of a setup, the title or text of a draft, nor what
+            you answered (that notice doesn&apos;t say who answered either).
           </li>
           <li>
             <strong>Translation.</strong> Languages without a finished
@@ -114,8 +125,8 @@ export default function PrivacyPage() {
         <h2>3. If you create an account</h2>
         <p>
           An account is optional. It only adds publishing community presets,
-          liking presets and syncing your saved parameters across devices. We
-          store:
+          liking presets and syncing your saved parameters and article drafts
+          across devices. We store:
         </p>
         <ul>
           <li>
@@ -123,21 +134,42 @@ export default function PrivacyPage() {
             in with — only to sign you in. There are no passwords. It is never
             shown to other users, sold, or used for marketing or newsletters.
             With GitHub sign-in we receive your public GitHub profile (username,
-            name, avatar, email) from GitHub; we use only the username, as your
-            default nickname.
+            name, avatar, email) from GitHub; we use only the username, to
+            suggest a nickname.
           </li>
           <li>
-            <strong>A public nickname</strong>, which you can change on your{" "}
+            <strong>A public nickname</strong>, which you choose at your first
+            sign-in and can change on your{" "}
             <Link href="/account">account page</Link>. Please don&apos;t use
             your full real name.
           </li>
           <li>
             <strong>What you publish</strong>: preset titles, descriptions and
-            simulation parameters. These are public, with your nickname.
+            simulation parameters, and which preset you started from if you
+            credit it. These are public, with your nickname, and listed together
+            on your public page in the <Link href="/community">community</Link>.
+          </li>
+          <li>
+            <strong>A profile picture</strong>, only if you upload one. It is
+            made small in your browser, which also removes details such as where
+            a photo was taken, and it is never shown to other users.
           </li>
           <li>
             <strong>Private activity</strong>: your likes, the presets you
-            report and your saved simulation parameters. Only you can see them.
+            report, your saved simulation parameters, the names you give them
+            and the article drafts you save to your account, the days you used a
+            simulation while signed in (for your streak), and when you last read
+            your news. They are not shown to other users. The author of a preset
+            sees how many people like it, never who.
+          </li>
+          <li>
+            <strong>Answers about you</strong>, only if you give them and agree:
+            your age band, what you do (student, teacher…), the level you study
+            or teach and your country. They are optional, asked only from the
+            age of 16, and your account works the same without them. If you
+            choose &quot;Under 16&quot; or &quot;Not now&quot;, we only record
+            that the question was asked. We keep the date of your agreement and
+            the version of the text you agreed to.
           </li>
           <li>
             <strong>Technical data</strong> the sign-in service keeps to protect
@@ -165,10 +197,19 @@ export default function PrivacyPage() {
             protecting users — Art. 6(1)(f).
           </li>
           <li>
+            <strong>Answers about you</strong>: your consent — Art. 6(1)(a). We
+            use them to know who the site is for and, to help fund it, to share
+            totals with partners such as sponsors (for example &quot;40% are
+            teachers&quot;), never for groups so small that someone could be
+            recognised. We don&apos;t give partners your answers, and we
+            don&apos;t use them to decide what you see or to contact you. For
+            any other use we would ask you again. You can change or delete them
+            on your <Link href="/account">account page</Link> at any time.
+          </li>
+          <li>
             <strong>Usage statistics</strong> (Google Analytics, Microsoft
-            Clarity): your consent where the law requires it — Art. 6(1)(a). You
-            can refuse or withdraw it at any time without losing access to
-            anything.
+            Clarity): your consent — Art. 6(1)(a). You can refuse or withdraw it
+            at any time without losing access to anything.
           </li>
         </ul>
       </section>
@@ -245,6 +286,11 @@ export default function PrivacyPage() {
                 <td>Sending sign-in links</td>
                 <td>Your email address</td>
               </tr>
+              <tr>
+                <td>Cloudflare</td>
+                <td>Forwarding the emails you write to us</td>
+                <td>Your email address and your message</td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -262,7 +308,12 @@ export default function PrivacyPage() {
           <li>
             Account data and everything you published: until you delete it or
             delete your account. Deleting your account removes your profile,
-            presets, likes, reports and saved parameters immediately.
+            picture, presets, likes, reports, saved parameters, article drafts,
+            answers and active days immediately.
+          </li>
+          <li>
+            Answers about you: until you delete them on your account page or
+            delete your account.
           </li>
           <li>
             Presets hidden after reports: until a maintainer reviews them, then

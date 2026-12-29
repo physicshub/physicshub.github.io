@@ -36,7 +36,7 @@ jobs:
       - name: Semantic Release
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN || secrets.GITHUB_TOKEN }}
-        run: npx semantic-release
+        run: npx --yes semantic-release@24.2.9
 
       # 2. Configura Pages (Sempre eseguito)
       - name: Setup Pages

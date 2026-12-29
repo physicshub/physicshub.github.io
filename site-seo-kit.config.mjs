@@ -3,6 +3,7 @@
 // by `npm run generate:seo` before every build. Data imports stay inside the
 // functions so `submit` / `indexnow` / `doctor` never load the app.
 
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { SITE_NAME, SITE_URL } from "./app/(core)/constants/site.js";
 
 const TAGLINE =
@@ -35,6 +36,15 @@ const data = async () => {
   };
 };
 
+// Newest DD/MM/YYYY date of a list, as YYYY-MM-DD.
+const latest = (items) =>
+  items
+    .map(({ updated, date }) => updated || date)
+    .filter(Boolean)
+    .map((day) => day.split("/").reverse().join("-"))
+    .sort()
+    .at(-1);
+
 /** @type {import("site-seo-kit").Config} */
 export default {
   site: SITE_URL,
@@ -44,13 +54,22 @@ export default {
   mirrorDirs: ["out"],
 
   routes: {
+    // `lastmod` is written by hand: without it the build date is used, and every
+    // build would tell search engines that an unchanged page is new.
     static: [
-      { path: "/", component: "Home", changefreq: "weekly", priority: 1 },
+      {
+        path: "/",
+        component: "Home",
+        changefreq: "weekly",
+        priority: 1,
+        lastmod: "2026-12-29",
+      },
       {
         path: "/contribute",
         component: "Contribute",
         changefreq: "monthly",
         priority: 0.8,
+        lastmod: "2026-12-29",
       },
       {
         path: "/simulations",
@@ -63,12 +82,20 @@ export default {
         component: "About",
         changefreq: "monthly",
         priority: 0.7,
+        lastmod: "2026-12-29",
       },
       {
         path: "/privacy",
         component: "Privacy",
         changefreq: "yearly",
         priority: 0.3,
+        lastmod: "2026-12-30",
+      },
+      {
+        path: "/community",
+        component: "Community",
+        changefreq: "weekly",
+        priority: 0.5,
       },
       { path: "/blog", component: "Blog", changefreq: "weekly", priority: 0.9 },
       {
@@ -76,6 +103,7 @@ export default {
         component: "Formulas",
         changefreq: "weekly",
         priority: 0.8,
+        lastmod: "2026-12-29",
       },
     ],
     sources: [
@@ -94,7 +122,16 @@ export default {
           path: chapter.link,
           changefreq: "weekly",
           priority: 0.7,
+          lastmod: chapter.updated,
         }));
+      },
+      // The two listings change when something in them does.
+      async () => {
+        const { blogs, chapters } = await data();
+        return [
+          { path: "/blog", lastmod: latest(blogs) },
+          { path: "/simulations", lastmod: latest(chapters) },
+        ];
       },
     ],
     exclude: ["/blog/create", "/simulations/test", "/account"],
@@ -137,6 +174,10 @@ export default {
         plainText,
         getSimId,
       } = await data();
+      const [about, contribute] = await Promise.all([
+        import("./app/(pages)/about/_components/content.js"),
+        import("./app/(pages)/contribute/_components/content.js"),
+      ]);
       return [
         {
           text: `PhysicsHub hosts ${indexable.length} browser-based physics simulations built on a custom, in-house physics engine, each paired with a written explainer. Physics is in SI units, Y-up. All content is free and released under the MIT licence.`,
@@ -187,16 +228,20 @@ export default {
             {
               title: "About PhysicsHub",
               path: "/about",
-              description:
-                "Who builds PhysicsHub, why it exists, and how the engine works.",
+              description: about.DESCRIPTION,
             },
             {
               title: "Contribute",
               path: "/contribute",
-              description:
-                "How to add a simulation, write theory, or translate the site.",
+              description: contribute.DESCRIPTION,
             },
           ],
+        },
+        {
+          title: "Frequently asked questions",
+          text: [...about.FAQ, ...contribute.FAQ]
+            .map(({ q, a }) => `### ${q}\n${a}`)
+            .join("\n\n"),
         },
       ];
     },
@@ -291,6 +336,33 @@ ${simulations}
         throw new Error(
           `Formulary validation failed:\n${errors.map((e) => `  - ${e}`).join("\n")}`
         );
+    },
+    // site-seo-kit writes no image entries: add each page's cover to its <url>.
+    afterGenerate: async ({ config }) => {
+      const [{ blogs, chapters }, covers] = await Promise.all([
+        data(),
+        import("./app/(core)/utils/coverName.js"),
+      ]);
+      const pages = [
+        ...chapters.map((c) => [c.link, covers.simulationCover(c.link)]),
+        ...blogs.map((b) => [`/blog/${b.slug}`, covers.articleCover(b.slug)]),
+      ].filter(([, cover]) => cover);
+      for (const dir of ["public", "out"]) {
+        const file = `${dir}/${config.sitemap.file}`;
+        if (!existsSync(file)) continue;
+        let xml = readFileSync(file, "utf8").replace(
+          "<urlset ",
+          '<urlset xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" '
+        );
+        for (const [path, cover] of pages) {
+          const loc = `<loc>${SITE_URL}${path}</loc>`;
+          xml = xml.replace(
+            loc,
+            `${loc}\n    <image:image><image:loc>${SITE_URL}${covers.coverImage(cover)}</image:loc></image:image>`
+          );
+        }
+        writeFileSync(file, xml);
+      }
     },
   },
 

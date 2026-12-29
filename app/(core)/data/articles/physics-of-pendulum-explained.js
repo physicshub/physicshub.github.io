@@ -12,7 +12,7 @@ export const pendulumBlog = {
     TAGS.ENERGY,
   ],
   date: "26/01/2026",
-  updated: "23/09/2026",
+  updated: "27/12/2026",
   theory: {
     sections: [
       {
@@ -37,7 +37,7 @@ export const pendulumBlog = {
             items: [
               "The restoring force is the tangential part of gravity, $F = -mg\\sin\\theta$. For small angles $\\sin\\theta\\approx\\theta$, so it behaves like a spring: **simple harmonic motion**.",
               "Period $T = 2\\pi\\sqrt{L/g}$. Quadruple the length and the period doubles.",
-              "Energy swaps between potential (top of the swing) and kinetic (bottom); total energy stays constant without friction.",
+              "Energy swaps between potential (top of the swing) and kinetic (bottom), so the speed at the bottom is $v = \\sqrt{2gL(1-\\cos\\theta_0)}$.",
               "Beyond about $15°$ the small-angle formula drifts: at $90°$ the true period is about $18\\%$ longer.",
               "Damping (air, pivot friction) shrinks the amplitude each swing until the pendulum stops.",
             ],
@@ -70,11 +70,15 @@ export const pendulumBlog = {
           },
           {
             type: "sectionTitle",
-            text: "Why is it simple harmonic motion?",
+            text: "What forces act on a pendulum?",
           },
           {
             type: "paragraph",
-            text: "The bob feels two forces: the string's tension and gravity $mg$. Tension is perpendicular to the motion, so only the component of gravity along the arc changes the speed. That tangential component always points back toward the bottom:",
+            text: 'Two forces act on an ideal pendulum: **gravity**, which pulls the bob straight down, and the **tension** of the string, which pulls it toward the pivot. The "restoring force" is not a third force but the part of gravity that points along the arc. A real pendulum also feels a little air resistance and friction at the pivot.',
+          },
+          {
+            type: "paragraph",
+            text: "Tension is perpendicular to the motion, so only the component of gravity along the arc changes the speed. That component always points back toward the bottom. It is largest at the ends of the swing, where the bob stops for an instant, and zero at the lowest point, where the bob moves fastest.",
           },
           {
             type: "image",
@@ -84,6 +88,14 @@ export const pendulumBlog = {
               "Forces on the bob: tension along the string and gravity. The component of gravity along the arc, −mg sin θ, is the restoring force.",
             href: "https://en.wikipedia.org/wiki/Pendulum_(mechanics)",
             size: "medium",
+          },
+          {
+            type: "sectionTitle",
+            text: "Why is it simple harmonic motion?",
+          },
+          {
+            type: "paragraph",
+            text: "Put that restoring force into Newton's second law and you get the equation of motion of the pendulum:",
           },
           {
             type: "formula",
@@ -140,6 +152,45 @@ export const pendulumBlog = {
             type: "formula",
             latex:
               "E = \\tfrac12 m L^2\\dot\\theta^{\\,2} + mgL(1-\\cos\\theta) = mgL(1-\\cos\\theta_0)",
+          },
+          {
+            type: "sectionTitle",
+            text: "How fast is a pendulum at the bottom of its swing?",
+          },
+          {
+            type: "paragraph",
+            text: "A pendulum released from rest at angle $\\theta_0$ passes the lowest point at $v = \\sqrt{2gL(1-\\cos\\theta_0)}$. Released from horizontal ($\\theta_0 = 90°$), that becomes $v = \\sqrt{2gL}$, the same speed as a free fall from height $L$. The mass cancels out, and the result is exact at any angle, not only for small swings.",
+          },
+          {
+            type: "formula",
+            ref: "pendulum-speed-bottom",
+            latex:
+              "\\tfrac12 m v^2 = mgL(1-\\cos\\theta_0) \\quad\\Longrightarrow\\quad v = \\sqrt{2gL(1-\\cos\\theta_0)}",
+          },
+          {
+            type: "table",
+            columns: [
+              "Release angle $\\theta_0$",
+              "Speed at the bottom, $L = 1$ m",
+            ],
+            data: [
+              {
+                "Release angle $\\theta_0$": "15°",
+                "Speed at the bottom, $L = 1$ m": "0.82 m/s",
+              },
+              {
+                "Release angle $\\theta_0$": "30°",
+                "Speed at the bottom, $L = 1$ m": "1.62 m/s",
+              },
+              {
+                "Release angle $\\theta_0$": "60°",
+                "Speed at the bottom, $L = 1$ m": "3.13 m/s",
+              },
+              {
+                "Release angle $\\theta_0$": "90° (horizontal)",
+                "Speed at the bottom, $L = 1$ m": "4.43 m/s",
+              },
+            ],
           },
           {
             type: "sectionTitle",

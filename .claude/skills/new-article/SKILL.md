@@ -127,6 +127,13 @@ items: [{ q, a }] }`, 3–6 pairs. Each answer self-contained, 2–4 sentences,
    simulation(s) as `[label](/simulations/<Id>)` and 2–3 sibling articles as
    `[label](/blog/<slug>)`. Internal links are mandatory.
 
+## Proposals from the editor
+
+`/blog/create` starts from this same skeleton and saves proposals in
+`content/blogs/*.json`. To turn one into an article: `title` → `name`, tag ids →
+`TAGS`, `level` / `difficulty` (ids) → `LEVELS` / `DIFFICULTIES` in `tags`,
+`sections` → `theory`.
+
 ## Block vocabulary (theory renderer)
 
 `sectionTitle` (H2, in the table of contents) · `subheading` (H3) ·
@@ -136,6 +143,11 @@ items: [{ q, a }] }`, 3–6 pairs. Each answer self-contained, 2–4 sentences,
 `toggle` (`title`, `content` — collapsible; use for optional depth) ·
 `table` (`columns`, `data`) · `image` (`src`, `alt`, `caption`, `size`, `href`) ·
 **`takeaways`** · **`faq`**.
+
+**Card and social image.** An article shows the cover of the simulation that has
+it as `relatedBlogSlug`. If none does, draw one in `ARTICLE_COVERS` (load the
+`physics-diagram` skill), then run `npm run generate:og -- <slug>` and commit the
+image.
 
 **Inline syntax** in any prose field (`paragraph`, `list` items, `callout`/
 `toggle` body, `faq` q & a, `takeaways` items, **and `table` cells/headers**):

@@ -1,6 +1,7 @@
 "use client";
 import { useSyncExternalStore } from "react";
 import type { Session } from "@supabase/supabase-js";
+import type { MemberDetails } from "../lib/community";
 import { getSupabase, isCommunityEnabled } from "../lib/supabase";
 
 // The signed-in community account, shared by every component on the page.
@@ -24,6 +25,12 @@ interface AuthState {
   user: AuthUser | null;
   /** Public name from `profiles`; null until loaded. */
   displayName: string | null;
+  /** False until the user picks a nickname (see NicknameDialog); null until loaded. */
+  nicknameChosen: boolean | null;
+  /** The user's own picture, a data URL nobody else can read; null without one. */
+  avatar: string | null;
+  /** The optional profile answers; null when never asked, undefined until loaded. */
+  details: MemberDetails | null | undefined;
   /** The sign-in dialog is global, so any button on the page can open it. */
   signInOpen: boolean;
 }
@@ -32,6 +39,9 @@ const SERVER_STATE: AuthState = {
   ready: false,
   user: null,
   displayName: null,
+  nicknameChosen: null,
+  avatar: null,
+  details: undefined,
   signInOpen: false,
 };
 
@@ -59,11 +69,24 @@ async function loadProfile(userId: string) {
   if (!supabase) return;
   const { data } = await supabase
     .from("profiles")
-    .select("display_name")
+    .select(
+      "display_name, nickname_chosen, avatars(image), member_details(age_band, role, country, level, consent_version)"
+    )
     .eq("id", userId)
     .maybeSingle();
   if (state.user?.id === userId) {
-    setState({ displayName: data?.display_name ?? null });
+    // One picture and one set of answers per profile, so the joins are objects;
+    // the client, which has no schema, types them as lists.
+    const picture = data?.avatars as unknown as { image: string } | null;
+    setState({
+      displayName: data?.display_name ?? null,
+      nicknameChosen: data?.nickname_chosen ?? null,
+      avatar: picture?.image ?? null,
+      // A failed load is not "never asked".
+      details: data
+        ? (data.member_details as unknown as MemberDetails | null)
+        : undefined,
+    });
   }
 }
 
@@ -112,7 +135,12 @@ async function attachAuth() {
     setState({
       ready: true,
       user: next,
-      displayName: changedUser ? null : state.displayName,
+      ...(changedUser && {
+        displayName: null,
+        nicknameChosen: null,
+        avatar: null,
+        details: undefined,
+      }),
       signInOpen: next ? false : state.signInOpen,
     });
     if (event === "SIGNED_IN") stripAuthParams();

@@ -1,361 +1,450 @@
 "use client";
-// /account — the signed-in reader's presets, nickname, and their data rights:
-// download everything we store, or delete the account for good. Also the
-// plain-language privacy summary the sign-in dialog links to (#privacy).
+// /account — who you are on the site (nickname, and its atom or your picture),
+// the presets you published or like, the setups you saved, and your data
+// rights: download everything we store, or delete the account for good.
 
-import { useEffect, useState, type FormEvent } from "react";
+import {
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
+  faCamera,
   faDownload,
-  faEyeSlash,
-  faHeart,
-  faStar,
   faTrash,
 } from "@fortawesome/free-solid-svg-icons";
+import Popup from "@/app/(core)/components/Popup";
+import AtomAvatar from "@/app/(core)/components/account/AtomAvatar";
+import { MemberDetailsSection } from "@/app/(core)/components/account/MemberDetails";
+import Streak from "@/app/(core)/components/Streak";
 import useTranslation from "@/app/(core)/hooks/useTranslation";
 import useAuth, {
   openSignIn,
   refreshProfile,
+  signOut,
+  type AuthUser,
 } from "@/app/(core)/hooks/useAuth";
 import {
   deleteMyAccount,
-  deletePreset,
   exportMyData,
-  listMyPresets,
+  saveAvatar,
   updateDisplayName,
-  type Preset,
 } from "@/app/(core)/lib/community";
-import { notifyPresetsChanged } from "@/app/(core)/utils/simulationEvents.js";
+import { toAvatar } from "@/app/(core)/utils/avatarImage";
+import {
+  LikedPresets,
+  MyPresets,
+  SavedSetups,
+} from "./_components/Collections";
+import { downloadJson } from "@/app/(core)/utils/downloadJson";
 
 export default function AccountPage() {
   const { t, meta } = useTranslation();
-  const isCompleted = meta?.completed || false;
   const { enabled, ready, user } = useAuth();
 
   return (
     // data-clarity-mask: the whole page is personal data; keep it out of
     // Microsoft Clarity session recordings (loaded in app/layout.tsx).
     <main
-      className={`account-page ${isCompleted ? "notranslate" : ""}`}
+      className={`pj account ${meta?.completed ? "notranslate" : ""}`.trim()}
       data-clarity-mask="True"
     >
-      <h1>{t("Your account")}</h1>
-
-      {!enabled ? (
-        <p className="account-page__note">
-          {t("Accounts aren't available on this version of the site.")}
-        </p>
-      ) : !ready ? (
-        <p className="account-page__note">{t("Loading…")}</p>
-      ) : !user ? (
-        <div className="account-card">
-          <p>
-            {t(
-              "Sign in to publish presets, like the community's and keep your saved configurations on every device."
-            )}
-          </p>
-          <button
-            type="button"
-            className="ph-btn ph-btn--primary"
-            onClick={openSignIn}
-          >
-            {t("Sign in")}
-          </button>
-        </div>
+      {user ? (
+        <Profile key={user.id} user={user} />
       ) : (
-        <SignedIn userId={user.id} email={user.email} />
+        <Hero title={t("Your account")}>
+          <p className="pj-lead">
+            {!enabled
+              ? t("Accounts aren't available on this version of the site.")
+              : !ready
+                ? t("Loading…")
+                : t(
+                    "Sign in to publish presets, like the community's and keep your saved configurations on every device."
+                  )}
+          </p>
+          {enabled && ready ? (
+            <div className="account-actions">
+              <button
+                type="button"
+                className="ph-btn ph-btn--primary"
+                onClick={openSignIn}
+              >
+                {t("Sign in")}
+              </button>
+            </div>
+          ) : null}
+        </Hero>
       )}
 
-      <PrivacySummary />
+      {user ? (
+        <>
+          <MyPresets key={`presets-${user.id}`} userId={user.id} />
+          <SavedSetups key={`saved-${user.id}`} userId={user.id} />
+          <LikedPresets key={`liked-${user.id}`} userId={user.id} />
+          <MemberDetailsSection key={`details-${user.id}`} />
+        </>
+      ) : null}
+
+      <YourData userId={user?.id} />
     </main>
   );
 }
 
-function SignedIn({ userId, email }: { userId: string; email: string | null }) {
-  const { displayName } = useAuth();
-
+function Hero({
+  name,
+  picture = <AtomAvatar />,
+  title,
+  children,
+}: {
+  name?: string;
+  picture?: ReactNode;
+  title: string;
+  children: ReactNode;
+}) {
   return (
-    <>
-      <NicknameCard userId={userId} current={displayName} email={email} />
-      <MyPresets userId={userId} />
-      <DataCard userId={userId} />
-    </>
+    <header className="account-hero">
+      {picture}
+      <div>
+        <h1 className={name ? "notranslate" : undefined}>{title}</h1>
+        {children}
+      </div>
+    </header>
   );
 }
 
-function NicknameCard({
-  userId,
-  current,
-  email,
-}: {
-  userId: string;
-  current: string | null;
-  email: string | null;
-}) {
+// The atom, or the picture that takes its place.
+function Picture({ userId, name }: { userId: string; name: string }) {
   const { t } = useTranslation();
-  const [name, setName] = useState(current ?? "");
-  const [status, setStatus] = useState<string | null>(null);
+  const { avatar } = useAuth();
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  // Fill the field once the profile arrives.
-  const [prevCurrent, setPrevCurrent] = useState(current);
-  if (current !== prevCurrent) {
-    setPrevCurrent(current);
-    setName(current ?? "");
-  }
+  const change = async (image: string | null) => {
+    setBusy(true);
+    const { error } = await saveAvatar(userId, image);
+    if (!error) await refreshProfile();
+    setError(error);
+    setBusy(false);
+  };
 
-  const save = async (event: FormEvent) => {
-    event.preventDefault();
-    const { error } = await updateDisplayName(userId, name);
-    if (error) {
-      setStatus(
-        error.includes("taken") || error.includes("too often")
-          ? t(error)
-          : t(
-              "That nickname can't be used: 2–32 characters, no links, and nothing that looks official (PhysicsHub, admin, moderator…)."
-            )
+  const upload = async (event: ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    let image: string;
+    try {
+      image = await toAvatar(file);
+    } catch {
+      setError(
+        /* i18n */ "This file can't be read as a picture. Try a JPEG or a PNG."
       );
       return;
+    } finally {
+      input.value = ""; // the same file can be picked again
     }
-    await refreshProfile();
-    setStatus(t("Saved."));
+    await change(image);
   };
 
   return (
-    <section className="account-card">
-      <h2>{t("Public nickname")}</h2>
-      <p className="account-card__hint">
-        {t(
-          "Shown next to the presets you publish. Don't use your full real name."
-        )}
-        {email ? (
-          <>
-            {" "}
-            {t("You're signed in as")}{" "}
-            <span className="notranslate">{email}</span> —{" "}
-            {t("your email is never shown to anyone.")}
-          </>
+    <div className="account-picture">
+      <AtomAvatar name={name} image={avatar} />
+      <div className="account-actions">
+        <label className="ph-btn ph-btn--ghost ph-btn--sm" aria-busy={busy}>
+          <FontAwesomeIcon icon={faCamera} />{" "}
+          {avatar ? t("Change picture") : t("Upload a picture")}
+          <input
+            className="sr-only"
+            type="file"
+            accept="image/*"
+            disabled={busy}
+            aria-describedby="picture-hint"
+            onChange={upload}
+          />
+        </label>
+        {avatar ? (
+          <button
+            type="button"
+            className="ph-btn ph-btn--quiet ph-btn--danger ph-btn--sm"
+            disabled={busy}
+            onClick={() => change(null)}
+          >
+            {t("Remove")}
+          </button>
         ) : null}
+      </div>
+      <p
+        id="picture-hint"
+        className={`account-hint ${error ? "account-error" : ""}`}
+        role="status"
+      >
+        {error ? t(error) : t("Only you see your picture.")}
       </p>
-      <form className="account-card__row" onSubmit={save}>
+    </div>
+  );
+}
+
+// The atom and the title follow the nickname while it is being typed.
+function Profile({ user }: { user: AuthUser }) {
+  const { t } = useTranslation();
+  const { displayName } = useAuth();
+  const [draft, setDraft] = useState<string | null>(null); // null: not edited
+  const [status, setStatus] = useState<{ text: string; ok: boolean } | null>(
+    null
+  );
+  const [busy, setBusy] = useState(false);
+  const name = draft ?? displayName ?? "";
+
+  const save = async (event: FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    const { error } = await updateDisplayName(user.id, name);
+    if (!error) {
+      await refreshProfile();
+      setDraft(null);
+    }
+    setBusy(false);
+    setStatus({ text: error ? t(error) : t("Saved."), ok: !error });
+  };
+
+  return (
+    <Hero
+      name={name}
+      picture={<Picture userId={user.id} name={name} />}
+      title={name.trim() || t("Your account")}
+    >
+      {user.email ? (
+        <p className="account-email">
+          {t("You're signed in as")}{" "}
+          <span className="notranslate">{user.email}</span>,{" "}
+          {t("your email is never shown to anyone.")}
+        </p>
+      ) : null}
+      <form className="account-actions" onSubmit={save}>
+        <label htmlFor="nickname">{t("Public nickname")}</label>
         <input
+          id="nickname"
+          className="popup-input"
           type="text"
           minLength={2}
           maxLength={32}
           required
+          autoComplete="off"
+          aria-describedby="nickname-hint"
+          disabled={displayName === null}
           value={name}
           onChange={(e) => {
-            setName(e.target.value);
+            setDraft(e.target.value);
             setStatus(null);
           }}
-          aria-label={t("Public nickname")}
         />
-        <button type="submit" className="ph-btn ph-btn--primary">
+        <button
+          type="submit"
+          className="ph-btn ph-btn--primary"
+          disabled={busy || name.trim() === (displayName ?? "")}
+        >
           {t("Save")}
         </button>
+        <button
+          type="button"
+          className="ph-btn ph-btn--quiet"
+          onClick={() => signOut()}
+        >
+          {t("Sign out")}
+        </button>
       </form>
-      {status && (
-        <p className="account-card__status" role="status">
-          {status}
-        </p>
-      )}
-    </section>
-  );
-}
-
-function MyPresets({ userId }: { userId: string }) {
-  const { t } = useTranslation();
-  const [presets, setPresets] = useState<Preset[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    listMyPresets(userId).then(({ data, error }) => {
-      if (cancelled) return;
-      setPresets(data);
-      setError(error);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [userId]);
-
-  const remove = async (preset: Preset) => {
-    const { error } = await deletePreset(preset.id, preset.sim_id);
-    if (error) {
-      setError(error);
-      return;
-    }
-    setPresets((current) => current?.filter((p) => p.id !== preset.id) ?? null);
-    notifyPresetsChanged(preset.sim_id);
-  };
-
-  return (
-    <section className="account-card">
-      <h2>{t("Your presets")}</h2>
-      {error && <p className="account-card__error">{t(error)}</p>}
-      {presets === null ? (
-        <p className="account-card__hint">{t("Loading…")}</p>
-      ) : presets.length === 0 ? (
-        <p className="account-card__hint">
-          {t("You haven't published any presets yet. Open a")}{" "}
-          <Link href="/simulations">{t("simulation")}</Link>
-          {t(", set it up the way you like and press “Share your setup”.")}
-        </p>
-      ) : (
-        <ul className="account-presets">
-          {presets.map((preset) => (
-            <li key={preset.id} className="account-presets__item">
-              <div>
-                <Link
-                  href={`/simulations/${preset.sim_id}`}
-                  className="account-presets__title notranslate"
-                >
-                  {preset.title}
-                </Link>
-                <p className="account-presets__meta">
-                  <span className="notranslate">{preset.sim_id}</span> ·{" "}
-                  <FontAwesomeIcon icon={faHeart} /> {preset.likes_count}
-                  {preset.featured && (
-                    <>
-                      {" "}
-                      · <FontAwesomeIcon icon={faStar} /> {t("Featured")}
-                    </>
-                  )}
-                  {preset.hidden && (
-                    <>
-                      {" "}
-                      ·{" "}
-                      <span className="account-presets__hidden">
-                        <FontAwesomeIcon icon={faEyeSlash} />{" "}
-                        {t("Hidden after reports — under review")}
-                      </span>
-                    </>
-                  )}
-                </p>
-              </div>
-              <button
-                type="button"
-                className="preset-card__icon-btn preset-card__icon-btn--danger"
-                onClick={() => remove(preset)}
-                aria-label={t("Delete your preset")}
-                title={t("Delete your preset")}
-              >
-                <FontAwesomeIcon icon={faTrash} />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
-
-function DataCard({ userId }: { userId: string }) {
-  const { t } = useTranslation();
-  const [confirmText, setConfirmText] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const CONFIRM_WORD = "DELETE";
-
-  const download = async () => {
-    const data = await exportMyData(userId);
-    const blob = new Blob([JSON.stringify(data, null, 2)], {
-      type: "application/json",
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "physicshub-my-data.json";
-    link.click();
-    URL.revokeObjectURL(url);
-  };
-
-  const remove = async () => {
-    setBusy(true);
-    const { error } = await deleteMyAccount();
-    setBusy(false);
-    if (error) setError(error);
-  };
-
-  return (
-    <section className="account-card">
-      <h2>{t("Your data")}</h2>
-      <div className="account-card__row">
-        <button
-          type="button"
-          className="ph-btn ph-btn--ghost"
-          onClick={download}
-        >
-          <FontAwesomeIcon icon={faDownload} /> {t("Download my data")}
-        </button>
-      </div>
-
-      <h3 className="account-card__danger-title">{t("Delete account")}</h3>
-      <p className="account-card__hint">
-        {t(
-          "Deletes your account, your nickname, every preset you published, your likes and your saved configurations. This can't be undone. Type"
-        )}{" "}
-        <strong className="notranslate">{CONFIRM_WORD}</strong>{" "}
-        {t("to confirm.")}
+      {/* One line of help, replaced by the outcome of saving. */}
+      <p
+        id="nickname-hint"
+        className={`account-hint ${status && !status.ok ? "account-error" : ""}`}
+        role="status"
+      >
+        {status?.text ??
+          t(
+            "Shown next to the presets you publish. Don't use your full real name."
+          )}
       </p>
-      <div className="account-card__row">
-        <input
-          type="text"
-          value={confirmText}
-          onChange={(e) => setConfirmText(e.target.value)}
-          aria-label={t("Type DELETE to confirm")}
-        />
-        <button
-          type="button"
-          className="ph-btn ph-btn--ghost account-card__danger"
-          disabled={confirmText !== CONFIRM_WORD || busy}
-          onClick={remove}
-        >
-          <FontAwesomeIcon icon={faTrash} /> {t("Delete my account")}
-        </button>
-      </div>
-      {error && <p className="account-card__error">{t(error)}</p>}
-    </section>
+      <p className="account-empty">
+        <Streak />{" "}
+        {displayName ? (
+          <Link href={`/community?by=${encodeURIComponent(displayName)}`}>
+            {t("See your public page")}
+          </Link>
+        ) : null}
+      </p>
+    </Hero>
   );
 }
 
-function PrivacySummary() {
+const PRIVACY = [
+  [
+    /* i18n */ "Public",
+    /* i18n */ "Your nickname and the presets you publish.",
+  ],
+  [
+    /* i18n */ "Private",
+    /* i18n */ "Your email, picture, likes, reports, saved setups, article drafts, answers about you and the days you used a simulation.",
+  ],
+  [
+    /* i18n */ "Sign-in",
+    /* i18n */ "We store your email (or the GitHub / Google account you sign in with) only to sign you in. It is never shown publicly, sold or used for marketing.",
+  ],
+  [
+    /* i18n */ "About you",
+    /* i18n */ "Your optional answers are kept only if you agree. Partners may see totals, never your answers.",
+  ],
+  [
+    /* i18n */ "Storage",
+    /* i18n */ "Data is stored with Supabase (our database provider). You can download it or delete everything at any time from this page.",
+  ],
+  [
+    /* i18n */ "Under 16",
+    /* i18n */ "If you are under 16, ask a parent, guardian or teacher before creating an account.",
+  ],
+];
+
+function YourData({ userId }: { userId?: string }) {
   const { t } = useTranslation();
+  const [failed, setFailed] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+
+  const download = async (id: string) => {
+    setFailed(false);
+    try {
+      const data = await exportMyData(id);
+      downloadJson(data, "physicshub-my-data.json");
+    } catch {
+      setFailed(true);
+    }
+  };
+
   return (
-    <section id="privacy" className="account-card account-card--privacy">
+    <section id="privacy">
       <h2>{t("Privacy & your data")}</h2>
-      <ul>
-        <li>
-          {t(
-            "An account is optional: every simulation works without one. Accounts only add publishing presets, likes and syncing your saved configurations."
-          )}
-        </li>
-        <li>
-          {t(
-            "We store your email (or the GitHub / Google account you sign in with) only to sign you in. It is never shown publicly, sold or used for marketing."
-          )}
-        </li>
-        <li>
-          {t(
-            "Public: your nickname and the presets you publish. Private: your email, likes, reports and saved configurations."
-          )}
-        </li>
-        <li>
-          {t(
-            "Data is stored with Supabase (our database provider). You can download it or delete everything at any time from this page."
-          )}
-        </li>
-        <li>
-          {t(
-            "If you are under 16, ask a parent, guardian or teacher before creating an account."
-          )}
-        </li>
-      </ul>
-      <p className="account-card__hint">
+      <p className="pj-lead">
+        {t(
+          "An account is optional: every simulation works without one. Accounts only add publishing presets, likes and syncing your saved configurations and article drafts."
+        )}
+      </p>
+      <dl className="pj-rows">
+        {PRIVACY.map(([term, text]) => (
+          <div key={term}>
+            <dt>{t(term)}</dt>
+            <dd>{t(text)}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="account-empty">
         {t("The full details are in our")}{" "}
         <Link href="/privacy">{t("Privacy Policy")}</Link>.
       </p>
+      {userId ? (
+        <>
+          <div className="account-actions">
+            <button
+              type="button"
+              className="ph-btn ph-btn--ghost"
+              onClick={() => download(userId)}
+            >
+              <FontAwesomeIcon icon={faDownload} /> {t("Download my data")}
+            </button>
+            <button
+              type="button"
+              className="ph-btn ph-btn--quiet ph-btn--danger"
+              onClick={() => setDeleteOpen(true)}
+            >
+              <FontAwesomeIcon icon={faTrash} /> {t("Delete my account")}
+            </button>
+          </div>
+          {failed ? (
+            <p className="account-error" role="alert">
+              {t("Your data couldn't be downloaded. Try again in a moment.")}
+            </p>
+          ) : null}
+          <DeleteAccountDialog
+            open={deleteOpen}
+            onClose={() => setDeleteOpen(false)}
+          />
+        </>
+      ) : null}
     </section>
+  );
+}
+
+const CONFIRM_WORD = "DELETE";
+const DELETE_FORM_ID = "delete-account";
+
+function DeleteAccountDialog({
+  open,
+  onClose,
+}: {
+  open: boolean;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const [typed, setTyped] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const close = () => {
+    setTyped("");
+    setError(null);
+    onClose();
+  };
+
+  // On success the session ends, and this dialog goes with the signed-in page.
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (typed !== CONFIRM_WORD || busy) return;
+    setBusy(true);
+    const { error } = await deleteMyAccount();
+    setBusy(false);
+    setError(error);
+  };
+
+  return (
+    <Popup
+      isOpen={open}
+      onClose={close}
+      size="sm"
+      icon={faTrash}
+      popupContent={{
+        title: "Delete account",
+        buttons: [
+          { label: "Cancel", onClick: close },
+          {
+            label: "Delete my account",
+            type: "danger",
+            form: DELETE_FORM_ID,
+            disabled: typed !== CONFIRM_WORD || busy,
+          },
+        ],
+      }}
+    >
+      <form id={DELETE_FORM_ID} className="popup-stack" onSubmit={submit}>
+        <p>
+          {t(
+            "Deletes your account, your nickname, every preset you published, your likes, your saved configurations and your article drafts. This can't be undone. Type"
+          )}{" "}
+          <strong className="notranslate">{CONFIRM_WORD}</strong>{" "}
+          {t("to confirm.")}
+        </p>
+        <input
+          className="popup-input"
+          type="text"
+          autoComplete="off"
+          value={typed}
+          onChange={(e) => setTyped(e.target.value)}
+          aria-label={t("Type DELETE to confirm")}
+        />
+        {error ? (
+          <p className="account-error" role="alert">
+            {t(error)}
+          </p>
+        ) : null}
+      </form>
+    </Popup>
   );
 }

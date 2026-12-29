@@ -13,7 +13,7 @@ We provide security updates exclusively for the latest version of the project. O
 
 If you discover a security issue, please report it privately using the following method:
 
-- **Email:** [mattqdevv@gmail.com](mailto:mattqdevv@gmail.com)
+- **Email:** [mattq@physicshub.app](mailto:mattq@physicshub.app)
 - **Discord Server:** [https://discord.gg/hT68DTcwfD](https://discord.gg/hT68DTcwfD)
 - Provide:
   - A description of the issue.

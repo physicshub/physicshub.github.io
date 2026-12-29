@@ -10,13 +10,15 @@ export function cartPulleyModel(cartMass, hangingMass, gravity) {
 
 /** Forces and a bounded travel stop for the two constrained bodies. */
 export function cartPulley(cart, hanger, inputs, start, travel) {
-  let stopped = false;
+  // Read from the position rather than remembered, so stepping back in time frees
+  // the cart again.
+  const stopped = () => cart.state.position.x - start.cartX >= travel - 1e-9;
   return {
     get stopped() {
-      return stopped;
+      return stopped();
     },
     applyForces() {
-      if (stopped) return;
+      if (stopped()) return;
       const { tension } = cartPulleyModel(
         inputs.cartMass,
         inputs.hangingMass,
@@ -30,9 +32,7 @@ export function cartPulley(cart, hanger, inputs, start, travel) {
       hanger.applyForce({ x: 0, y: tension }, "tension");
     },
     solve() {
-      const distance = cart.state.position.x - start.cartX;
-      if (distance >= travel) stopped = true;
-      if (stopped) {
+      if (stopped()) {
         cart.state.position.x = start.cartX + travel;
         hanger.state.position.y = start.hangerY - travel;
         cart.state.velocity.set(0, 0);

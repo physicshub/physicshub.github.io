@@ -177,7 +177,7 @@ export const bouncingBallBlog = {
               "Drop your own ball with any gravity and restitution: [Bouncing Ball simulation](/simulations/BouncingBall).",
               "How the same idea runs on a computer: [Coding a bouncing-ball simulation](/blog/coding-a-bouncing-ball-simulation).",
               "Add air resistance and wind: [Free fall and air resistance](/blog/ball-free-fall-comprehensive-guide).",
-              "Collisions between two moving bodies: [1D Collision simulation](/simulations/CollisionSimulation).",
+              "Collisions between two moving bodies: [1D Collision Simulation](/simulations/CollisionSimulation).",
             ],
           },
         ],

@@ -96,7 +96,7 @@ export const INPUT_FIELDS = [
   {
     name: "mass",
     label: "Mass", // plain name only — no unit, no symbol, no trailing ":"
-    symbol: "m", // physics symbol → accent pill in the control head
+    symbol: "m", // physics symbol, shown after the name
     unit: "kg", // unit of measure → standardized chip in the control head
     type: "number",
     min: 0.1,
@@ -130,11 +130,11 @@ Field `type` is one of `number` (`min`/`max`/`step`/`placeholder`), `checkbox`,
 
 - **`label`** — the human name **only**. No unit, no symbol prefix, no trailing
   `:` or `.` (`"Launch speed"`, not `"v₀ - Launch speed (m/s):"`).
-- **`symbol`** — the physics symbol (`"v₀"`, `"μₛ"`, `"θ"`), shown as a filled
-  accent pill. Always add it for a named physical quantity — these are teaching
+- **`symbol`** — the physics symbol (`"v₀"`, `"μₛ"`, `"θ"`), shown after
+  the name in the maths font (`a_w` becomes a subscript). Always add it for a named physical quantity — these are teaching
   materials.
-- **`unit`** — the unit of measure (`"m/s"`, `"kg"`, `"N·s/m"`, `"°"`), shown as
-  a standardized monospace chip. Omit it for dimensionless quantities
+- **`unit`** — the unit of measure (`"m/s"`, `"kg"`, `"N·s/m"`, `"°"`), shown
+  after the value. Omit it for dimensionless quantities
   (coefficients of friction/restitution, damping factors) and for
   simulation-unit quantities that have no SI unit.
 
@@ -208,11 +208,11 @@ export default createSimulation({
   desc: "One or two sentences. This is the SEO description — say what the user
          can do and which concepts it teaches.",
   link: "/simulations/Example",          // must match the filename exactly
+  section: "motion",                     // where it sits on /simulations: one of SECTIONS
   level: "lowerSecondary",               // school level: one of LEVELS ids (see below)
   alsoFor: ["upperSecondary"],           // optional: other levels the sim still works for
   difficulty: "core",                    // core | extended | advanced (challenge within `level`)
   tags: [TAGS.DYNAMICS, TAGS.GRAVITY],   // topical tags only
-  thumbnail: "/thumbnails/example.webp",
   relatedBlogSlug: "some-article-slug",  // optional
 }
 ```
@@ -238,6 +238,17 @@ teaches the depth the sim actually reaches, not where the concept is first
 mentioned — check the real syllabus, and use the `note` argument for quirks. If
 you skip this the sim still works (it falls back to its international level) but
 its per-country level is only approximate.
+
+**Also add a cover** to `app/(core)/diagrams/covers.js`, able to move
+(`draw(t)`, see "Moving covers" in the `physics-diagram` skill): a drawing composed from
+the shared vocabulary, never a generated image. Load the `physics-diagram` skill
+first (`.claude/skills/physics-diagram/SKILL.md`). It also defines what colours,
+arrows and lines mean on the simulation's own canvas.
+`node scripts/check-diagrams.mjs` fails when a simulation has no cover. Then run
+`npm run generate:og -- <Name>` and commit its pictures in `public/covers` and `public/og`. Give the cover an
+`alt` (the drawing in one sentence) and the `chapters.js` entry a `section`
+(one of `SECTIONS`), plus a `shortName` if `name` is long, and `updated`
+(DD/MM/YYYY, the sitemap date: bump it when the page's content changes).
 
 ### 4. The overview and its formulas
 
@@ -298,8 +309,14 @@ setOverlay, setInput, rebuild }`.
   simulation state through the inputs; that belongs in `refs` or on a body.
 - **`rebuild()`** discards the world and re-runs `build` — use it when an input
   changes _what exists_ (a body count), not merely a parameter.
-- **`build` re-runs on every resize, so it must be idempotent.** Never mutate
-  module-level state from it.
+- **`build` can re-run at any time (a rotated phone), so it must be idempotent.**
+  Never mutate module-level state from it. Full screen does not re-run it: the
+  picture is scaled.
+- **"Step back" restores bodies, `refs`, `infoRefs` and `world.time`.** Don't hide
+  state in a closure (`let stopped = false` inside an element): it would not go
+  back. Keep it in `refs` as plain data, or derive it from positions. Measure time
+  with `world.time`, never `p.millis()`, and in `update` multiply `dt` by `steps`,
+  or the simulation keeps moving while paused.
 
 ## Catalogue
 
@@ -341,7 +358,10 @@ Import everything from the barrel: `../app/(core)/engine/index.js`.
 **Rendering**: `ForceVectors({ bodies, only, exclude, net, scale, enabled })`
 draws recorded forces; `Vectors({ show: ["velocity", "acceleration"] })` draws
 kinematic ones. Primitives: `toScreen`, `drawSegment`, `drawAnchor`, `drawCoil`,
-`drawPath`, `drawGround`, `drawBody`. Palette: `FORCE_COLORS`, `SCENE_COLORS`.
+`drawPath`, `drawGround`, `drawBody`. Palette: `FORCE_COLORS`,
+`SCENE_COLORS`: forces orange, motion cyan, construction grey, `ink` for text and
+matter, `paper` behind labels, all re-read per theme.
+Never write a colour in a simulation: a fixed one is wrong in the other theme.
 
 **Interaction**: `Dragging({ project, throwOnRelease, onGrab, onRelease })`.
 `project` constrains the grab (onto an arc, a ramp, an axis).

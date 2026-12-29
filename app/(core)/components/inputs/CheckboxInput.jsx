@@ -7,7 +7,7 @@ function CheckboxInput({ label, name, checked, onChange }) {
   return (
     <label
       htmlFor={name}
-      className={`sim-field sim-field--toggle ${checked ? "is-on" : ""} ${
+      className={`sim-field sim-field--tile ${checked ? "is-on" : ""} ${
         isCompleted ? "notranslate" : ""
       }`}
     >
@@ -19,8 +19,8 @@ function CheckboxInput({ label, name, checked, onChange }) {
         checked={checked}
         onChange={onChange}
       />
+      <span className="sim-field__lamp" aria-hidden="true" />
       <span className="sim-field__label">{t(label)}</span>
-      <span className="sim-field__switch" aria-hidden="true" />
     </label>
   );
 }

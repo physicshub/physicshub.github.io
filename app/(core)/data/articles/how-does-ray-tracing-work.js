@@ -12,7 +12,6 @@ export const rayTracingBlog = {
     TAGS.VECTORS,
   ],
   date: "23/09/2026",
-  thumbnail: "/thumbnails/ray-tracing.webp",
   theory: {
     sections: [
       {

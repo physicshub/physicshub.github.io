@@ -6,7 +6,9 @@
 // already reserved when the stage mounts.
 import katex from "katex";
 import Link from "next/link";
+import Cover from "@/app/(core)/components/Cover.jsx";
 import simulationOverviews from "@/app/(core)/data/simulationOverviews.js";
+import funFacts from "@/app/(core)/data/facts.js";
 import { blogsArray } from "@/app/(core)/data/articles/index.js";
 import {
   resolveFormulaRef,
@@ -15,6 +17,7 @@ import {
 } from "@/app/(core)/data/formulas/index.js";
 
 type Chapter = {
+  id: number;
   name: string;
   desc: string;
   relatedBlogSlug?: string;
@@ -69,6 +72,7 @@ export default function SimulationOverview({
       )
     : null;
 
+  const fact = funFacts.find((f) => f.id === chapter.id)?.fact;
   const intro = overview?.intro ?? chapter.desc;
   const controls = overview?.controls ?? [];
   const concepts = overview?.concepts ?? [];
@@ -78,62 +82,74 @@ export default function SimulationOverview({
 
   return (
     <section className="simulation-overview">
-      <div className="simulation-overview__main">
-        <h1 className="simulation-overview__title">{chapter.name}</h1>
-        <p className="simulation-overview__intro">{intro}</p>
-
-        {formulas.length > 0 && (
-          <div className="simulation-overview__block">
-            <h2>Key formulas</h2>
-            <ul className="simulation-overview__formulas">
-              {formulas.map((f) => (
-                <li key={f.id} className="fx-mini">
-                  <div
-                    className="fx-mini__plate"
-                    dangerouslySetInnerHTML={{ __html: renderMath(f.latex) }}
-                  />
-                  <div className="fx-mini__body">
-                    <h3 className="fx-mini__name">{f.name}</h3>
-                    {/* The legend describes the card's own form; a simulation
-                        showing a variant of it (vector form, special case)
-                        leaves the legend to the card. */}
-                    {f.latex === f.formula.latex && (
-                      <dl className="fx-mini__legend">
-                        {f.formula.variables
-                          .filter((v) => v.constant === undefined)
-                          .map((v) => (
-                            <div key={v.key}>
-                              <dt
-                                dangerouslySetInnerHTML={{
-                                  __html: renderMath(v.latex, false),
-                                }}
-                              />
-                              <dd>
-                                <span>{plainText(v.name)}</span>
-                                {v.unit && (
-                                  <span className="formula-unit">{v.unit}</span>
-                                )}
-                              </dd>
-                            </div>
-                          ))}
-                      </dl>
-                    )}
-                    <Link className="fx-mini__link" href={formulaHref(f.id)}>
-                      Open the formula card
-                      <span aria-hidden="true"> →</span>
-                    </Link>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
+      <div className="simulation-overview__lead">
+        <div>
+          <h2 className="simulation-overview__title">What you are seeing</h2>
+          <p className="simulation-overview__intro">{intro}</p>
+          {relatedBlog && (
+            <p className="simulation-overview__theory-link">
+              <Link href={`/blog/${relatedBlog.slug}`}>
+                Read the full theory: {relatedBlog.name} →
+              </Link>
+            </p>
+          )}
+        </div>
+        <div className="simulation-overview__cover">
+          <Cover name={id} title={chapter.name} />
+        </div>
       </div>
 
-      <div className="simulation-overview__aside">
+      {formulas.length > 0 && (
+        <div className="simulation-overview__block">
+          <h3>Key formulas</h3>
+          <ul className="simulation-overview__formulas">
+            {formulas.map((f) => (
+              <li key={f.id} className="fx-mini">
+                <div
+                  className="fx-mini__plate"
+                  dangerouslySetInnerHTML={{ __html: renderMath(f.latex) }}
+                />
+                <div className="fx-mini__body">
+                  <h4 className="fx-mini__name">{f.name}</h4>
+                  {/* The legend describes the card's own form; a simulation
+                        showing a variant of it (vector form, special case)
+                        leaves the legend to the card. */}
+                  {f.latex === f.formula.latex && (
+                    <dl className="fx-mini__legend">
+                      {f.formula.variables
+                        .filter((v) => v.constant === undefined)
+                        .map((v) => (
+                          <div key={v.key}>
+                            <dt
+                              dangerouslySetInnerHTML={{
+                                __html: renderMath(v.latex, false),
+                              }}
+                            />
+                            <dd>
+                              <span>{plainText(v.name)}</span>
+                              {v.unit && (
+                                <span className="formula-unit">{v.unit}</span>
+                              )}
+                            </dd>
+                          </div>
+                        ))}
+                    </dl>
+                  )}
+                  <Link className="fx-mini__link" href={formulaHref(f.id)}>
+                    Open the formula card
+                    <span aria-hidden="true"> →</span>
+                  </Link>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <div className="simulation-overview__facts">
         {controls.length > 0 && (
           <div className="simulation-overview__block">
-            <h2>What you can change</h2>
+            <h3>What you can change</h3>
             <ul className="simulation-overview__inputs">
               {controls.map((label) => (
                 <li key={label}>{label}</li>
@@ -144,7 +160,7 @@ export default function SimulationOverview({
 
         {concepts.length > 0 && (
           <div className="simulation-overview__block">
-            <h2>Key concepts</h2>
+            <h3>Key concepts</h3>
             <ul className="simulation-overview__concepts">
               {concepts.map((concept) => (
                 <li key={concept}>{concept}</li>
@@ -153,12 +169,11 @@ export default function SimulationOverview({
           </div>
         )}
 
-        {relatedBlog && (
-          <p className="simulation-overview__theory-link">
-            <Link href={`/blog/${relatedBlog.slug}`}>
-              Read the full theory: {relatedBlog.name} →
-            </Link>
-          </p>
+        {fact && (
+          <div className="simulation-overview__block">
+            <h3>Did you know?</h3>
+            <p>{fact}</p>
+          </div>
         )}
       </div>
     </section>

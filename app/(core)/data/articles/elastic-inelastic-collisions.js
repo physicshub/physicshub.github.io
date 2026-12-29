@@ -167,7 +167,7 @@ export const collisionsBlog = {
             type: "list",
             ordered: false,
             items: [
-              "Set masses, velocities and restitution in the [1D Collision simulation](/simulations/CollisionSimulation).",
+              "Set masses, velocities and restitution in the [1D Collision Simulation](/simulations/CollisionSimulation).",
               "Restitution on a floor: [How does a bouncing ball work?](/blog/physics-bouncing-ball-comprehensive-educational-guide).",
               "A surprising result from elastic collisions: [How two sliding blocks compute π](/blog/pi-from-block-collisions-explained).",
             ],

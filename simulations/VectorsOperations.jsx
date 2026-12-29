@@ -4,6 +4,7 @@ import {
   createSimulation,
   Constant,
   Bounds,
+  SCENE_COLORS,
 } from "../app/(core)/engine/index.js";
 import { adjustColor } from "../app/(core)/utils/adjustColor.ts";
 import { SCALE } from "../app/(core)/constants/Config.js";
@@ -190,7 +191,7 @@ function drawOperation(p, inputs) {
         line(origin, B);
 
         // B − A built as B + (−A) on the parallelogram.
-        p.stroke(180, 180, 180, 180);
+        p.stroke(SCENE_COLORS.guide);
         dashed(() => {
           line(origin, negA);
           line(B, R);
@@ -198,7 +199,7 @@ function drawOperation(p, inputs) {
         });
 
         p.noStroke();
-        p.fill(220);
+        p.fill(SCENE_COLORS.ink);
         p.textSize(14);
         p.textAlign(p.CENTER, p.CENTER);
         p.text("-A", negA.x * 0.55, negA.y * 0.55);
@@ -208,7 +209,7 @@ function drawOperation(p, inputs) {
         line(origin, R);
 
         p.noStroke();
-        p.fill(255, 220, 120);
+        p.fill(SCENE_COLORS.ink);
         p.circle(A.x, A.y, 7);
       }
       break;
@@ -225,7 +226,7 @@ function drawOperation(p, inputs) {
 
       // A negative scalar reverses the direction; show where it lands.
       if (multiVector < 0) {
-        p.stroke(200, 200, 200);
+        p.stroke(SCENE_COLORS.guide);
         p.strokeWeight(1);
         line(origin, { x: -B.x, y: -B.y });
       }
@@ -251,7 +252,7 @@ function drawOperation(p, inputs) {
       const angleA = Math.atan2(A.y, A.x);
       const angleB = Math.atan2(B.y, B.x);
       p.noFill();
-      p.stroke(255, 255, 255, 150);
+      p.stroke(`${SCENE_COLORS.ink}96`);
       p.strokeWeight(1);
       p.arc(0, 0, 80, 80, Math.min(angleA, angleB), Math.max(angleA, angleB));
 
@@ -260,14 +261,14 @@ function drawOperation(p, inputs) {
       const scalar = magASq > 0 ? (A.x * B.x + A.y * B.y) / magASq : 0;
       const foot = { x: A.x * scalar, y: A.y * scalar };
 
-      p.stroke(255, 255, 0, 200);
+      p.stroke(SCENE_COLORS.guide);
       p.strokeWeight(1.5);
       p.drawingContext.setLineDash([5, 5]);
       line(B, foot);
       p.drawingContext.setLineDash([]);
 
       p.noStroke();
-      p.fill(255, 255, 0);
+      p.fill(SCENE_COLORS.ink);
       p.circle(foot.x, foot.y, 7);
       break;
     }
@@ -290,7 +291,7 @@ function drawOperation(p, inputs) {
       p.vertex(B.x, B.y);
       p.endShape(p.CLOSE);
 
-      p.stroke(200, 200, 200, 150);
+      p.stroke(SCENE_COLORS.guide);
       p.strokeWeight(1);
       dashed(() => {
         line(A, tip);
@@ -320,13 +321,13 @@ function drawAxisProjections(p, inputs) {
 
   p.push();
   p.noFill();
-  p.stroke(255, 255, 255, 120);
+  p.stroke(`${SCENE_COLORS.ink}78`);
   p.drawingContext.setLineDash([4, 4]);
   p.line(centre.x, centre.y, tip.x, centre.y);
   p.line(tip.x, centre.y, tip.x, tip.y);
   p.drawingContext.setLineDash([]);
 
-  p.stroke(255, 255, 255, 150);
+  p.stroke(`${SCENE_COLORS.ink}96`);
   p.arc(centre.x, centre.y, 80, 80, 0, Math.atan2(B.y, B.x));
   p.pop();
 }

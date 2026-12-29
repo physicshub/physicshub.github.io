@@ -4,16 +4,17 @@ import SimulationWrapper from "./_components/SimulationWrapper";
 import type { SkeletonField } from "./_components/SimulationSkeleton";
 import SimulationOverview from "./_components/SimulationOverview";
 import RelatedArticles from "./_components/RelatedArticles";
-import LevelBanner from "./_components/LevelBanner";
+import MoreSimulations, { type MoreCard } from "./_components/MoreSimulations";
+import SimulationHead from "./_components/SimulationHead";
 import CommunityPresets from "./_components/CommunityPresets";
-import type { PresetField } from "./_components/presetFormat";
+import type { PresetField } from "@/app/(core)/components/community/presetFormat";
 import type { PresetInputs } from "@/app/(core)/lib/community";
 import { SITE_URL } from "@/app/(core)/constants/site.js";
+import { coverAlt, coverImage } from "@/app/(core)/utils/coverName.js";
 import { LEVELS, DIFFICULTIES } from "@/app/(core)/data/tags";
 import { blogsArray } from "@/app/(core)/data/articles/index.js";
 import { notFound } from "next/navigation";
 import { Metadata } from "next";
-import Link from "next/link";
 
 export const dynamicParams = false;
 
@@ -45,13 +46,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   if (!chapter) return { title: "Simulation Not Found" };
 
-  const level = LEVELS[chapter.level as keyof typeof LEVELS];
-  const levelLabel = level ? `${level.name} (${level.age})` : "";
   // The root layout's `title.template` appends " | PhysicsHub" to <title>.
   // OG/Twitter titles are not templated, so give them the suffixed form.
-  const title = `${chapter.name}: ${
-    levelLabel ? `${levelLabel} · ` : ""
-  }Interactive Physics Simulation`;
+  // Kept short: search results cut a title at about 60 characters.
+  const subject = /simulat|calculator|test/i.test(chapter.name)
+    ? chapter.name
+    : `${chapter.name} Simulation`;
+  const title = `${subject} – Free Online`;
   const ogTitle = `${title} | PhysicsHub`;
   const description = chapter.desc;
   const canonical = `/simulations/${id}`;
@@ -68,20 +69,20 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       url: `${SITE_URL}${canonical}`,
       title: ogTitle,
       description: description,
-      images: [chapter.thumbnail],
+      images: [`/og/${id}.jpg`],
     },
     twitter: {
       card: "summary_large_image",
       title: ogTitle,
       description: description,
-      images: [chapter.thumbnail],
+      images: [`/og/${id}.jpg`],
     },
   };
 }
 
 // The parameters panel is client-rendered, so the loading skeleton has to
 // reserve its height up front. Mirror DynamicInputs: a number field with a full
-// min/max range is a slider (a tall field); everything else is compact.
+// min/max range is a slider (two lines), switches and colours are half-width tiles.
 async function getSkeletonFields(id: string): Promise<SkeletonField[]> {
   try {
     const { INPUT_FIELDS } = await import(`@/app/(core)/data/configs/${id}.js`);
@@ -90,8 +91,10 @@ async function getSkeletonFields(id: string): Promise<SkeletonField[]> {
         f.type === "number" &&
         typeof f.min === "number" &&
         typeof f.max === "number"
-          ? "slider"
-          : "compact"
+          ? "range"
+          : f.type === "checkbox" || f.type === "color"
+            ? "tile"
+            : "line"
     );
   } catch {
     return [];
@@ -129,6 +132,29 @@ async function getPresetSchema(id: string): Promise<{
   }
 }
 
+// Up to four simulations: the same topic first, then the ones that follow in the
+// catalogue. Only what a card shows crosses into the client.
+function sameTopic(chapter: (typeof chapters)[number]): MoreCard[] {
+  const at = chapters.indexOf(chapter);
+  const others = [...chapters.slice(at + 1), ...chapters.slice(0, at)].filter(
+    ({ level }) => level !== "tool"
+  );
+  const near = (other: (typeof chapters)[number]) =>
+    other.section === chapter.section ? 0 : 1;
+  return others
+    .sort((a, b) => near(a) - near(b))
+    .slice(0, 4)
+    .map(({ id, name, shortName, link, level, alsoFor, difficulty }) => ({
+      id,
+      name,
+      shortName,
+      link,
+      level,
+      alsoFor,
+      difficulty,
+    }));
+}
+
 export default async function Page({ params }: Props) {
   const { id } = await params;
   const chapter = chapters.find((c) => getSimulationId(c.link) === id);
@@ -138,8 +164,15 @@ export default async function Page({ params }: Props) {
   }
 
   const level = LEVELS[chapter.level as keyof typeof LEVELS];
-  const difficulty =
-    DIFFICULTIES[chapter.difficulty as keyof typeof DIFFICULTIES];
+
+  const neighbour = (offset: number) => {
+    // The benchmark is not a stop on the tour.
+    const tour = chapters.filter(({ level }) => level !== "tool");
+    const { name, shortName, link } = tour.at(
+      (tour.indexOf(chapter) + offset) % tour.length
+    )!;
+    return { name: shortName ?? name, link };
+  };
 
   const canonical = `${SITE_URL}/simulations/${id}`;
   const relatedBlog = chapter.relatedBlogSlug
@@ -157,6 +190,13 @@ export default async function Page({ params }: Props) {
         name: chapter.name,
         description: chapter.desc,
         url: canonical,
+        image: {
+          "@type": "ImageObject",
+          url: `${SITE_URL}${coverImage(id)}`,
+          width: 1200,
+          height: 750,
+          caption: coverAlt(id),
+        },
         learningResourceType: "simulation",
         interactivityType: "active",
         isAccessibleForFree: true,
@@ -205,24 +245,19 @@ export default async function Page({ params }: Props) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      <nav className="simulation-breadcrumb" aria-label="Breadcrumb">
-        <Link href="/">Home</Link>
-        <span aria-hidden="true"> / </span>
-        <Link href="/simulations">Simulations</Link>
-        <span aria-hidden="true"> / </span>
-        <span aria-current="page">{chapter.name}</span>
-      </nav>
-
-      {level && (
-        <LevelBanner
-          chapter={{
-            link: chapter.link,
-            level: chapter.level,
-            alsoFor: "alsoFor" in chapter ? chapter.alsoFor : undefined,
-          }}
-          difficulty={difficulty?.name}
-        />
-      )}
+      <SimulationHead
+        chapter={{
+          name: chapter.name,
+          link: chapter.link,
+          level: chapter.level,
+          alsoFor: "alsoFor" in chapter ? chapter.alsoFor : undefined,
+        }}
+        difficulty={
+          level ? (chapter.difficulty as keyof typeof DIFFICULTIES) : undefined
+        }
+        previous={neighbour(-1)}
+        next={neighbour(1)}
+      />
 
       {/* Slots: the community presets sit right under the interactive stage,
           then the concise overview; the recommended reading closes the page. */}
@@ -230,6 +265,7 @@ export default async function Page({ params }: Props) {
         id={id}
         fields={await getSkeletonFields(id)}
         overview={<SimulationOverview id={id} chapter={chapter} />}
+        more={<MoreSimulations simulations={sameTopic(chapter)} />}
         related={<RelatedArticles chapter={chapter} />}
         community={
           <CommunityPresets

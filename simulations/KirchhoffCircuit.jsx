@@ -26,8 +26,8 @@ import {
   drawSegment,
   drawCoil,
   toScreen,
+  SCENE_COLORS,
 } from "../app/(core)/engine/index.js";
-import { toMeters } from "../app/(core)/constants/Utils.js";
 import {
   CIRCUIT_PRESETS,
   INITIAL_INPUTS,
@@ -43,24 +43,24 @@ const FLOW_METRES_PER_AMP = 0.5;
 const MAX_FLOW_SPEED = 2.5;
 /** Power (W) at which a resistor's glow is roughly saturated. */
 const GLOW_REFERENCE_POWER = 2;
-/**
- * Width of the sim-info panel overlaying the canvas (15rem + its inset), and the
- * viewport below which it stops sitting beside the circuit. Both mirror
- * `.sim-info-panel` in styles/components/simulation.css — keep them in step.
- */
-const INFO_PANEL_PX = 260;
-const INFO_PANEL_DOCKS_BELOW_PX = 768;
-
 const COLORS = {
-  node: "#e2e8f0",
+  get node() {
+    return SCENE_COLORS.ink;
+  },
   resistor: "#f59e0b",
   battery: "#22d3ee",
   charge: "#facc15",
   arrow: "#38bdf8",
-  text: "#e2e8f0",
-  muted: "#94a3b8",
+  get text() {
+    return SCENE_COLORS.ink;
+  },
+  get muted() {
+    return SCENE_COLORS.guide;
+  },
   probePlus: "#ef4444",
-  probeMinus: "#e2e8f0",
+  get probeMinus() {
+    return SCENE_COLORS.ink;
+  },
   ammeter: "#a855f7",
 };
 
@@ -330,24 +330,13 @@ const presetFor = (inputs) =>
 
 /**
  * Map a preset's normalised coordinates into metres inside the canvas.
- *
- * The left inset also has to clear the sim-info panel, which is absolutely
- * positioned over the top-left of the canvas and matters more here than in most
- * simulations: this readout is the KVL/KCL proof, so it is worth keeping open,
- * and a circuit hidden behind it would be useless. On a narrow viewport the
- * panel docks to the bottom edge instead, so there the circuit keeps the full
- * width — which is where it is scarcest.
  */
-function layout(preset, bounds, viewportWidth) {
-  const padRight = bounds.width * 0.08;
-  const padLeft =
-    viewportWidth >= INFO_PANEL_DOCKS_BELOW_PX
-      ? clamp(toMeters(INFO_PANEL_PX), bounds.width * 0.12, bounds.width * 0.38)
-      : padRight;
+function layout(preset, bounds) {
+  const padX = bounds.width * 0.08;
   const padY = bounds.height * 0.16;
-  const w = Math.max(0.1, bounds.width - padLeft - padRight);
+  const w = Math.max(0.1, bounds.width - 2 * padX);
   const h = Math.max(0.1, bounds.height - 2 * padY);
-  const place = ([x, y]) => ({ x: padLeft + x * w, y: padY + y * h });
+  const place = ([x, y]) => ({ x: padX + x * w, y: padY + y * h });
 
   const nodes = preset.nodes.map((node) => ({ ...node, pos: place(node.at) }));
   const byId = new Map(nodes.map((node) => [node.id, node]));
@@ -407,7 +396,7 @@ function pointOn(branch, t) {
 function drawLabel(p, x, y, text, options = {}) {
   p.push();
   p.noStroke();
-  p.textFont("Poppins");
+  p.textFont("sans-serif");
   p.textSize(options.size ?? (p.width < 640 ? 11 : 13));
   p.textAlign(options.alignX ?? p.CENTER, options.alignY ?? p.BOTTOM);
   p.fill(options.color ?? COLORS.text);
@@ -820,7 +809,7 @@ function probes(circuit, refs, bodies) {
   /** A meter reading in a dark pill, so it stays legible over a wire. */
   const readingBox = (p, screen, text, color) => {
     p.push();
-    p.textFont("Poppins");
+    p.textFont("sans-serif");
     p.textSize(p.width < 640 ? 11 : 13);
     p.rectMode(p.CENTER);
     p.noStroke();
@@ -926,13 +915,12 @@ function probes(circuit, refs, bodies) {
 export default createSimulation({
   config: { INITIAL_INPUTS, INPUT_FIELDS, SimInfoMapper },
 
-  build({ p, world, inputs, bounds, refs }) {
+  build({ world, inputs, bounds, refs }) {
     const presetId = presetFor(inputs);
-    const circuit = layout(
-      PRESETS[presetId],
-      { width: bounds.width, height: bounds.height },
-      p.windowWidth
-    );
+    const circuit = layout(PRESETS[presetId], {
+      width: bounds.width,
+      height: bounds.height,
+    });
 
     refs.preset = presetId;
     refs.circuit = circuit;

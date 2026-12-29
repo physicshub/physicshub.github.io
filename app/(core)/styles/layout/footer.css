@@ -1,170 +1,214 @@
 /* ============================================================================
-   FOOTER — columns, socials, bottom bar, back to top button
+   FOOTER — brand and people, columns, bottom bar, back to top button
    ============================================================================ */
 
-footer {
-  position: relative;
-  border-top: 1px solid transparent;
-  background: color-mix(in oklab, var(--accent-color), transparent 92%);
-  border-color: color-mix(in oklab, var(--accent-color), transparent 60%);
-  overflow: hidden;
-  padding-top: 4rem;
+.footer {
+  border-top: 1px solid var(--border-color);
+  background: var(--bg-color);
+}
+
+.footer > div {
+  max-width: var(--max-content-width);
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+  box-sizing: content-box;
+}
+
+.footer-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem 3rem;
+  padding-block: 3.5rem 2.5rem;
+}
+
+.footer .logo {
+  gap: 0.875rem;
+}
+
+.footer .logo svg:first-child {
+  width: 3rem;
+  height: 3rem;
+}
+
+.footer .logo .logo__name {
+  height: 2.25rem;
+}
+
+.footer p {
+  color: var(--text-muted);
+}
+
+.footer-top p {
+  margin-top: 0.75rem;
+}
+
+.footer-people {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.footer-social {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--text-color);
+  font-size: 1.375rem;
 }
 
 .footer-content {
-  position: relative;
-  z-index: 2;
-  max-width: 1200px;
-  margin: 0 auto;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: 1fr 1fr 1.5fr 1.25fr;
   gap: 2rem;
-  padding: 2rem;
+  padding-block: 2.5rem 3rem;
 }
 
-.footer-content h3 {
+.footer-content h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+/* The rows of the header's menus. */
+.footer-content nav a {
   display: flex;
   align-items: center;
-  font-size: 1.25rem;
-  margin-bottom: 0.75rem;
-  color: var(--accent-color);
-  text-shadow: 0 0 4px var(--accent-color);
-}
-
-.footer-about p {
-  font-size: 0.95rem;
-  line-height: 1.6;
-  opacity: 0.9;
-}
-
-/* --- Links ----------------------------------------------------------------- */
-
-.footer-links ul {
-  list-style: none;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  gap: 0.75rem;
   width: fit-content;
-  margin: 0 auto;
+  min-height: 2.5rem;
+  margin-left: -0.625rem;
+  padding: 0.25rem 0.875rem 0.25rem 0.625rem;
+  border-radius: 999px;
+  color: var(--text-muted);
+  line-height: 1.25;
 }
 
-.footer-links li {
-  margin-bottom: 0.5rem;
-  position: relative;
+.footer-content nav a:is(:hover, :focus-visible) {
+  background: var(--accent-soft);
+  color: var(--text-color);
+  text-decoration: none;
 }
 
-.footer-links a {
-  color: var(--footer-link-color);
-  font-weight: 400;
-  transition: color 0.3s;
-}
-
-.footer-links a:hover {
-  color: var(--accent-color);
-  font-weight: 400;
-  text-shadow: none;
-}
-
-.footer-center {
-  justify-content: center;
-  text-align: center;
-}
-
-.footer-links .footer-center {
-  justify-content: flex-start;
-  text-align: left;
-  width: fit-content;
-  margin: 0 auto 0.75rem;
-}
-
-/* --- Socials --------------------------------------------------------------- */
-
-.footer-socials-inner {
-  display: flex;
-  justify-content: center;
-  gap: 1rem;
-}
-
-.footer-socials a {
-  font-size: 1.5rem;
+.footer-content .glyph {
   color: var(--accent-color);
 }
 
-.footer-socials a > * {
-  transform: scale(1) rotateY(0deg);
-  transition:
-    transform 0.3s,
-    text-shadow 0.3s;
+/* The coloured steps of the settings; colours are in header.css. */
+.footer-step {
+  flex: none;
+  width: 1.25rem;
+  height: 0.5rem;
+  border-radius: 3px;
+  background: var(--step);
+  transition: width 0.4s var(--spring);
 }
 
-.footer-socials a:hover > * {
-  transform: rotateY(180deg);
-  text-shadow: 0 0 8px var(--glow-color);
+.footer-content a:hover .footer-step {
+  width: 2rem;
 }
 
-/* --- Bottom bar ------------------------------------------------------------ */
+.footer-content .ph-btn {
+  margin-top: 1rem;
+}
 
 .footer-bottom {
-  border-top: 1px solid var(--border-color);
-  text-align: center;
-  padding: 1rem 2rem 2rem;
-  font-size: 0.75rem;
   display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 1rem;
-  color: var(--text-shadow-color);
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 2rem;
+  padding-block: 1.25rem 2rem;
+  font-size: 0.875rem;
 }
 
-.footer-version {
-  font-size: 0.75rem;
-  color: #ffffff;
-  background: color-mix(in oklab, var(--accent-color), transparent 94%);
-  padding: 0.4rem 0.8rem !important;
-  border: 1px solid color-mix(in oklab, var(--accent-color), transparent 75%);
-  font-weight: 500;
-  margin-left: 1rem;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+.footer-bottom a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.footer-bottom button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.footer-bottom p:last-child > * + * {
+  margin-left: 1.25rem;
+}
+
+@media (max-width: 1023px) {
+  .footer-content {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 767px) {
+  .footer-top {
+    padding-block: 2.5rem 1rem;
+  }
+
+  .footer .logo svg:first-child {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  .footer .logo .logo__name {
+    height: 1.875rem;
+  }
+
+  .footer-people {
+    margin-left: -0.75rem;
+  }
+
+  .footer-content {
+    gap: 2rem 1rem;
+    padding-block: 1rem 2rem;
+  }
+
+  .footer-content > :nth-child(n + 3) {
+    grid-column: 1 / -1;
+  }
+
+  .footer-content nav a {
+    min-height: 2.75rem;
+  }
+
+  /* Clear of the button that goes back to the top. */
+  .footer-bottom {
+    padding-bottom: 5rem;
+  }
 }
 
 /* --- Back to top ----------------------------------------------------------- */
 
 .back-to-top {
   position: fixed;
-  right: 1.5rem;
-  bottom: -20px; /* slides up once .visible is added */
-  width: 56px;
-  height: 56px;
-  background: var(--accent-color);
-  color: #000;
-  border: none;
-  border-radius: 50%;
-  font-size: 1.5rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 0 12px var(--accent-color);
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--raised);
+  color: var(--text-color);
   cursor: pointer;
   opacity: 0;
-  pointer-events: none;
-  transition:
-    transform 0.3s,
-    opacity 0.4s ease,
-    bottom 0.4s ease;
-  z-index: 1000;
-}
-
-.back-to-top > * {
-  color: var(--text-color);
-}
-
-.back-to-top:hover {
-  transform: translateY(-0.4rem);
+  visibility: hidden;
+  transition: opacity 0.2s ease;
 }
 
 .back-to-top.visible {
   opacity: 1;
-  bottom: 1.5rem;
-  pointer-events: auto;
+  visibility: visible;
 }

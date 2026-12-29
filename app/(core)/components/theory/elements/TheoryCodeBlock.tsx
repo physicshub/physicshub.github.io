@@ -2,12 +2,7 @@
 import React, { useState, useEffect } from "react";
 import useTranslation from "../../../../../app/(core)/hooks/useTranslation.ts";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import {
-  faCopy,
-  faCheck,
-  faCode,
-  faEye,
-} from "@fortawesome/free-solid-svg-icons";
+import { faCopy, faCheck } from "@fortawesome/free-solid-svg-icons";
 import SyntaxHighlighter from "react-syntax-highlighter";
 import {
   stackoverflowDark,
@@ -32,9 +27,6 @@ export const TheoryCodeBlock: React.FC<TheoryCodeBlockProps> = ({
   const isCompleted = meta?.completed || false;
   const [copied, setCopied] = useState(false);
   const [theme, setTheme] = useState<"light" | "dark">("dark");
-  const [localViewMode, setLocalViewMode] = useState<"edit" | "preview">(
-    isEditing ? "preview" : "edit"
-  );
   const [currentCode, setCurrentCode] = useState(code);
   const [currentLanguage, setCurrentLanguage] = useState(language);
 
@@ -44,9 +36,6 @@ export const TheoryCodeBlock: React.FC<TheoryCodeBlockProps> = ({
   useEffect(() => {
     setCurrentLanguage(language);
   }, [language]);
-  useEffect(() => {
-    setLocalViewMode(isEditing ? "preview" : "edit");
-  }, [isEditing]);
 
   const isBlockEditable =
     isEditing &&
@@ -90,9 +79,8 @@ export const TheoryCodeBlock: React.FC<TheoryCodeBlockProps> = ({
   }, []);
 
   const handleCopy = async () => {
-    const textToCopy = isBlockEditable ? currentCode : code;
     try {
-      await navigator.clipboard.writeText(textToCopy);
+      await navigator.clipboard.writeText(code);
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch (e) {
@@ -100,74 +88,29 @@ export const TheoryCodeBlock: React.FC<TheoryCodeBlockProps> = ({
     }
   };
 
-  if (isEditing) {
-    const mode = isBlockEditable ? localViewMode : "preview";
-
+  if (isBlockEditable) {
     return (
       <div
-        className={`theory-codeblock ${isBlockEditable ? "editable-block" : ""} ${isCompleted ? "notranslate" : ""}`}
+        className={`theory-codeblock editable-block ${isCompleted ? "notranslate" : ""}`}
       >
-        <div className="code-actions">
-          <input
-            type="text"
-            value={currentLanguage}
-            onChange={handleLanguageChange}
-            placeholder={t("language")}
-            className="code-language-input"
-            disabled={!isBlockEditable}
-          />
-
-          {isBlockEditable && (
-            <>
-              <button
-                type="button"
-                onClick={() => setLocalViewMode("edit")}
-                className={`switch-btn code-switch ${mode === "edit" ? "active" : ""}`}
-                title={t("Edit Code")}
-              >
-                <FontAwesomeIcon icon={faCode} />
-              </button>
-              <button
-                type="button"
-                onClick={() => setLocalViewMode("preview")}
-                className={`switch-btn code-switch ${mode === "preview" ? "active" : ""}`}
-                title={t("Preview Code")}
-              >
-                <FontAwesomeIcon icon={faEye} />
-              </button>
-            </>
-          )}
-          <button
-            className="copy-btn"
-            onClick={handleCopy}
-            aria-pressed={copied}
-            title={copied ? t("Copied") : t("Copy code")}
-          >
-            <FontAwesomeIcon icon={copied ? faCheck : faCopy} />
-          </button>
-        </div>
-        {mode === "edit" ? (
-          <textarea
-            value={currentCode}
-            onChange={handleCodeChange}
-            onBlur={handleCodeBlur}
-            className="code-editor-input"
-            rows={10}
-          />
-        ) : (
-          <SyntaxHighlighter
-            language={currentLanguage}
-            style={theme === "light" ? stackoverflowLight : stackoverflowDark}
-            customStyle={{
-              padding: "1rem",
-              fontSize: "15px",
-              borderRadius: "8px",
-            }}
-            wrapLongLines={false}
-          >
-            {currentCode}
-          </SyntaxHighlighter>
-        )}
+        <textarea
+          value={currentCode}
+          onChange={handleCodeChange}
+          onBlur={handleCodeBlur}
+          className="editor-code"
+          rows={8}
+          spellCheck={false}
+          aria-label={t("Code")}
+          placeholder={t("Code, only in articles about programming")}
+        />
+        <input
+          type="text"
+          value={currentLanguage}
+          onChange={handleLanguageChange}
+          placeholder={t("language")}
+          aria-label={t("language")}
+          className="popup-input"
+        />
       </div>
     );
   }
@@ -177,6 +120,7 @@ export const TheoryCodeBlock: React.FC<TheoryCodeBlockProps> = ({
       <div className="code-actions">
         <span className="code-lang">{language}</span>
         <button
+          type="button"
           className="copy-btn"
           onClick={handleCopy}
           aria-pressed={copied}

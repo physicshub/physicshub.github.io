@@ -1,20 +1,5 @@
-import { COLORS } from "../data/tags";
-
-function Tag({ tag, className = "" }) {
-  const colorData = COLORS[tag.color] || COLORS.grey;
-
-  // Glow is state, not decoration (DESIGN.md "Glow-Is-State Rule"): the chip
-  // carries its identity through the fill alone and stays calm at rest, which
-  // matters most on blog cards that show several tags at once.
-  const inlineStyle = {
-    background: `linear-gradient(135deg, ${colorData.primary}, ${colorData.secondary})`,
-  };
-
-  return (
-    <span className={`tag ${className}`} style={inlineStyle}>
-      {tag.name}
-    </span>
-  );
+// A quiet label. Colour is reserved for physics and for actions, so a topic is
+// told apart by its name (`tag.color` is still used by older data, not here).
+export default function Tag({ tag, className = "" }) {
+  return <span className={`tag ${className}`.trim()}>{tag.name}</span>;
 }
-
-export default Tag;

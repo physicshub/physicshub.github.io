@@ -22,11 +22,13 @@ export const metadata: Metadata = {
     url: `${SITE_URL}/simulations`,
     title: "Interactive Physics Simulations – Free Online Lab | PhysicsHub",
     description,
+    images: ["/og/library.jpg"],
   },
   twitter: {
     card: "summary_large_image",
     title: "Interactive Physics Simulations – Free Online Lab | PhysicsHub",
     description,
+    images: ["/og/library.jpg"],
   },
 };
 

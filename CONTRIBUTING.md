@@ -220,7 +220,7 @@ This Code of Conduct applies:
 Report unacceptable behavior or just ask anything here:
 
 - **Discord**: [Join here](https://discord.gg/hT68DTcwfD)
-- **Email**: mattqdevv@gmail.com
+- **Email**: mattq@physicshub.app
 
 ## 📜 Attribution
 

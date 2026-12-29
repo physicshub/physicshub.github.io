@@ -1,33 +1,63 @@
 /**
- * One palette for force vectors across every simulation, so that "red is
- * weight, green is normal, orange is friction" holds everywhere.
+ * The canvas half of the drawing standard (physics-diagram/STANDARD.md): colour
+ * says what KIND of thing an arrow is, its label says which one.
+ *   orange  causes: forces and accelerations
+ *   cyan    motion: velocities, trajectories, marked points
+ *   ink     matter and text
+ *   grey    construction: guides, components, supports
+ *
+ * Same values as styles/components/diagrams.css. They are getters because the
+ * reader can switch theme while a simulation runs.
  */
-export const FORCE_COLORS = {
-  weight: "#ef4444", // red
-  gravity: "#ef4444",
-  normal: "#10b981", // green
-  friction: "#f59e0b", // orange
-  applied: "#a855f7", // purple
-  tension: "#06b6d4", // cyan
-  spring: "#ec4899", // pink
-  drag: "#6366f1", // indigo
-  damping: "#818cf8",
-  wind: "#6366f1",
-  buoyancy: "#38bdf8", // sky
-  centripetal: "#ef4444",
-  net: "#fbbf24", // amber
-  component: "#fca5a5", // light red, used dashed
-  velocity: "#22d3ee",
-  acceleration: "#f472b6",
-};
+const isLight = () =>
+  typeof document !== "undefined" && document.body.dataset.theme === "light";
 
-/** Neutral greys for scene furniture (anchors, ground, guides). */
-export const SCENE_COLORS = {
-  anchor: "#9ca3af",
-  rope: "#9ca3af",
-  ground: "#64648c",
-  guide: "#7dd3fc",
-  marker: "#f472b6",
-};
+const cause = () => (isLight() ? "#b45a00" : "#ffb14a");
+const motion = () => (isLight() ? "#00747a" : "#00e6e6");
+const reference = () => (isLight() ? "#66728a" : "#8b97ad");
+
+const ink = () => (isLight() ? "#121a28" : "#e8eefb");
+const paper = () => (isLight() ? "#f3f6fa" : "#131927"); // the stage, --card-bg
+
+const palette = (kinds) =>
+  Object.defineProperties(
+    {},
+    Object.fromEntries(
+      Object.entries(kinds).map(([key, get]) => [
+        key,
+        { get, enumerable: true },
+      ])
+    )
+  );
+
+export const FORCE_COLORS = palette({
+  weight: cause,
+  gravity: cause,
+  normal: cause,
+  friction: cause,
+  applied: cause,
+  tension: cause,
+  spring: cause,
+  drag: cause,
+  damping: cause,
+  wind: cause,
+  buoyancy: cause,
+  centripetal: cause,
+  net: cause,
+  component: reference, // used dashed
+  velocity: motion,
+  acceleration: cause,
+});
+
+/** Scene furniture (anchors, ground, guides) and marked points. */
+export const SCENE_COLORS = palette({
+  anchor: reference,
+  rope: reference,
+  ground: reference,
+  guide: reference,
+  marker: motion,
+  ink, // matter and text; for a lighter line append an alpha: `${ink}80`
+  paper, // behind a label that crosses a line
+});
 
 export default FORCE_COLORS;

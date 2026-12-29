@@ -538,10 +538,7 @@ function progressiveRender(p, refs, scene, W, H) {
 // -----------------------------------------------------------------------------
 
 /**
- * The shared sim-info panel is pinned to the canvas's top-left corner, so the
- * layout keeps that corner for content that can take the overlap.
- * Wide canvas: diagram on the left (anchored to the bottom, leaving the top
- * for the panel), image + equations on the right.
+ * Wide canvas: diagram on the left , image + equations on the right.
  * Narrow canvas: diagram, image and equations stacked.
  */
 function layout(p, inputs) {
@@ -563,7 +560,12 @@ function layout(p, inputs) {
     const eqTop = render.y + render.h + m;
     return {
       render,
-      diagram: { x: m, y: m, w: leftW, h: H - 2 * m, align: "bottom" },
+      diagram: {
+        x: m,
+        y: m,
+        w: leftW,
+        h: H - 2 * m,
+      },
       equations:
         inputs.showEquations && H - eqTop - m > 60
           ? { x: rightX, y: eqTop, w: rightW, h: H - eqTop - m }
@@ -615,7 +617,7 @@ function diagramView(rect, key) {
   const s = Math.min(rect.w / spanH, (rect.h - legendH) / spanV);
   const ox = rect.x + (rect.w - spanH * s) / 2;
   const free = rect.h - legendH - spanV * s;
-  const oy = rect.y + (rect.align === "bottom" ? free : free / 2);
+  const oy = rect.y + free / 2;
 
   return {
     ...view,

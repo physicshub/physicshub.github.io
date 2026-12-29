@@ -32,10 +32,12 @@ import {
 export default createSimulation({
   config: { INITIAL_INPUTS, INPUT_FIELDS, SimInfoMapper },
   simInfoRefs: () => ({
-    launchMetadataRef: { current: { startPos: null, startMs: 0, stats: null } },
+    launchMetadataRef: {
+      current: { startPos: null, startTime: 0, stats: null },
+    },
   }),
 
-  build({ world, p, inputs, bounds, refs, infoRefs }) {
+  build({ world, inputs, bounds, refs, infoRefs }) {
     const ball = world.addBody({
       label: "ball",
       mass: () => Math.max(inputs.mass, 0.1),
@@ -56,7 +58,7 @@ export default createSimulation({
           x: body.state.position.x,
           y: body.state.position.y,
         };
-        infoRefs.launchMetadataRef.current.startMs = p.millis();
+        infoRefs.launchMetadataRef.current.startTime = world.time;
         refs.predictedPath = [];
       },
     });
@@ -84,7 +86,7 @@ export default createSimulation({
       { onDoubleClick: () => (refs.needsRelaunch = true) }
     );
 
-    refs.launch = () => launch({ ball, p, inputs, bounds, refs, infoRefs });
+    refs.launch = () => launch({ ball, world, inputs, bounds, refs, infoRefs });
     refs.launch();
 
     return { ball };
@@ -98,8 +100,8 @@ export default createSimulation({
     }
   },
 
-  info({ handles, p, infoRefs }) {
-    const startMs = infoRefs.launchMetadataRef.current?.startMs ?? 0;
+  info({ handles, world, infoRefs }) {
+    const startTime = infoRefs.launchMetadataRef.current?.startTime ?? 0;
     return {
       state: {
         pos: handles.ball.state.position,
@@ -107,14 +109,14 @@ export default createSimulation({
       },
       context: {
         radius: handles.ball.radius,
-        elapsedTime: Math.max(0, (p.millis() - startMs) / 1000),
+        elapsedTime: Math.max(0, world.time - startTime),
       },
     };
   },
 });
 
 /** Reset the ball to the launch state implied by the current inputs. */
-function launch({ ball, p, inputs, bounds, refs, infoRefs }) {
+function launch({ ball, world, inputs, bounds, refs, infoRefs }) {
   const radius = inputs.size / 2;
   const startX = Math.max(toMeters(80), bounds.width * 0.12);
 
@@ -140,7 +142,7 @@ function launch({ ball, p, inputs, bounds, refs, infoRefs }) {
 
   infoRefs.launchMetadataRef.current = {
     startPos: { x: startX, y: startY },
-    startMs: p.millis(),
+    startTime: world.time,
     stats: analytics,
     radius,
   };

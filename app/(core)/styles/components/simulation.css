@@ -1,35 +1,134 @@
 /* ============================================================================
-   SIMULATION SHELL
-   Stage layout, canvas frame, playback controls, top bar, info panel and the
-   small decorations rendered on top of a running sketch.
+   SIMULATION PAGE
+   Head, stage (canvas, bar, parameters), live values, overview, and the two
+   chrome-less modes: full screen and ?embed=1.
    ============================================================================ */
 
-/* Shared measurements for every full-width band of the page (breadcrumb,
-   level banner, top bar, stage) so they line up on one grid. */
+/* Shared measurements for every full-width band of the page, so they line up. */
 .simulation-page {
   --sim-max-width: 1500px;
   --sim-gutter: clamp(1rem, 3vw, 2rem);
-  --sim-panel-width: clamp(320px, 26vw, 372px);
+  --sim-panel-width: clamp(340px, 28vw, 400px);
+  padding-top: calc(var(--header-height) + 1.25rem);
 }
 
-/* --- Stage: canvas + docked side panel ----------------------------------- */
+/* --- Head -------------------------------------------------------------------------- */
+
+.simulation-head {
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 0.5rem 2rem;
+  max-width: var(--sim-max-width);
+  margin-inline: auto;
+  padding-inline: var(--sim-gutter);
+}
+
+.simulation-head > div {
+  min-width: 0;
+}
+
+.simulation-breadcrumb {
+  display: flex;
+  gap: 0.375rem;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.simulation-breadcrumb a {
+  color: inherit;
+}
+
+.simulation-head h1 {
+  margin: 0.125rem 0 0;
+  font-size: clamp(1.5rem, 1.25rem + 1.2vw, 2rem);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+/* One line at every width: the level is re-worded once the reader's curriculum
+   is known, and that must not change the height. */
+.simulation-head__level {
+  margin: 0.125rem 0 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.simulation-head__level > * {
+  margin-right: 0.75rem;
+}
+
+.simulation-head__level .difficulty-bars {
+  margin-right: 0.5rem;
+}
+
+/* The neighbours: their drawing, which moves when pointed at, and their name. */
+.simulation-head__nav {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.simulation-head__nav a {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.375rem;
+  padding-right: 0.875rem;
+  color: var(--text-color);
+  font-weight: 500;
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+.simulation-head__nav article:last-child a {
+  flex-direction: row-reverse;
+  padding-right: 0.375rem;
+  padding-left: 0.875rem;
+  text-align: right;
+}
+
+/* The drawing's edge, not the key's, lines up with the panel below. */
+.simulation-head__nav article:last-child {
+  margin-right: -0.375rem;
+}
+
+.simulation-head__nav .cover {
+  flex: none;
+  width: 4.75rem;
+  border-radius: 0.5rem;
+}
+
+.simulation-head__nav small {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+@media (max-width: 1079px) {
+  .simulation-head__nav {
+    display: none;
+  }
+}
+
+/* --- Stage ---------------------------------------------------------------------------- */
 
 .simulation-stage {
+  --sim-stage-height: min(64vh, 560px);
+  --sim-stage-min-height: 360px;
+
   box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem 1.25rem;
   width: 100%;
   max-width: var(--sim-max-width);
   margin: 1rem auto 0;
   padding: 0 var(--sim-gutter);
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-/* The stage height lives in one place so the canvas and, when it docks beside
-   it, the side panel are always exactly as tall as each other. */
-.simulation-stage {
-  --sim-stage-height: min(64vh, 560px);
-  --sim-stage-min-height: 360px;
 }
 
 .simulation-stage__canvas {
@@ -38,460 +137,322 @@
   min-height: var(--sim-stage-min-height);
 }
 
+/* No box of its own while everything stacks: the parameters are a row of the
+   stage, the live values sit in the canvas's cell. */
 .simulation-stage__panel {
-  display: flex;
-  flex-direction: column;
-  gap: 0.85rem;
-  min-width: 0;
+  display: contents;
+}
+
+.simulation-stage__canvas {
+  grid-area: 1 / 1;
 }
 
 @media (min-width: 1080px) {
   .simulation-stage {
-    display: grid;
+    --sim-stage-height: min(100vh - 17rem, 760px);
+    --sim-stage-min-height: 420px;
+
     grid-template-columns: minmax(0, 1fr) var(--sim-panel-width);
-    align-items: start;
-    gap: 1.25rem;
   }
 
-  .simulation-stage {
-    --sim-stage-height: min(78vh, 780px);
-    --sim-stage-min-height: 460px;
-  }
-
-  /* Docked beside the canvas: same height as the stage, top and bottom edges
-     aligned. Parameters that don't fit scroll inside the panel; the last block
-     (the parameters card) grows to fill any spare height so the bottom edge
-     lines up with the canvas frame too. */
+  /* Exactly as tall as the canvas plus its bar, whatever it holds: `contain`
+     keeps the parameters from stretching the row, so they scroll instead. */
   .simulation-stage__panel {
-    height: var(--sim-stage-height);
-    min-height: var(--sim-stage-min-height);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding-right: 2px;
-  }
-
-  .simulation-stage__panel > .inputs-container {
-    flex: 1 1 auto;
-    align-content: start;
+    grid-area: 1 / 2 / span 2;
   }
 }
 
-/* --- Canvas frame ---------------------------------------------------------- */
-
 .screen {
-  background: var(--card-bg);
-  border: 1px solid var(--border-color);
-  border-radius: var(--ph-radius);
-  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.38);
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 100%;
   height: 100%;
   min-height: 320px;
-  position: relative;
   overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--card-bg);
 }
 
-[data-theme="light"] .screen {
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.12);
-}
+/* --- The bar under the stage --------------------------------------------------------------- */
 
-/* --- Top bar (home + prev / title / next) -------------------------------- */
-
-.top-nav-sim {
-  position: relative;
-  box-sizing: border-box;
+.simulation-controls {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  width: 100%;
-  max-width: var(--sim-max-width);
-  margin: 1rem auto 0;
-  padding: 0 var(--sim-gutter);
+  gap: 0.5rem;
+  min-height: 2.75rem;
 }
 
-.top-nav-sim-back-to-home-wrapper {
+.simulation-controls .ph-btn {
+  width: auto;
+  min-width: 2.75rem;
+  padding-inline: 0.875rem;
+}
+
+/* Wide enough for both words, so the bar doesn't jump on every pause. */
+.simulation-controls__play {
+  min-width: 6.5rem !important;
+}
+
+.simulation-controls__steps {
   display: flex;
-  flex: 0 0 auto;
+  gap: 2px;
 }
 
-.top-nav-sim-inner {
+.simulation-controls__steps :first-child {
+  border-radius: var(--radius) var(--radius-xs) var(--radius-xs) var(--radius);
+}
+
+.simulation-controls__steps :last-child {
+  border-radius: var(--radius-xs) var(--radius) var(--radius) var(--radius-xs);
+}
+
+.simulation-controls__speeds {
+  flex: none;
+  margin-left: 0.5rem;
+}
+
+.simulation-controls__speeds button {
+  flex: none;
+  padding-inline: 0.625rem;
+  font-size: 0.9375rem;
+}
+
+.simulation-controls__speed {
+  display: none;
+  width: 4.75rem;
+  height: 2.75rem;
+  padding-inline: 0.5rem;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--text-color);
+  font: inherit;
+}
+
+.simulation-controls__speed option {
+  background: var(--raised);
+}
+
+.simulation-controls__end,
+.simulation-controls__work {
   display: flex;
-  flex: 1 1 auto;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.6rem;
-  min-width: 0;
 }
 
-.top-nav-sim-inner > h3 {
-  flex: 1 1 auto;
-  min-width: 0;
-  margin: 0 !important;
-  text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: clamp(1rem, 1.4vw + 0.6rem, 1.35rem);
-  color: var(--title-color);
+.simulation-controls__end {
+  margin-left: auto;
 }
 
-/* The back-link component ships with a large outer margin; the bar sets its
-   own spacing. */
-.top-nav-sim .back-to-home {
-  margin: 0;
-  flex: 0 0 auto;
+.simulation-menu {
+  position: relative;
 }
 
-/* The "did you know" card is a transient toast — floated so it can never
-   distort the bar's geometry, and kept over the canvas column so it never
-   sits on top of the parameters panel. */
-.top-nav-sim-filler {
+.simulation-menu__items {
   position: absolute;
-  top: calc(100% + 0.6rem);
-  left: var(--sim-gutter);
-  right: calc(var(--sim-gutter) + var(--sim-panel-width) + 1.25rem);
-  z-index: 6;
-  width: min(420px, 100%);
-  margin-inline: auto;
-  transition:
-    opacity 0.4s ease,
-    transform 0.4s ease;
+  right: 0;
+  bottom: calc(100% + 0.5rem);
+  z-index: 20;
+  min-width: 15rem;
+  padding: 0.375rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  background: var(--raised);
+  box-shadow: var(--shadow-pop);
 }
 
-.top-nav-sim-filler.hide {
-  opacity: 0;
-  transform: translateY(-8px);
-  pointer-events: none;
+.simulation-menu__items .ph-btn {
+  justify-content: start;
+  width: 100%;
+  white-space: nowrap;
 }
 
-@media (max-width: 1079px) {
-  /* No side panel below 1080, so the toast spans the bar's full width. It
-     stays out of flow at every width: it appears and disappears without ever
-     moving the content underneath (that would be layout shift). */
-  .top-nav-sim-filler {
-    right: var(--sim-gutter);
-  }
+/* Apart from the harmless ones. */
+.simulation-menu__items .ph-btn--danger {
+  margin-top: 0.375rem;
+  border-top: 1px solid var(--border-color);
+  border-radius: 0 0 var(--radius-xs) var(--radius-xs);
 }
 
-/* The bar's narrow-screen form is pure CSS (never a JS breakpoint), so the
-   server-rendered skeleton and the hydrated bar have identical geometry. */
-@media (min-width: 768px) {
-  .top-nav-sim-inner {
-    max-width: 80%;
-  }
+.simulation-menu__items .ph-btn:hover {
+  background: var(--accent-soft);
 }
 
-@media (max-width: 767px) {
-  .top-nav-sim-back-to-home-wrapper,
-  .top-nav-sim-filler,
-  .back-to-home__text--responsive {
+.simulation-menu__narrow {
+  display: none;
+}
+
+@media (max-width: 1279px) {
+  .simulation-controls__label {
     display: none;
   }
 }
 
-/* --- Playback controls (transport + utilities) --------------------------- */
+@media (max-width: 767px) {
+  .simulation-controls__speeds,
+  .simulation-controls__work {
+    display: none;
+  }
 
-.simulation-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem 0.5rem;
-  margin: 0;
-  padding: 0.5rem;
-  background: color-mix(in oklab, var(--card-bg), transparent 6%);
-  border: 1px solid var(--border-color);
-  border-radius: var(--ph-radius);
-}
+  .simulation-controls__speed,
+  .simulation-menu__narrow {
+    display: block;
+  }
 
-.main-controls-wrapper,
-.extra-controls-wrapper {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-}
-
-.controls-group {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin: 0;
-  padding: 0;
-}
-
-/* A touch more air between the transport row and the utility groups. */
-.main-controls-wrapper {
-  padding-right: 0.35rem;
-}
-
-/* Every control is a compact square key, regardless of its glyph or label. */
-.simulation-controls .btn-glow {
-  flex: 0 0 auto;
-  width: auto;
-  min-width: 2.6rem;
-  height: 2.6rem;
-  padding: 0 0.5rem;
-  aspect-ratio: auto;
-  border-width: 1px;
-  border-color: color-mix(in oklab, var(--accent-color), transparent 55%);
-  border-radius: var(--radius);
-  font-size: 0.9rem;
-  font-variant-numeric: tabular-nums;
-  text-shadow: none;
-}
-
-.simulation-controls .btn-glow:hover {
-  border-color: var(--accent-color);
-  transform: translateY(-1px) scale(1.03);
-}
-
-/* The drawer toggle is retired — every control is always visible now. */
-.mobile-toggle {
-  display: none !important;
-}
-
-@media (max-width: 520px) {
   .simulation-controls {
-    padding: 0.4rem;
+    gap: 0.25rem;
   }
 
-  .simulation-controls .btn-glow {
-    min-width: 2.4rem;
-    height: 2.4rem;
-    font-size: 0.82rem;
+  .simulation-controls__play {
+    min-width: 5.75rem !important;
+  }
+
+  .simulation-controls .ph-btn--quiet {
+    padding-inline: 0.5rem;
   }
 }
 
-/* --- Info panel (live physics readouts) ------------------------------------ */
+/* Phones: the play key keeps only its icon. */
+@media (max-width: 479px) {
+  .simulation-controls__play {
+    min-width: 2.75rem !important;
+    gap: 0;
+    font-size: 0;
+  }
 
-.sim-info-panel {
-  position: absolute;
-  top: 0.5rem;
-  left: 0.5rem;
-  max-width: min(15rem, calc(100% - 1rem));
-  max-height: calc(100% - 1rem);
-  background: color-mix(in oklab, #05070c, transparent 22%);
-  color: #f4f7ff;
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  font-variant-numeric: tabular-nums;
-  padding: 0.6rem 0.7rem;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  .simulation-controls__play svg {
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 379px) {
+  .simulation-controls {
+    gap: 0.125rem;
+  }
+
+  .simulation-controls .ph-btn {
+    min-width: 2.375rem !important;
+    padding-inline: 0.5rem;
+  }
+
+  .simulation-controls__speed {
+    width: 3rem;
+    padding: 0;
+  }
+}
+
+/* --- Live values (components/SimInfoPanel.jsx) -------------------------------
+   Over the bottom of the canvas; docked under the parameters when there is a
+   side panel (see "The side panel" below). */
+
+.sim-info {
+  grid-area: 1 / 1;
+  z-index: 6;
+  align-self: end;
+  justify-self: start;
+  box-sizing: border-box;
+  max-width: calc(100% - 1rem);
+  margin: 0.5rem;
+  border: 1px solid var(--border-color);
   border-radius: var(--radius);
-  backdrop-filter: blur(6px);
-  pointer-events: auto;
-  transition:
-    padding 0.3s ease,
-    width 0.3s ease,
-    height 0.3s ease;
-  overflow: auto;
+  background: color-mix(in oklab, var(--raised), transparent 8%);
 }
 
-[data-theme="light"] .sim-info-panel {
-  background: color-mix(in oklab, #ffffff, transparent 8%);
-  color: var(--title-color);
-  border: 1px solid rgba(0, 0, 0, 0.16);
-  backdrop-filter: blur(6px);
+.sim-info[data-open="true"] {
+  justify-self: stretch;
 }
 
-.sim-info-header {
+.sim-info__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sim-info__title {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 0.875rem;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
 }
 
-.sim-info-body {
-  margin-top: 0.5rem;
+.sim-info__title svg {
+  font-size: 0.6875rem;
 }
 
-.sim-info-row {
+.sim-info[data-open="false"] .sim-info__title svg {
+  rotate: 180deg;
+}
+
+.sim-info__rows {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 0 1.5rem;
+  max-height: 8rem;
+  margin: 0;
+  padding: 0 0.875rem 0.625rem;
+  overflow-y: auto;
+}
+
+.sim-info__rows > div {
   display: flex;
+  align-items: baseline;
   justify-content: space-between;
+  gap: 1rem;
+  min-height: 1.75rem;
+  font-size: 0.9375rem;
+}
+
+.sim-info__rows dt {
+  color: var(--text-muted);
+}
+
+.sim-info__rows dd {
+  display: flex;
   align-items: center;
-  margin: 0.2rem 0;
-}
-
-.sim-info-label {
-  margin-right: 1rem;
-  font-weight: bold;
-}
-
-.sim-info-value {
-  flex: 1;
+  gap: 0.625rem;
+  margin: 0;
+  color: color-mix(in oklab, var(--text-color) 82%, var(--card-bg));
+  font-variant-numeric: tabular-nums;
   text-align: right;
 }
 
-.sim-info-btn {
-  display: flex;
-  justify-content: center;
+.sim-info__rows > div:not(.is-on) {
+  opacity: 0.55;
+}
+
+.sim-info__rows button {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-right: -0.5rem;
+  padding: 0;
+  border: 0;
   background: none;
-  border: none;
-  color: inherit;
-  font-size: 0.8rem;
   cursor: pointer;
-  opacity: 0.7;
-  pointer-events: auto;
-  transition: opacity 0.2s;
 }
 
-.sim-info-toggle {
+.sim-info__edit {
+  min-height: 2.75rem;
+  padding: 0 0.875rem;
+  border: 0;
   background: none;
-  border: none;
-  color: inherit;
-  font-size: 0.65rem;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.875rem;
   cursor: pointer;
-  margin-left: 0.5rem;
-  opacity: 0.7;
 }
 
-.sim-info-btn:hover,
-.sim-info-toggle:hover {
-  opacity: 1;
-}
-
-/* Collapsed: shrinks to a square badge */
-.sim-info-panel.collapsed {
-  width: 2rem;
-  min-width: auto;
-  aspect-ratio: 1 / 1;
-  padding: 0.3rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-}
-
-.sim-info-panel.collapsed .sim-info-header {
-  margin: 0.3rem 0;
-  justify-content: center;
-}
-
-.sim-info-panel.collapsed .sim-info-body {
-  display: none;
-}
-
-@media (max-width: 767px) {
-  /* Docked to the bottom edge as a compact strip so the sketch stays visible
-     even on a short canvas. */
-  .sim-info-panel {
-    top: auto;
-    bottom: 0.5rem;
-    left: 0.5rem;
-    right: 0.5rem;
-    width: auto;
-    max-width: none;
-    max-height: 8.5rem;
-    font-size: 0.72rem;
-    padding: 0.5rem 0.6rem;
-    overflow-y: auto;
-  }
-
-  .sim-info-header {
-    justify-content: space-between;
-  }
-
-  .sim-info-body {
-    margin-top: 0.35rem;
-  }
-
-  .sim-info-row {
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 0.5rem;
-    margin: 0.14rem 0;
-  }
-
-  .sim-info-label {
-    margin: 0;
-  }
-
-  .sim-info-value {
-    text-align: right;
-    width: auto;
-  }
-
-  .sim-info-value {
-    text-align: right;
-    width: auto;
-  }
-
-  /* Bigger touch targets */
-  .sim-info-btn,
-  .sim-info-toggle {
-    font-size: 1rem;
-    padding: 0.2rem 0.4rem;
-  }
-
-  .sim-info-panel.collapsed {
-    right: auto;
-  }
-}
-
-/* Roomier phones and small tablets: two readout columns fit comfortably. */
-@media (min-width: 480px) and (max-width: 767px) {
-  .sim-info-body {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 1.1rem;
-  }
-}
-
-/* --- Fun fact card --------------------------------------------------------- */
-
-.fun-fact {
-  position: relative;
-  max-width: 460px;
-  overflow: hidden;
-  border-radius: 16px;
-  padding: 18px 20px;
-  background: var(--card-bg);
-  border: 1px solid rgba(45, 212, 191, 0.35);
-  box-shadow:
-    0 0 0 1px rgba(45, 212, 191, 0.08),
-    0 8px 24px rgba(0, 0, 0, 0.35);
-}
-
-.fun-fact-header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 12px;
-}
-
-.fun-fact-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  background: rgba(45, 212, 191, 0.12);
-  border: 1px solid rgba(45, 212, 191, 0.3);
-}
-
-.fun-fact-label {
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.fun-fact-text {
-  margin: 0;
-  font-size: 14.5px;
-  line-height: 1.65;
-}
-
-.fun-fact-close {
-  position: absolute;
-  top: 12px;
-  right: 12px;
+.sim-info__edit:hover {
+  color: var(--accent-color);
 }
 
 /* --- Wind overlay (BallGravity) -------------------------------------------- */
@@ -536,124 +497,12 @@
   }
 }
 
-/* --- Breadcrumb (first band under the fixed header) -------------------- */
-
-.simulation-breadcrumb {
-  box-sizing: border-box;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.15rem 0.35rem;
-  width: 100%;
-  max-width: var(--sim-max-width);
-  margin: 5.5rem auto 0;
-  padding: 0 var(--sim-gutter);
-  font-size: 0.8rem;
-  color: var(--subtitle-color);
-}
-
-.simulation-breadcrumb a {
-  color: var(--subtitle-color);
-  text-decoration: none;
-  transition: color 0.2s ease;
-}
-
-.simulation-breadcrumb a:hover {
-  color: var(--accent-color);
-}
-
-.simulation-breadcrumb [aria-current="page"] {
-  color: var(--title-color);
-  font-weight: 600;
-}
-
-@media (max-width: 840px) {
-  .simulation-breadcrumb {
-    margin-top: 5rem;
-  }
-}
-
-/* --- School-level banner ---------------------------------------------------
-   One line at every width. LevelBanner re-words the level in the reader's
-   curriculum once it is known ("A-Level (KS5) · Year 12"), and text of a
-   different length must not change the banner's height: overflow is clipped
-   with an ellipsis, the full text lives in the title tooltip. */
-
-.simulation-level-banner {
-  box-sizing: border-box;
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 0.35rem 0.85rem;
-  min-height: 2.6rem;
-  overflow: hidden;
-  width: calc(100% - 2 * var(--sim-gutter));
-  max-width: calc(var(--sim-max-width) - 2 * var(--sim-gutter));
-  margin: 0.75rem auto 0;
-  padding: 0.55rem clamp(0.85rem, 2vw, 1.15rem);
-  border: 1px solid
-    color-mix(in oklab, var(--level-accent, #00e6e6), transparent 60%);
-  border-radius: var(--ph-radius);
-  background: color-mix(
-    in oklab,
-    var(--level-accent, #00e6e6),
-    transparent 92%
-  );
-}
-
-.simulation-level-banner-name {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 0.78rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--level-accent, #00e6e6);
-}
-
-.simulation-level-banner-equiv {
-  flex: 1 1 0;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 0.78rem;
-  font-weight: 500;
-  color: color-mix(
-    in oklab,
-    var(--level-accent, #00e6e6),
-    var(--text-color) 72%
-  );
-}
-
-.simulation-level-banner-difficulty {
-  flex: 0 0 auto;
-  margin-left: auto;
-  font-size: 0.68rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
-  color: var(--subtitle-color);
-  border: 1px solid
-    color-mix(in oklab, var(--level-accent, #00e6e6), transparent 55%);
-  border-radius: 999px;
-  padding: 0.15rem 0.6rem;
-}
-
-@media (max-width: 600px) {
-  .simulation-level-banner-equiv {
-    display: none;
-  }
-}
-
 /* --- Server-rendered learning content (under the stage) ---
    Same width and gutters as the stage. From 1080px it reuses the stage's
    two-column grid, so the aside lines up under the parameters panel. */
 
 .simulation-overview,
+.simulation-more,
 .simulation-related {
   box-sizing: border-box;
   width: calc(100% - 2 * var(--sim-gutter));
@@ -663,23 +512,26 @@
 }
 
 .simulation-overview {
-  margin-top: 3rem;
-  margin-bottom: 1rem;
-  padding-top: 2rem;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0 1.25rem;
+  gap: 2.5rem;
+  margin-top: 3rem;
+  padding-top: 2.5rem;
 }
 
-.simulation-overview__main,
-.simulation-overview__aside {
+.simulation-overview > * {
   min-width: 0;
 }
 
-@media (min-width: 1080px) {
-  .simulation-overview {
-    grid-template-columns: minmax(0, 1fr) var(--sim-panel-width);
-    align-items: start;
+.simulation-overview__lead {
+  display: grid;
+  gap: 2rem;
+}
+
+@media (min-width: 900px) {
+  .simulation-overview__lead {
+    grid-template-columns: minmax(0, 1fr) minmax(20rem, 34rem);
+    align-items: center;
+    gap: 2rem clamp(2rem, 5vw, 5rem);
   }
 }
 
@@ -697,46 +549,50 @@
   font-size: 1.02rem;
   line-height: 1.7;
   color: var(--text-color);
-  margin: 0 0 2rem;
+  margin: 0 0 1.25rem;
 }
 
-.simulation-overview__block {
-  margin-bottom: 2rem;
+.simulation-overview__cover {
+  overflow: hidden;
+  border-radius: var(--radius);
 }
 
-.simulation-overview__block h2 {
+.simulation-overview__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 2rem 3rem;
+}
+
+.simulation-overview__block h3 {
   font-size: 1.1rem;
   font-weight: 700;
   letter-spacing: -0.01em;
   color: var(--title-color);
   margin: 0 0 0.85rem;
-  padding-bottom: 0.5rem;
-  border-bottom: 1px solid var(--border-color);
 }
 
 .simulation-overview__inputs,
 .simulation-overview__concepts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-  list-style: none;
-  padding: 0;
+  display: grid;
+  gap: 0.375rem;
   margin: 0;
+  padding: 0;
+  color: var(--text-muted);
+  list-style: none;
 }
 
-.simulation-overview__inputs li,
-.simulation-overview__concepts li {
-  font-size: 0.85rem;
-  color: var(--text-color);
-  background: color-mix(in oklab, var(--accent-color), transparent 92%);
-  border: 1px solid color-mix(in oklab, var(--accent-color), transparent 68%);
-  border-radius: 999px;
-  padding: 0.3rem 0.75rem;
+.simulation-overview__block p {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.simulation-overview__formulas > li {
+  max-width: 40rem;
 }
 
 .simulation-overview__formulas {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
   gap: 1rem;
   list-style: none;
   padding: 0;
@@ -744,8 +600,8 @@
 }
 
 .simulation-overview__theory-link {
-  margin: 0 0 2rem;
-  font-size: 0.95rem;
+  margin: 0;
+  font-size: 1rem;
   font-weight: 600;
 }
 
@@ -754,7 +610,6 @@
   align-items: center;
   gap: 0.4rem;
   color: var(--accent-color);
-  text-decoration: none;
 }
 
 .simulation-overview__theory-link a:hover {
@@ -766,10 +621,21 @@
    `.simulation-overview` above. The cards are the shared `.chapter-card`
    (components/Chapter.jsx), the same as the /blog index. */
 
+.simulation-more,
 .simulation-related {
   margin-top: 3rem;
-  margin-bottom: 4rem;
   padding-top: 2rem;
+}
+
+.simulation-related {
+  margin-bottom: 4rem;
+}
+
+/* Four cards fill the row. */
+@media (min-width: 768px) {
+  .simulation-more .card-grid {
+    grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  }
 }
 
 .simulation-related__header {
@@ -809,28 +675,7 @@
   }
 }
 
-/* --- Loading skeleton (server-rendered stand-in for the client-only stage) --
-   Reuses the real layout classes; only the parts whose height depends on
-   client-rendered content need reserving here. */
-
-.simulation-skeleton__icon {
-  display: inline-block;
-  width: 1em;
-  height: 1em;
-}
-
-/* Transport row + utility groups, as tall as the wrapped live controls. */
-.simulation-skeleton__controls {
-  min-height: 9.5rem;
-}
-
-.simulation-skeleton__field--slider {
-  min-height: 6.4rem;
-}
-
-.simulation-skeleton__field--compact {
-  min-height: 4.4rem;
-}
+/* --- Loading skeleton: the real layout classes, plus a slow pulse ------------------------------- */
 
 .simulation-skeleton__pulse {
   animation: simulation-skeleton-pulse 1.6s ease-in-out infinite;
@@ -849,10 +694,80 @@
   }
 }
 
-/* --- Embed mode (?embed=1) -------------------------------------------------
-   Set as body[data-embed="1"] by the inline script in app/layout.tsx, before
-   first paint, so the site chrome never flashes in and nothing shifts. Only
-   the stage (canvas + toolbar + parameters) is left, sized to the iframe. */
+/* --- Full screen and embed -------------------------------------------------------------------------
+   The bar floats over the sketch with only the time controls: same grid cell as
+   the canvas, bottom centre. Full screen has no parameters; an embed keeps them.
+   body[data-embed="1"] is set by the inline script in app/layout.tsx before
+   first paint, so the site chrome never flashes in and nothing shifts. */
+
+.simulation-stage:fullscreen {
+  --sim-stage-height: 100vh;
+
+  grid-template-columns: minmax(0, 1fr);
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  background: var(--card-bg);
+}
+
+.simulation-stage:fullscreen .inputs-container {
+  display: none;
+}
+
+.simulation-stage:fullscreen .sim-info {
+  align-self: start;
+  justify-self: start;
+}
+
+.simulation-stage:fullscreen .sim-info[data-open="true"] {
+  width: 20rem;
+}
+
+.simulation-stage:fullscreen .sim-info__rows {
+  max-height: 60vh;
+}
+
+.simulation-stage:fullscreen .simulation-stage__canvas,
+body[data-embed="1"] .simulation-stage__canvas {
+  grid-area: 1 / 1;
+}
+
+.simulation-stage:fullscreen .simulation-controls,
+body[data-embed="1"] .simulation-controls {
+  grid-area: 1 / 1;
+  z-index: 7;
+  align-self: end;
+  justify-self: center;
+  gap: 0.25rem;
+  margin-bottom: 0.75rem;
+  padding: 0.375rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  background: var(--raised);
+  box-shadow: var(--shadow-pop);
+}
+
+.simulation-stage:fullscreen
+  :is(
+    .simulation-controls__work,
+    .simulation-controls__speeds,
+    .simulation-controls__label,
+    .simulation-menu
+  ),
+body[data-embed="1"]
+  :is(
+    .simulation-controls__work,
+    .simulation-controls__speeds,
+    .simulation-controls__label,
+    .simulation-menu
+  ) {
+  display: none;
+}
+
+.simulation-stage:fullscreen .simulation-controls__speed,
+body[data-embed="1"] .simulation-controls__speed {
+  display: block;
+}
 
 .embed-open-link {
   display: none;
@@ -860,10 +775,9 @@
 
 body[data-embed="1"] .header,
 body[data-embed="1"] footer,
-body[data-embed="1"] .simulation-breadcrumb,
-body[data-embed="1"] .simulation-level-banner,
-body[data-embed="1"] .top-nav-sim,
+body[data-embed="1"] .simulation-head,
 body[data-embed="1"] .simulation-overview,
+body[data-embed="1"] .simulation-more,
 body[data-embed="1"] .simulation-related,
 body[data-embed="1"] .community-presets {
   display: none;
@@ -871,61 +785,164 @@ body[data-embed="1"] .community-presets {
 
 body[data-embed="1"] .simulation-page {
   --sim-gutter: 0.5rem;
-  --sim-panel-width: clamp(240px, 32vw, 340px);
+  --sim-panel-width: clamp(240px, 32vw, 360px);
+  padding-top: 0;
 }
 
-body[data-embed="1"] .simulation-stage {
-  max-width: none;
-  margin: 0.5rem 0;
+body[data-embed="1"] .simulation-stage:not(:fullscreen) {
   --sim-stage-height: calc(100vh - 1rem);
   --sim-stage-min-height: 280px;
+
+  max-width: none;
+  margin: 0.5rem 0;
 }
 
 @media (max-width: 719px) {
   /* Too narrow to dock the panel: canvas first, parameters scroll below. */
-  body[data-embed="1"] .simulation-stage {
+  body[data-embed="1"] .simulation-stage:not(:fullscreen) {
     --sim-stage-height: 70vh;
   }
 }
 
 @media (min-width: 720px) {
-  body[data-embed="1"] .simulation-stage {
-    display: grid;
+  body[data-embed="1"] .simulation-stage:not(:fullscreen) {
     grid-template-columns: minmax(0, 1fr) var(--sim-panel-width);
-    align-items: start;
-    gap: 0.75rem;
   }
 
   body[data-embed="1"] .simulation-stage__panel {
-    height: var(--sim-stage-height);
-    min-height: var(--sim-stage-min-height);
-    overflow-y: auto;
-    overscroll-behavior: contain;
+    grid-area: 1 / 2;
+  }
+}
+
+@media (max-width: 767px) {
+  /* Keep the docked live values clear of the floating bar. */
+  body[data-embed="1"] .sim-info {
+    margin-bottom: 5rem;
+  }
+}
+
+/* --- The side panel ----------------------------------------------------------
+   Beside the canvas: the parameters scroll, the live values stay at the bottom.
+   `contain` keeps the content from stretching the row. The two blocks are the
+   same: an embed docks it from 720px. */
+
+@media (min-width: 1080px) {
+  .simulation-stage:not(:fullscreen) .simulation-stage__panel {
+    display: flex;
+    flex-direction: column;
+    contain: size;
+    overflow: hidden;
+    border-radius: var(--radius);
+    background: var(--card-bg);
   }
 
-  body[data-embed="1"] .simulation-stage__panel > .inputs-container {
-    flex: 1 1 auto;
-    align-content: start;
+  .simulation-stage:not(:fullscreen)
+    .simulation-stage__panel
+    .inputs-container {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: 0;
+  }
+
+  .simulation-stage:not(:fullscreen) .simulation-stage__panel .sim-info {
+    flex: none;
+    align-self: stretch;
+    max-width: none;
+    margin: 0;
+    border: 0;
+    border-top: 1px solid var(--border-color);
+    border-radius: 0;
+    background: none;
+  }
+
+  .simulation-stage:not(:fullscreen)
+    .simulation-stage__panel
+    :is(.sim-info__title, .sim-info__edit) {
+    padding-inline: 1.25rem;
+  }
+
+  .simulation-stage:not(:fullscreen) .simulation-stage__panel .sim-info__rows {
+    grid-template-columns: minmax(0, 1fr);
+    max-height: min(30vh, 16rem);
+    padding-inline: 1.25rem;
+  }
+}
+
+@media (min-width: 720px) {
+  body[data-embed="1"]
+    .simulation-stage:not(:fullscreen)
+    .simulation-stage__panel {
+    display: flex;
+    flex-direction: column;
+    contain: size;
+    overflow: hidden;
+    border-radius: var(--radius);
+    background: var(--card-bg);
+  }
+
+  body[data-embed="1"]
+    .simulation-stage:not(:fullscreen)
+    .simulation-stage__panel
+    .inputs-container {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: 0;
+  }
+
+  body[data-embed="1"]
+    .simulation-stage:not(:fullscreen)
+    .simulation-stage__panel
+    .sim-info {
+    flex: none;
+    align-self: stretch;
+    max-width: none;
+    margin: 0;
+    border: 0;
+    border-top: 1px solid var(--border-color);
+    border-radius: 0;
+    background: none;
+  }
+
+  body[data-embed="1"]
+    .simulation-stage:not(:fullscreen)
+    .simulation-stage__panel
+    :is(.sim-info__title, .sim-info__edit) {
+    padding-inline: 1.25rem;
+  }
+
+  body[data-embed="1"]
+    .simulation-stage:not(:fullscreen)
+    .simulation-stage__panel
+    .sim-info__rows {
+    grid-template-columns: minmax(0, 1fr);
+    max-height: min(30vh, 16rem);
+    padding-inline: 1.25rem;
+  }
+}
+
+/* Its panel is too narrow for two keys a row. */
+@media (max-width: 1079px) {
+  body[data-embed="1"] .simulation-stage__panel .sim-field--tile {
+    grid-column: span 2;
   }
 }
 
 /* Attribution + way back to the full page (with the current inputs). */
 body[data-embed="1"] .embed-open-link {
-  display: inline-flex;
   position: absolute;
-  right: 0.6rem;
-  bottom: 0.6rem;
+  top: 0.5rem;
+  right: 0.5rem;
   z-index: 7;
-  padding: 0.3rem 0.6rem;
+  display: inline-flex;
+  padding: 0.375rem 0.625rem;
   border: 1px solid var(--border-color);
-  border-radius: 999px;
-  background: var(--card-bg);
-  color: var(--subtitle-color);
-  font-size: 0.75rem;
-  text-decoration: none;
-  transition: color 0.2s ease;
-}
-
-body[data-embed="1"] .embed-open-link:hover {
-  color: var(--accent-color);
+  border-radius: var(--radius-xs);
+  background: var(--raised);
+  color: var(--text-color);
+  font-size: 0.875rem;
 }

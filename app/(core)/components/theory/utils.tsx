@@ -99,6 +99,10 @@ export const parseInlineText = (text: string): React.ReactNode[] => {
  */
 export const parseBoldText = parseInlineText;
 
+/** What an element edited in place says, as it is stored. */
+export const readText = (element: HTMLElement) =>
+  element.innerText.replace(/\u00a0/g, " ").trim();
+
 /**
  * Hook for common editable block logic
  */
@@ -125,7 +129,7 @@ export const useEditableBlock = (
       )
         return;
 
-      const newValue = e.target.innerText || e.target.textContent || "";
+      const newValue = readText(e.currentTarget);
 
       if (newValue !== initialContent) {
         onContentUpdate(sectionIndex, blockIndex, fieldToUpdate, newValue);
