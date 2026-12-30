@@ -39,7 +39,7 @@
 ## 📸 Preview
 
 <p align="center">
-  <img src="https://github.com/PhysicsHub/physicshub.github.io/blob/main/public/screenshots/v4.5.0/main.png?raw=true" alt="PhysicsHub Screenshot" width="85%" style="border-radius: 10px;" />
+  <img src="https://github.com/PhysicsHub/physicshub.github.io/blob/main/public/screenshots/v5.0.0/main.png?raw=true" alt="PhysicsHub Screenshot" width="85%" style="border-radius: 10px;" />
 </p>
 
 ---
