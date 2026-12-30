@@ -1,6 +1,7 @@
 import { existsSync } from "fs";
 import path from "path";
 import packageJson from "./package.json" with { type: "json" };
+import { SITE_URL } from "./app/(core)/constants/site.js";
 
 // This app is built in two modes.
 //
@@ -18,8 +19,22 @@ import packageJson from "./package.json" with { type: "json" };
 // on Vercel and on any contributor's machine (Windows included).
 const shouldStaticExport = !existsSync(path.resolve("app/api"));
 
+// The Vercel copy sends its visitors to the real domain, so search engines see
+// one site. The article editor and the API it needs only work there, so they stay.
+// 301 and not `permanent` (308): Search Console's change of address asks for a 301.
+const VERCEL_HOST = [{ type: "host", value: "physicshub-github.vercel.app" }];
+const redirects = async () => [
+  { source: "/", has: VERCEL_HOST, destination: SITE_URL, statusCode: 301 },
+  {
+    source: "/:path((?!api/|_next/|blog/create).+)",
+    has: VERCEL_HOST,
+    destination: `${SITE_URL}/:path`,
+    statusCode: 301,
+  },
+];
+
 const nextConfig = {
-  ...(shouldStaticExport ? { output: "export" } : {}),
+  ...(shouldStaticExport ? { output: "export" } : { redirects }),
   env: {
     NEXT_PUBLIC_APP_VERSION: packageJson.version,
   },

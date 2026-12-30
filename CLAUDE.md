@@ -41,6 +41,8 @@ The strip exists because a static export cannot contain route handlers that read
 
 The consequence for features: **anything under `app/api` does not exist on `physicshub.app`**. The article editor calls `/api/publish` with a relative URL, so sending from the page only works on the Vercel deploy or in `next dev`; on the static site its dialog hands over the JSON and opens GitHub's new-file page instead.
 
+On the production Vercel host, `redirects` in `next.config.js` sends every page to `physicshub.app` with a 301, except `/blog/create`, `/api/*` and `/_next/*`. A new page that needs `app/api` must be added to that exception.
+
 **Domain.** The site lives at `https://physicshub.app` (DNS on Cloudflare, records "DNS only"; hosting is still GitHub Pages). `SITE_URL` in `app/(core)/constants/site.js` is the only place the app and build scripts read it from, so never hardcode it. The custom domain is set in the repo's _Settings → Pages_, not by a `CNAME` file, which Actions deploys ignore; keep it set there, because it is also what 301-redirects the old `physicshub.github.io` URLs. `physicshub/physicshub.github.io` is still the **repository** name, so GitHub links and API calls keep it. Database functions hold their own copy of the address (`private.sim_link`, `private.preset_url`).
 
 ### Route groups
