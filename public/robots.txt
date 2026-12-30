@@ -1,79 +1,66 @@
 User-agent: *
 Allow: /
 Disallow: /blog/create
-Disallow: /simulations/test
 Disallow: /account
 
 User-agent: GPTBot
 Allow: /
 Disallow: /blog/create
-Disallow: /simulations/test
 Disallow: /account
 
 User-agent: OAI-SearchBot
 Allow: /
 Disallow: /blog/create
-Disallow: /simulations/test
 Disallow: /account
 
 User-agent: ChatGPT-User
 Allow: /
 Disallow: /blog/create
-Disallow: /simulations/test
 Disallow: /account
 
 User-agent: ClaudeBot
 Allow: /
 Disallow: /blog/create
-Disallow: /simulations/test
 Disallow: /account
 
 User-agent: Claude-SearchBot
 Allow: /
 Disallow: /blog/create
-Disallow: /simulations/test
 Disallow: /account
 
 User-agent: Claude-User
 Allow: /
 Disallow: /blog/create
-Disallow: /simulations/test
 Disallow: /account
 
 User-agent: anthropic-ai
 Allow: /
 Disallow: /blog/create
-Disallow: /simulations/test
 Disallow: /account
 
 User-agent: PerplexityBot
 Allow: /
 Disallow: /blog/create
-Disallow: /simulations/test
 Disallow: /account
 
 User-agent: Perplexity-User
 Allow: /
 Disallow: /blog/create
-Disallow: /simulations/test
 Disallow: /account
 
 User-agent: Google-Extended
 Allow: /
 Disallow: /blog/create
-Disallow: /simulations/test
 Disallow: /account
 
 User-agent: Applebot-Extended
 Allow: /
 Disallow: /blog/create
-Disallow: /simulations/test
 Disallow: /account
 
 User-agent: CCBot
 Allow: /
 Disallow: /blog/create
-Disallow: /simulations/test
 Disallow: /account
 
 Sitemap: https://physicshub.app/sitemap-main.xml

@@ -24,9 +24,6 @@ const data = async () => {
   return {
     blogs: articles.blogsArray,
     chapters: chapters.default,
-    indexable: chapters.default.filter(
-      (c) => c.level !== "tool" && getSimId(c.link) !== "test"
-    ),
     overviews: overviews.default,
     resolveAuthor: authors.resolveAuthor,
     LEVELS: tags.LEVELS,
@@ -134,7 +131,7 @@ export default {
         ];
       },
     ],
-    exclude: ["/blog/create", "/simulations/test", "/account"],
+    exclude: ["/blog/create", "/account"],
     manifest: "routes.js",
   },
 
@@ -167,7 +164,7 @@ export default {
   llms: {
     sections: async ({ feedItems }) => {
       const {
-        indexable,
+        chapters,
         overviews,
         formulas,
         formulaHref,
@@ -180,7 +177,7 @@ export default {
       ]);
       return [
         {
-          text: `PhysicsHub hosts ${indexable.length} browser-based physics simulations built on a custom, in-house physics engine, each paired with a written explainer. Physics is in SI units, Y-up. All content is free and released under the MIT licence.`,
+          text: `PhysicsHub hosts ${chapters.length} browser-based physics simulations built on a custom, in-house physics engine, each paired with a written explainer. Physics is in SI units, Y-up. All content is free and released under the MIT licence.`,
         },
         {
           title: "Articles",
@@ -192,7 +189,7 @@ export default {
         },
         {
           title: "Simulations",
-          links: indexable.map((c) => ({
+          links: chapters.map((c) => ({
             title: c.name,
             path: c.link,
             description: c.desc,
@@ -200,7 +197,7 @@ export default {
         },
         {
           title: "Simulation concepts",
-          links: indexable
+          links: chapters
             .map((c) => {
               const ov = overviews[getSimId(c.link)];
               return (
@@ -248,11 +245,10 @@ export default {
     files: {
       "llms-full.txt": {
         title: "Full simulation context",
-        description:
-          "Concepts, controls, and formulas for every indexed simulation.",
+        description: "Concepts, controls, and formulas for every simulation.",
         build: async () => {
           const {
-            indexable,
+            chapters,
             overviews,
             LEVELS,
             DIFFICULTIES,
@@ -260,7 +256,7 @@ export default {
             formulaHref,
             getSimId,
           } = await data();
-          const simulations = indexable
+          const simulations = chapters
             .map((chapter) => {
               const id = getSimId(chapter.link);
               const overview = overviews[id];

@@ -320,6 +320,13 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://physicshub.app/simulations/test</loc>
+    <image:image><image:loc>https://physicshub.app/covers/test.webp</image:loc></image:image>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://physicshub.app/simulations/PiCollisions</loc>
     <image:image><image:loc>https://physicshub.app/covers/pi-collisions.webp</image:loc></image:image>
     <lastmod>2026-12-30</lastmod>

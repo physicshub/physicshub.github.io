@@ -32,12 +32,10 @@ const formulas = Object.fromEntries(
   })
 );
 
-// The benchmark's page is noindex, so it stays out of the structured data.
-const indexed = chapters.filter(({ level }) => level !== "tool");
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "ItemList",
-  itemListElement: indexed.map(({ name, link }, i) => ({
+  itemListElement: chapters.map(({ name, link }, i) => ({
     "@type": "ListItem",
     position: i + 1,
     item: {

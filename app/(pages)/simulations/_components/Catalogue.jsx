@@ -34,9 +34,7 @@ const IDS = chapters.map(idOf);
 const SMALL_SECTION = 2; // cards: fits in half a row
 
 const WEEK = 7 * 24 * 60 * 60 * 1000;
-// The benchmark teaches no physics and has no formula to show here.
-const weekly = chapters.filter(({ level }) => level !== "tool");
-const ofTheWeek = (time) => weekly[Math.floor(time / WEEK) % weekly.length];
+const ofTheWeek = (time) => chapters[Math.floor(time / WEEK) % chapters.length];
 
 export default function Catalogue({ formulas, builtAt }) {
   const { t, meta } = useTranslation();

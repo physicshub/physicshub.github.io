@@ -62,6 +62,8 @@ community layer switches itself off, so forks and local checkouts need none of t
    13. `migrations/20261231210000_member_roles.sql` — more than one role in the
        profile answers, and levels named after each country's schools. Run it **before** deploying the code that uses it:
        without it no profile can be read
+   14. `migrations/20261231220000_stress_test_presets.sql` — the three levels of
+       the browser stress test, as featured presets
 3. **Auth → URL Configuration**
    - Site URL: `https://physicshub.app`
    - Redirect URLs — exactly these, no broader wildcards:

@@ -337,7 +337,7 @@ const simulationOverviews = {
 
   test: {
     intro:
-      "A deliberately heavy scene that spawns hundreds of interacting bodies at once. It is a benchmark for the rendering and physics loop, not a physics lesson — use it to see how many bodies your device can integrate and draw while holding a smooth frame rate.",
+      "How many moving objects can your browser handle? Raise the number of balls, up to 1,000, and watch the live values: around 60 fps means your device is keeping up, while a growing share of slow frames means it has reached its limit. Every ball really falls, bounces and collides, and the starting scene is always the same, so you can compare two browsers or two devices: use the same settings and a window of the same size. The work grows with the square of the number of balls, because each one is checked against all the others: 100 balls make 4,950 pairs, 1,000 balls make 499,500.",
     controls: [
       "Number of bodies",
       "Gravity",
@@ -348,11 +348,12 @@ const simulationOverviews = {
       "Enable trail",
     ],
     concepts: [
-      "Fixed-timestep simulation loops",
-      "Frame rate and rendering budget",
-      "Broad-phase collision cost as body count grows",
+      "Frames per second and frame time: 60 fps leaves 16.7 ms for each frame",
+      "Why the slowest 5% of frames (P95) says more than the average",
+      "Why the cost of collisions grows with the square of the number of bodies",
+      "Elastic and inelastic collisions, set by the restitution",
     ],
-    formulas: [],
+    formulas: ["coefficient-of-restitution", "momentum-conservation"],
   },
 
   PiCollisions: {

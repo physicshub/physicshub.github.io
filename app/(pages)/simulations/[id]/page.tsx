@@ -28,11 +28,6 @@ function getSimulationId(path: string): string {
   return parts.length > 1 ? parts[1].split(/[?#]/)[0] : "";
 }
 
-// `/simulations/test` is a browser benchmark, not a learning page — keep it out
-// of the index.
-const isIndexable = (chapter: { level?: string; link: string }) =>
-  chapter.level !== "tool" && getSimulationId(chapter.link) !== "test";
-
 export async function generateStaticParams() {
   return chapters.map((chapter) => ({
     // L'id generato deve essere identico a quello usato per la ricerca dopo
@@ -61,9 +56,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: title,
     description: description,
     alternates: { canonical },
-    robots: isIndexable(chapter)
-      ? { index: true, follow: true }
-      : { index: false, follow: true },
+    robots: { index: true, follow: true },
     openGraph: {
       type: "website",
       url: `${SITE_URL}${canonical}`,
@@ -206,7 +199,10 @@ export default async function Page({ params }: Props) {
         interactivityType: "active",
         isAccessibleForFree: true,
         inLanguage: "en",
-        ...(level?.name ? { educationalLevel: level.name } : {}),
+        // "Tool / Demo" is a label for our cards, not a school level.
+        ...(level && level.id !== "tool"
+          ? { educationalLevel: level.name }
+          : {}),
         ...(chapter.tags?.length
           ? { about: chapter.tags.map((t: { name: string }) => t.name) }
           : {}),

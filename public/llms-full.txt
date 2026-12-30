@@ -342,6 +342,33 @@ Two bodies move along a line and collide. Momentum is always conserved in the co
 - Elastic collision, final velocity of body 1: `v_1 = \dfrac{m_1 - m_2}{m_1 + m_2}\,u_1 + \dfrac{2 m_2}{m_1 + m_2}\,u_2` (https://physicshub.app/formulas#elastic-collision)
 - Coefficient of restitution: `e = \dfrac{v_2 - v_1}{u_1 - u_2}` (https://physicshub.app/formulas#coefficient-of-restitution)
 
+## [Browser Stress Test & Benchmark](https://physicshub.app/simulations/test)
+
+How many moving objects can your browser handle? Raise the number of balls, up to 1,000, and watch the live values: around 60 fps means your device is keeping up, while a growing share of slow frames means it has reached its limit. Every ball really falls, bounces and collides, and the starting scene is always the same, so you can compare two browsers or two devices: use the same settings and a window of the same size. The work grows with the square of the number of balls, because each one is checked against all the others: 100 balls make 4,950 pairs, 1,000 balls make 499,500.
+
+- Educational levels: Tool / Demo
+- Difficulty: Core
+- Topics: Benchmark, Performance, Collision
+
+### Controls
+- Number of bodies
+- Gravity
+- Base diameter
+- Base mass
+- Restitution
+- Friction coefficient
+- Enable trail
+
+### Key concepts
+- Frames per second and frame time: 60 fps leaves 16.7 ms for each frame
+- Why the slowest 5% of frames (P95) says more than the average
+- Why the cost of collisions grows with the square of the number of bodies
+- Elastic and inelastic collisions, set by the restitution
+
+### Governing formulas
+- Coefficient of restitution: `e = \dfrac{v_2 - v_1}{u_1 - u_2}` (https://physicshub.app/formulas#coefficient-of-restitution)
+- Conservation of momentum: `m_1 u_1 + m_2 u_2 = m_1 v_1 + m_2 v_2` (https://physicshub.app/formulas#momentum-conservation)
+
 ## [Pi From Collisions](https://physicshub.app/simulations/PiCollisions)
 
 Two blocks slide on a frictionless floor with a wall on one side. When the block coming in is 100ᴺ times heavier than the one waiting by the wall, the total number of collisions spells the first N+1 digits of π. It is a startling link between elastic-collision conservation laws and geometry — the collisions trace out an angle on a circle in velocity space.

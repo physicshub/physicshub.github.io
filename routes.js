@@ -289,6 +289,12 @@ export const routes = [
     lastmod: "2026-12-30",
   },
   {
+    path: "/simulations/test",
+    changefreq: "weekly",
+    priority: 0.7,
+    lastmod: "2026-12-30",
+  },
+  {
     path: "/simulations/PiCollisions",
     changefreq: "weekly",
     priority: 0.7,
