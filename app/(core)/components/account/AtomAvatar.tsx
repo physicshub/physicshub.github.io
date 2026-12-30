@@ -1,7 +1,7 @@
 // The account's picture: an atom with the initial as its nucleus. Tilt and
 // number of electrons come from the name, so each person keeps their own.
 // Without a name (signed out) the nucleus is empty. `image`, the picture the
-// signed-in user uploaded, takes its place; only its owner ever sees it.
+// member uploaded, takes its place.
 
 const ORBIT = "M15 0A15 5.6 0 1 1-15 0A15 5.6 0 1 1 15 0";
 

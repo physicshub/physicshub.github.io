@@ -1,12 +1,30 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowLeft, faHeart } from "@fortawesome/free-solid-svg-icons";
+import {
+  faArrowLeft,
+  faCheck,
+  faFlag,
+  faHeart,
+  faLink,
+} from "@fortawesome/free-solid-svg-icons";
 import AtomAvatar from "@/app/(core)/components/account/AtomAvatar";
 import Cover from "@/app/(core)/components/Cover.jsx";
+import Popup from "@/app/(core)/components/Popup";
+import {
+  BadgeCollection,
+  BadgeRow,
+} from "@/app/(core)/components/community/Badges";
 import PresetChanges from "@/app/(core)/components/community/PresetChanges";
+import StreakPanel from "@/app/(core)/components/community/StreakPanel";
 import {
   Failure,
   MemberLink,
@@ -15,20 +33,27 @@ import {
   useList,
   type Linked,
 } from "@/app/(core)/components/community/PresetList";
+import { SECTIONS } from "@/app/(core)/data/chapters.js";
 import useAuth, { openSignIn } from "@/app/(core)/hooks/useAuth";
 import useTranslation from "@/app/(core)/hooks/useTranslation";
 import {
+  findMembers,
+  getMemberProfile,
   getMyLikes,
   invalidatePresets,
   listCommunityPresets,
   listMemberPresets,
+  reportPicture,
   setLiked,
   sortPresets,
+  type MemberFound,
+  type MemberProfile,
   type Preset,
   type PresetSort,
 } from "@/app/(core)/lib/community";
 import { isCommunityEnabled } from "@/app/(core)/lib/supabase";
 import { simulationCover } from "@/app/(core)/utils/coverName.js";
+import { dayOf, lastDays, streakOf } from "@/app/(core)/utils/streak.js";
 
 export default function Community() {
   const { t, meta } = useTranslation();
@@ -67,89 +92,395 @@ export function CommunityHead() {
   );
 }
 
-function Feed() {
+/** The list in the order the reader picks. */
+function useSorted(items: Linked<Preset>[] | null) {
   const { t } = useTranslation();
   const [sort, setSort] = useState<PresetSort>("new");
-  const list = useList<Preset>(listCommunityPresets, "");
-  const { items } = list;
   const sorted = useMemo(
     () => items && sortPresets(items, sort),
     [items, sort]
   );
+  const control = (
+    <div
+      className="community-presets__sort"
+      role="group"
+      aria-label={t("Order")}
+    >
+      {(["new", "top"] as const).map((option) => (
+        <button
+          key={option}
+          type="button"
+          aria-pressed={sort === option}
+          className={sort === option ? "is-active" : ""}
+          onClick={() => setSort(option)}
+        >
+          {option === "top" ? t("Top") : t("New")}
+        </button>
+      ))}
+    </div>
+  );
+  return { sorted, control };
+}
+
+function Feed() {
+  const { t } = useTranslation();
+  const list = useList<Preset>(listCommunityPresets, "");
+  const { sorted, control } = useSorted(list.items);
   return (
     <>
       <CommunityHead />
-      <div
-        className="community-presets__sort"
-        role="group"
-        aria-label={t("Order")}
-      >
-        {(["new", "top"] as const).map((option) => (
-          <button
-            key={option}
-            type="button"
-            aria-pressed={sort === option}
-            className={sort === option ? "is-active" : ""}
-            onClick={() => setSort(option)}
-          >
-            {option === "top" ? t("Top") : t("New")}
-          </button>
-        ))}
+      <div className="member-body">
+        <Members />
+        <section>
+          <div className="member-bar">
+            <h2>{t("Published presets")}</h2>
+            {control}
+          </div>
+          <Presets {...list} items={sorted} withAuthor />
+        </section>
       </div>
-      <Presets {...list} items={sorted} withAuthor />
     </>
   );
 }
 
-async function loadMember(nickname: string) {
-  const { data, error } = await listMemberPresets(nickname);
-  return {
-    data: data ?? [],
-    error: error ?? (data ? null : /* i18n */ "Nobody here has this nickname."),
-  };
+// The most active members, or those with the nickname being typed.
+function Members() {
+  const { t } = useTranslation();
+  const [search, setSearch] = useState("");
+  const [members, setMembers] = useState<MemberFound[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const query = search.trim();
+
+  useEffect(() => {
+    let stale = false;
+    const timer = setTimeout(
+      () =>
+        findMembers(query).then(
+          ({ data, error }) => {
+            if (stale) return;
+            setError(error);
+            if (!error) setMembers(data);
+          },
+          () => !stale && setError(/* i18n */ "The members couldn't be loaded.")
+        ),
+      query ? 300 : 0
+    );
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+  }, [query]);
+
+  return (
+    <section data-clarity-mask="True">
+      <div className="member-bar">
+        <h2>{t("Members")}</h2>
+        <input
+          className="popup-input"
+          type="search"
+          maxLength={32}
+          autoComplete="off"
+          placeholder={t("Find a member")}
+          aria-label={t("Find a member")}
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+        />
+      </div>
+      <Failure error={error} />
+      {members?.length === 0 ? (
+        <p className="account-empty" role="status">
+          {t("Nobody here has this nickname.")}
+        </p>
+      ) : null}
+      <ul className="member-list" aria-busy={!members && !error}>
+        {members
+          ? members.map(({ nickname, presets, picture }) => (
+              <li key={nickname}>
+                <Link href={`/community?by=${encodeURIComponent(nickname)}`}>
+                  <AtomAvatar name={nickname} image={picture} />
+                  <span>
+                    <b className="notranslate">{nickname}</b>
+                    <small>
+                      {t("Presets")}: {presets}
+                    </small>
+                  </span>
+                </Link>
+              </li>
+            ))
+          : !error &&
+            Array.from({ length: 8 }, (_, i) => (
+              <li key={i} aria-hidden="true">
+                <div className="member-list__empty" />
+              </li>
+            ))}
+      </ul>
+    </section>
+  );
 }
 
 function Member({ nickname }: { nickname: string }) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const { displayName } = useAuth();
-  const list = useList<Preset>(loadMember, nickname);
-  const { items, error } = list;
-  const likes = items?.reduce((sum, preset) => sum + preset.likes_count, 0);
+  const list = useList<Preset>(listMemberPresets, nickname);
+  const [profile, setProfile] = useState<MemberProfile | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  const { items } = list;
+  const { sorted, control } = useSorted(items);
   const mine = displayName === nickname;
+
+  useEffect(() => {
+    let stale = false;
+    getMemberProfile(nickname).then(
+      ({ data, error }) => {
+        if (stale) return;
+        setProfile(data);
+        setFailure(
+          error ?? (data ? null : /* i18n */ "Nobody here has this nickname.")
+        );
+      },
+      () => !stale && setFailure(/* i18n */ "This profile couldn't be loaded.")
+    );
+    return () => {
+      stale = true;
+    };
+  }, [nickname]);
+
+  const back = (
+    <Link className="member-back" href="/community">
+      <FontAwesomeIcon icon={faArrowLeft} aria-hidden="true" />
+      {t("See the whole community")}
+    </Link>
+  );
+  if (failure)
+    return (
+      <>
+        {back}
+        <h1 className="notranslate" data-clarity-mask="True">
+          {nickname}
+        </h1>
+        <Failure error={failure} />
+      </>
+    );
+
+  const numbers = [
+    [t("Published presets"), items?.length],
+    [t("Simulations"), items && new Set(items.map((p) => p.sim_id)).size],
+    [t("Likes received"), items?.reduce((sum, p) => sum + p.likes_count, 0)],
+    [t("Remixes made by others"), profile?.remixes],
+  ] as const;
+  // The owner receives the private streak too: here they see what others see.
+  const shown = profile?.show_streak ? profile.streak : null;
+  const badges =
+    profile?.badges.filter(
+      ({ badge }) => badge !== "resonance" || profile.show_streak
+    ) ?? null;
+  const joined =
+    profile &&
+    new Date(`${profile.joined}-15T00:00:00Z`).toLocaleDateString(
+      language || "en",
+      { year: "numeric", month: "long" }
+    );
+
   return (
     <>
-      <Link className="member-back" href="/community">
-        <FontAwesomeIcon icon={faArrowLeft} aria-hidden="true" />
-        {t("See the whole community")}
-      </Link>
+      {back}
       {/* Clarity never records nicknames (see the privacy policy). */}
       <header className="member-head" data-clarity-mask="True">
-        <AtomAvatar name={nickname} />
+        <AtomAvatar name={nickname} image={profile?.picture} />
         <div>
           <h1 className="notranslate">{nickname}</h1>
-          <p>
-            {items ? (
-              <>
-                <span>
-                  {t("Published presets")}: <b>{items.length}</b>
-                </span>
-                <span>
-                  {t("Likes received")}: <b>{likes}</b>
-                </span>
-              </>
-            ) : error ? null : (
-              t("Loading…")
-            )}
-          </p>
+          <p>{joined ? `${t("Member since")} ${joined}` : t("Loading…")}</p>
+          <BadgeRow badges={badges ?? []} />
         </div>
-        {mine ? (
-          <Link className="ph-btn ph-btn--ghost" href="/account">
-            {t("Your account")}
-          </Link>
-        ) : null}
+        <div className="account-actions">
+          <CopyLink />
+          {mine ? (
+            <Link className="ph-btn ph-btn--ghost" href="/account">
+              {t("Your account")}
+            </Link>
+          ) : profile?.picture ? (
+            <ReportPicture memberId={profile.id} />
+          ) : null}
+        </div>
       </header>
-      <Presets {...list} mine={mine} />
+      <dl className="member-stats">
+        {numbers.map(([name, value]) => (
+          <div key={name}>
+            <dt>{name}</dt>
+            <dd>{value ?? "–"}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="member-body">
+        <div className="member-columns">
+          <section>
+            <h2>{t("Badges")}</h2>
+            {badges?.length === 0 ? (
+              <p className="account-empty">{t("No badges yet.")}</p>
+            ) : (
+              <BadgeCollection badges={badges} ownedOnly />
+            )}
+          </section>
+          <section>
+            <h2>{t("Favourite topics")}</h2>
+            <Topics presets={items} />
+          </section>
+        </div>
+        {shown ? <PublicStreak streak={shown} /> : null}
+        <section>
+          <div className="member-bar">
+            <h2>{t("Published presets")}</h2>
+            {items && items.length > 1 ? control : null}
+          </div>
+          <Presets {...list} items={sorted} mine={mine} />
+        </section>
+      </div>
     </>
+  );
+}
+
+// What they publish about, by the sections of /simulations.
+function Topics({ presets }: { presets: Preset[] | null }) {
+  const { t } = useTranslation();
+  const topics = SECTIONS.map(({ id, name }) => ({
+    id,
+    name,
+    count:
+      presets?.filter((p) => simulationOf(p.sim_id)?.section === id).length ??
+      0,
+  }))
+    .filter(({ count }) => count > 0)
+    .sort((a, b) => b.count - a.count);
+  if (topics.length === 0)
+    return (
+      <p className="account-empty">
+        {presets ? t("No presets yet.") : t("Loading…")}
+      </p>
+    );
+  return (
+    <ul className="member-topics">
+      {topics.map(({ id, name, count }) => (
+        <li
+          key={id}
+          style={{ "--share": count / topics[0].count } as CSSProperties}
+        >
+          <span>{t(name)}</span>
+          <b>{count}</b>
+          <i aria-hidden="true" />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function CopyLink() {
+  const { t } = useTranslation();
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 2000);
+    return () => clearTimeout(timer);
+  }, [copied]);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopied(true);
+    } catch {
+      // Clipboard can be blocked (insecure context, permissions); nothing to do.
+    }
+  };
+  return (
+    <button type="button" className="ph-btn ph-btn--ghost" onClick={copy}>
+      <FontAwesomeIcon icon={copied ? faCheck : faLink} aria-hidden="true" />{" "}
+      {copied ? t("Link copied!") : t("Copy link")}
+    </button>
+  );
+}
+
+function ReportPicture({ memberId }: { memberId: string }) {
+  const { t } = useTranslation();
+  const { user } = useAuth();
+  const [open, setOpen] = useState(false);
+  const [reported, setReported] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const close = () => {
+    setOpen(false);
+    setError(null);
+  };
+  const report = async () => {
+    setBusy(true);
+    const { error } = await reportPicture(memberId);
+    setBusy(false);
+    setError(error);
+    if (error) return;
+    setReported(true);
+    setOpen(false);
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        className="ph-btn ph-btn--quiet"
+        disabled={reported}
+        onClick={() => (user ? setOpen(true) : openSignIn())}
+      >
+        <FontAwesomeIcon
+          icon={reported ? faCheck : faFlag}
+          aria-hidden="true"
+        />{" "}
+        {reported ? t("Reported") : t("Report picture")}
+      </button>
+      <Popup
+        isOpen={open}
+        onClose={close}
+        size="sm"
+        icon={faFlag}
+        popupContent={{
+          title: "Report picture",
+          description:
+            "Report this picture as inappropriate? Pictures reported by several people are hidden.",
+          buttons: [
+            { label: "Cancel", onClick: close },
+            {
+              label: "Report",
+              type: "primary",
+              onClick: report,
+              disabled: busy,
+            },
+          ],
+        }}
+      >
+        {error ? (
+          <p className="account-error" role="alert">
+            {t(error)}
+          </p>
+        ) : null}
+      </Popup>
+    </>
+  );
+}
+
+// Only the latest run of days is public, not every day.
+function PublicStreak({
+  streak: { last_day, days: length, longest },
+}: {
+  streak: NonNullable<MemberProfile["streak"]>;
+}) {
+  const { t } = useTranslation();
+  const days = useMemo(() => lastDays(last_day, length), [last_day, length]);
+  return (
+    <section>
+      <h2>{t("Streak")}</h2>
+      <StreakPanel
+        days={days}
+        streak={streakOf(days, dayOf())}
+        longest={longest}
+        latestOnly
+      />
+    </section>
   );
 }
 

@@ -46,7 +46,8 @@ export default function AccountMenu() {
         aria-haspopup={user ? undefined : "dialog"}
         aria-expanded={user ? open : undefined}
         aria-busy={!ready}
-        data-unread={unread > 0 || undefined}
+        // The red count on the atom (CSS); the label above says it in words.
+        data-unread={unread > 9 ? "9+" : unread || undefined}
         onClick={() => {
           if (!user) return openSignIn();
           if (!open) markRead();
@@ -77,6 +78,22 @@ export default function AccountMenu() {
 
           <Notifications items={news} onNavigate={close} />
 
+          {displayName ? (
+            <Link
+              href={`/community?by=${encodeURIComponent(displayName)}`}
+              className="account-menu__item"
+              onClick={close}
+            >
+              <svg className="glyph" viewBox="0 0 20 20" aria-hidden="true">
+                <circle cx="10" cy="7" r="3.2" />
+                <path d="M3.5 17a6.5 6.5 0 0 1 13 0" />
+              </svg>
+              <span>
+                <b>{t("Your public page")}</b>
+                <small>{t("How the others see you")}</small>
+              </span>
+            </Link>
+          ) : null}
           <Link
             href="/account#presets"
             className="account-menu__item"

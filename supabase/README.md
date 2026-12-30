@@ -10,18 +10,18 @@ community layer switches itself off, so forks and local checkouts need none of t
 
 ## What the database enforces
 
-| Threat                                        | Defence (migration)                                                                                                                                                                                                                                                                         |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Reading someone's private data                | RLS: saved configs, named setups, profile pictures, article drafts, profile answers, active days, likes and reports are readable only by their owner; anon sees only the public columns of presets and nicknames (column grants)                                                            |
-| Writing as someone else / to protected fields | RLS `with check (auth.uid())`; column grants make `featured`, `hidden` and the counters unwritable by users                                                                                                                                                                                 |
-| Spam / flooding                               | Per-user rate limits in the hidden `private` schema: presets 3/min & 20/day, likes 120/h, reports 20/day, saved configs ~60 saves/h, article drafts 60 saves/h (at most 10 of ~1 MB each), named setups 60/h (at most 100), picture changes ~20/day, renames 5/day, profile answers ~10/day |
-| Malicious preset payloads                     | `inputs` must be a flat object of ≤64 short keys with number/boolean/≤32-char string values; the browser re-validates each value against the simulation's config (hex colours only, select values only from their options)                                                                  |
-| Link spam                                     | No URLs in preset titles/descriptions or nicknames                                                                                                                                                                                                                                          |
-| Bait-and-switch                               | Presets can't be edited after publishing, only deleted                                                                                                                                                                                                                                      |
-| Anonymous accounts                            | Sign-up assigns only a suggestion: `presets_need_nickname` refuses to publish until the user has sent a nickname (`nickname_chosen`, not writable), and `Physicist-xxxxxx` names are refused                                                                                                |
-| Impersonation                                 | Nicknames unique (case-insensitive); nothing like "PhysicsHub", "admin", "moderator", "official"                                                                                                                                                                                            |
-| Like inflation / griefing by report           | No liking your own presets; reporting needs an account ≥ 24 h old and never your own preset; 3 reports hide a preset pending review                                                                                                                                                         |
-| GDPR                                          | Data export and self-service account deletion on `/account` (cascades to everything)                                                                                                                                                                                                        |
+| Threat                                        | Defence (migration)                                                                                                                                                                                                                                                                                                                                               |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reading someone's private data                | RLS: the streak (public while `show_streak` is on), profile pictures (others get them only from `private.public_picture()`, while `shared` is on), saved configs, named setups, article drafts, profile answers, active days, likes and reports are readable only by their owner; anon sees only the public columns of presets and nicknames (column grants)      |
+| Writing as someone else / to protected fields | RLS `with check (auth.uid())`; column grants make `featured`, `hidden` and the counters unwritable by users                                                                                                                                                                                                                                                       |
+| Spam / flooding                               | Per-user rate limits in the hidden `private` schema: presets 3/min & 20/day, likes 120/h, reports 20/day, saved configs ~60 saves/h, article drafts 60 saves/h (at most 10 of ~1 MB each), named setups 60/h (at most 100), picture changes ~20/day, renames 5/day, profile answers ~10/day, feedback 10/day (100/h for all visitors without an account together) |
+| Malicious preset payloads                     | `inputs` must be a flat object of ≤64 short keys with number/boolean/≤32-char string values; the browser re-validates each value against the simulation's config (hex colours only, select values only from their options)                                                                                                                                        |
+| Link spam                                     | No URLs in preset titles/descriptions or nicknames                                                                                                                                                                                                                                                                                                                |
+| Bait-and-switch                               | Presets can't be edited after publishing, only deleted                                                                                                                                                                                                                                                                                                            |
+| Anonymous accounts                            | Sign-up assigns only a suggestion: `presets_need_nickname` refuses to publish until the user has sent a nickname (`nickname_chosen`, not writable), and `Physicist-xxxxxx` names are refused                                                                                                                                                                      |
+| Impersonation                                 | Nicknames unique (case-insensitive); nothing like "PhysicsHub", "admin", "moderator", "official"                                                                                                                                                                                                                                                                  |
+| Like inflation / griefing by report           | No liking your own presets; reporting needs an account ≥ 24 h old and never your own preset; 3 reports hide a preset, or a member's picture, pending review                                                                                                                                                                                                       |
+| GDPR                                          | Data export and self-service account deletion on `/account` (cascades to everything)                                                                                                                                                                                                                                                                              |
 
 ## One-time setup
 
@@ -49,6 +49,16 @@ community layer switches itself off, so forks and local checkouts need none of t
    9. `migrations/20261231000000_member_permissions.sql` — the three optional
       permissions next to the profile answers. Run it **before** deploying the
       code that uses it: without it no profile can be read
+   10. `migrations/20261231120000_member_profiles.sql` — members' public pages:
+       roles, badges, the streak its owner chose to show, badge notifications.
+       Run it **before** deploying the code that uses it: without it members'
+       pages don't open
+   11. `migrations/20261231180000_feedback.sql` — the messages of the feedback
+       dialog, with or without an account
+   12. `migrations/20261231200000_public_pictures.sql` — pictures on members'
+       pages and their reports, the search of members, the streak shown by
+       default for new accounts. Run it **before** deploying the code that uses
+       it: without it no profile can be read
 3. **Auth → URL Configuration**
    - Site URL: `https://physicshub.app`
    - Redirect URLs — exactly these, no broader wildcards:
@@ -101,6 +111,43 @@ Everything is in _Table Editor → presets_:
 - **Ban a user**: _Authentication → Users → … → Ban_, or delete the user (cascades
   to everything they published).
 
+- **Review reported pictures**: the alert in Discord has the user's id. Three
+  rows in `picture_reports` hide whatever picture that member has, also a new
+  one: delete the rows to show it again, or the row in `avatars` to remove it.
+- **Read the feedback**: _Table Editor → feedback_. `user_id` links to the
+  member's profile; it is empty for who had no account. Rows with a
+  `discord_message_id` were copied from the Discord channel.
+
+## Badges
+
+Most badges are worked out by `private.badges_of()` from what a member did, and
+need nothing. Its goals are repeated in `app/(core)/data/badges.js`, which
+explains them to the reader: change both.
+
+Roles are given by hand, in _SQL Editor_: `owner`, `moderator`, `contributor`,
+`author`, `bug_hunter`, `supporter`. The member finds the badge in their news.
+
+```sql
+insert into public.member_badges (user_id, badge)
+select id, 'contributor' from public.profiles
+where display_name in ('Nickname', 'Another one')
+on conflict do nothing;
+```
+
+Contributors who signed in with GitHub can be found by their GitHub name:
+
+```sql
+insert into public.member_badges (user_id, badge)
+select user_id, 'contributor' from auth.identities
+where provider = 'github'
+  and lower(identity_data ->> 'user_name') in ('octocat', 'another')
+on conflict do nothing;
+```
+
+To take one back, delete its row. A new role needs its id in the table's `check`,
+an entry in `data/badges.js`, and a drawing and a colour (`Badges.tsx`,
+`community.css`).
+
 ## Who uses the site (profile answers)
 
 `member_details` holds the optional answers of members aged 16 or more, each
@@ -143,10 +190,10 @@ select vault.create_secret('https://discord.com/api/webhooks/…', 'discord_webh
 select vault.create_secret('https://discord.com/api/webhooks/…', 'discord_webhook_moderation');
 ```
 
-| Channel      | Events                                                                                                                                                                                                                                                                                                         |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `activity`   | new account, nickname change, account deleted, new preset, preset deleted, like, unlike, like milestones (10/25/50/…), first cloud save, named setup (never its name), first profile picture (never the picture), new article draft (never its title or text), profile questions answered (never who nor what) |
-| `moderation` | report, preset auto-hidden, featured/hidden/restored from the dashboard, rate limit hit                                                                                                                                                                                                                        |
+| Channel      | Events                                                                                                                                                                                                                                                                                                                           |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `activity`   | role badge given, new account, nickname change, account deleted, new preset, preset deleted, like, unlike, like milestones (10/25/50/…), first cloud save, named setup (never its name), first profile picture (never the picture), new article draft (never its title or text), profile questions answered (never who nor what) |
+| `moderation` | report of a preset or a picture, preset auto-hidden, picture hidden, featured/hidden/restored from the dashboard, rate limit hit                                                                                                                                                                                                 |
 
 `moderation` falls back to `activity` when unset; with neither set nothing is
 sent. To change a URL: `select vault.update_secret(id, 'new-url') from
@@ -160,7 +207,8 @@ from `/api/publish` with the server-only `DISCORD_WEBHOOK_URL_ACTIVITY` env var
 
 When you add a community write path, give it a notify trigger next to its
 limiter trigger, built from the `private.embed` / `private.field` helpers.
-(`active_days` has none on purpose: one notice per member per day.)
+(`active_days` has none on purpose: one notice per member per day. Nor has
+`show_streak`, a privacy choice.)
 
 ## Staying free
 

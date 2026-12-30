@@ -10,7 +10,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SITE_URL } from "@/app/(core)/constants/site.js";
 
-const LAST_UPDATED = "30 December 2026";
+const LAST_UPDATED = "31 December 2026";
 const CONTACT = "mattq@physicshub.app";
 
 const description =
@@ -89,21 +89,25 @@ export default function PrivacyPage() {
           <li>
             <strong>Feedback.</strong> If you use &quot;Leave feedback&quot;,
             your rating, your comment, the page you were on and your device type
-            are posted to the maintainers&apos; Discord server. Don&apos;t put
-            personal information in the comment.
+            are posted to the maintainers&apos; Discord server. We also keep
+            them in our database, with the date, your browser version, language,
+            window size and theme and, if you are signed in, your account, to
+            fix problems and follow up. Don&apos;t put personal information in
+            the comment.
           </li>
           <li>
             <strong>Community activity.</strong> When you create, rename or
             delete an account, publish, like, report or delete a preset, save a
             configuration, a profile picture or an article draft to your account
-            for the first time, save a named setup, answer the optional
-            questions about you, hit a rate limit, or propose a blog post, a
-            notice is posted to the same Discord server so maintainers can
-            follow and moderate the community. It contains your public nickname,
-            the sign-in method you used, the preset or simulation involved and,
-            for reports, the reason you wrote — never your email address, your
-            picture, the name of a setup, the title or text of a draft, nor what
-            you answered (that notice doesn&apos;t say who answered either).
+            for the first time, save a named setup, receive a role badge, answer
+            the optional questions about you, hit a rate limit, or propose a
+            blog post, a notice is posted to the same Discord server so
+            maintainers can follow and moderate the community. It contains your
+            public nickname, the sign-in method you used, the preset or
+            simulation involved and, for reports, the reason you wrote — never
+            your email address, your picture, the name of a setup, the title or
+            text of a draft, nor what you answered (that notice doesn&apos;t say
+            who answered either).
           </li>
           <li>
             <strong>Translation.</strong> Languages without a finished
@@ -142,26 +146,44 @@ export default function PrivacyPage() {
             <strong>A public nickname</strong>, which you choose at your first
             sign-in and can change on your{" "}
             <Link href="/account">account page</Link>. Please don&apos;t use
-            your full real name.
+            your full real name. Members can be found by nickname in the{" "}
+            <Link href="/community">community</Link>.
           </li>
           <li>
             <strong>What you publish</strong>: preset titles, descriptions and
             simulation parameters, and which preset you started from if you
             credit it. These are public, with your nickname, and listed together
             on your public page in the <Link href="/community">community</Link>.
+            That page also shows the month you joined, how many likes and new
+            versions your presets received, and your badges. Badges are worked
+            out from what you do here (publishing, likes received, joining
+            early) or given by us for a role, such as contributor.
+          </li>
+          <li>
+            <strong>Your streak</strong>: everyone can see your current and
+            longest streak and the dates of your latest run of days in a row,
+            unless you turn off &quot;Show my streak and its badge on my public
+            page&quot; on your <Link href="/account">account page</Link>. For
+            accounts created before this option it is off until you turn it on.
           </li>
           <li>
             <strong>A profile picture</strong>, only if you upload one. It is
             made small in your browser, which also removes details such as where
-            a photo was taken, and it is never shown to other users.
+            a photo was taken. Everyone can see it on your public page and in
+            the list of members, unless you turn off &quot;Show my picture on my
+            public page&quot;. Pictures uploaded when they were private stay
+            private until you turn it on. Members can report a picture; one
+            reported by several people is hidden. If you are under 16,
+            don&apos;t use a photo of yourself.
           </li>
           <li>
-            <strong>Private activity</strong>: your likes, the presets you
-            report, your saved simulation parameters, the names you give them
-            and the article drafts you save to your account, the days you used a
-            simulation while signed in (for your streak), and when you last read
-            your news. They are not shown to other users. The author of a preset
-            sees how many people like it, never who.
+            <strong>Private activity</strong>: your likes, the presets and
+            pictures you report, your saved simulation parameters, the names you
+            give them and the article drafts you save to your account, the days
+            you used a simulation while signed in (for your streak), and when
+            you last read your news. They are not shown to other users, except
+            your streak as described above. The author of a preset sees how many
+            people like it, never who.
           </li>
           <li>
             <strong>Answers about you</strong>, only if you give them and agree:
@@ -269,7 +291,9 @@ export default function PrivacyPage() {
               <tr>
                 <td>Supabase</td>
                 <td>Accounts and the community database</td>
-                <td>Account and community data (section 3)</td>
+                <td>
+                  Account and community data (section 3), feedback messages
+                </td>
               </tr>
               <tr>
                 <td>GitHub (Microsoft)</td>
@@ -349,7 +373,10 @@ export default function PrivacyPage() {
             Microsoft Clarity for up to 13 months (recordings for up to 30
             days).
           </li>
-          <li>Feedback messages: until the maintainers delete them.</li>
+          <li>
+            Feedback messages: until the maintainers delete them. If you delete
+            your account, they stay without any link to you.
+          </li>
         </ul>
       </section>
 

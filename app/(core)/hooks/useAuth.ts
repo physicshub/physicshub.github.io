@@ -27,8 +27,10 @@ interface AuthState {
   displayName: string | null;
   /** False until the user picks a nickname (see NicknameDialog); null until loaded. */
   nicknameChosen: boolean | null;
-  /** The user's own picture, a data URL nobody else can read; null without one. */
+  /** The user's own picture, a data URL; null without one. */
   avatar: string | null;
+  /** Whether others see it; null without a picture. */
+  avatarShared: boolean | null;
   /** The optional profile answers; null when never asked, undefined until loaded. */
   details: MemberDetails | null | undefined;
   /** The sign-in dialog is global, so any button on the page can open it. */
@@ -41,6 +43,7 @@ const SERVER_STATE: AuthState = {
   displayName: null,
   nicknameChosen: null,
   avatar: null,
+  avatarShared: null,
   details: undefined,
   signInOpen: false,
 };
@@ -70,18 +73,22 @@ async function loadProfile(userId: string) {
   const { data } = await supabase
     .from("profiles")
     .select(
-      "display_name, nickname_chosen, avatars(image), member_details(age_band, role, country, level, consent_version, allow_email, allow_research, allow_activity)"
+      "display_name, nickname_chosen, avatars(image, shared), member_details(age_band, role, country, level, consent_version, allow_email, allow_research, allow_activity)"
     )
     .eq("id", userId)
     .maybeSingle();
   if (state.user?.id === userId) {
     // One picture and one set of answers per profile, so the joins are objects;
     // the client, which has no schema, types them as lists.
-    const picture = data?.avatars as unknown as { image: string } | null;
+    const picture = data?.avatars as unknown as {
+      image: string;
+      shared: boolean;
+    } | null;
     setState({
       displayName: data?.display_name ?? null,
       nicknameChosen: data?.nickname_chosen ?? null,
       avatar: picture?.image ?? null,
+      avatarShared: picture?.shared ?? null,
       // A failed load is not "never asked".
       details: data
         ? (data.member_details as unknown as MemberDetails | null)
@@ -139,6 +146,7 @@ async function attachAuth() {
         displayName: null,
         nicknameChosen: null,
         avatar: null,
+        avatarShared: null,
         details: undefined,
       }),
       signInOpen: next ? false : state.signInOpen,

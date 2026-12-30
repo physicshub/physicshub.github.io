@@ -16,9 +16,12 @@
 //   - named setups: 1 request per session, when their dialog or /account opens;
 //   - the profile, with the picture: 1 request per sign-in;
 //   - the presets one likes: 1 request per visit to /account;
-//   - the community page: 1 request per visit, 2 for a member's page;
+//   - the community page: 2 requests per visit (presets, members), 1 per
+//     search of a member; 2 for a member's page;
+//   - badges and longest streak on /account: 1 request per visit;
 //   - notifications: 1 request per page load, 1 when they are read;
 //   - active days: 1 read per page load that shows the streak, 1 write a day;
+//   - feedback: 1 write per message sent;
 //   - profile answers: 1 request per sign-in, with the profile.
 "use client";
 import { getSupabase } from "./supabase";
@@ -81,7 +84,7 @@ function friendly(message: string | undefined | null): string | null {
   if (message.includes("too_many_drafts"))
     return /* i18n */ "Your account can hold 10 drafts. Delete one to save another.";
   if (message.includes("account_too_new"))
-    return /* i18n */ "New accounts can report presets after 24 hours.";
+    return /* i18n */ "New accounts can report after 24 hours.";
   if (
     message.includes("display_name_taken") ||
     message.includes("profiles_display_name_lower")
@@ -242,21 +245,89 @@ export async function listCommunityPresets(): Promise<Result<Preset[]>> {
   };
 }
 
-/** A member's public presets; null when nobody has that nickname. */
+/** A member's public presets. */
 export async function listMemberPresets(
   nickname: string
-): Promise<Result<Preset[] | null>> {
-  const { data: member, error } = await (await client())
-    .from("profiles")
-    .select("id")
-    .eq("display_name", nickname)
-    .maybeSingle();
-  if (error || !member) return { data: null, error: friendly(error?.message) };
-  const presets = await listMyPresets(member.id as string);
+): Promise<Result<Preset[]>> {
+  const { data, error } = await (
+    await client()
+  )
+    .from("presets")
+    // An inner join: the filter on the author then drops the other presets.
+    .select(PRESET_COLUMNS.replace("_fkey(", "_fkey!inner("))
+    .eq("author.display_name", nickname)
+    .eq("hidden", false)
+    .order("created_at", { ascending: false })
+    .limit(200);
   return {
-    ...presets,
-    data: presets.data.filter((preset) => !preset.hidden),
+    data: (data as unknown as Preset[]) ?? [],
+    error: friendly(error?.message),
   };
+}
+
+export interface MemberBadge {
+  /** An id of data/badges.js. */
+  badge: string;
+  level: number;
+}
+
+export interface MemberProfile {
+  id: string;
+  /** A data URL; null without one, or if it is private or was hidden. */
+  picture: string | null;
+  /** YYYY-MM. */
+  joined: string;
+  /** Whether the streak is on the public page. */
+  show_streak: boolean;
+  /** Versions other members made of their presets. */
+  remixes: number;
+  badges: MemberBadge[];
+  /** The latest run of days, which may be over, and the longest. Null when
+   *  there is none, or its owner keeps it private. */
+  streak: { last_day: string; days: number; longest: number } | null;
+}
+
+/** Null when nobody has that nickname. */
+export async function getMemberProfile(
+  nickname: string
+): Promise<Result<MemberProfile | null>> {
+  const { data, error } = await (
+    await client()
+  ).rpc("member_profile", { p_nickname: nickname });
+  return {
+    data: data as MemberProfile | null,
+    error: friendly(error?.message),
+  };
+}
+
+export interface MemberFound {
+  nickname: string;
+  presets: number;
+  picture: string | null;
+}
+
+/** Members whose nickname contains the text, the most active first (8 at most). */
+export async function findMembers(
+  search: string
+): Promise<Result<MemberFound[]>> {
+  const { data, error } = await (
+    await client()
+  ).rpc("find_members", { p_search: search });
+  return {
+    data: (data as MemberFound[] | null) ?? [],
+    error: friendly(error?.message),
+  };
+}
+
+export async function setShowStreak(
+  userId: string,
+  show: boolean
+): Promise<Result<null>> {
+  const { error } = await (await client())
+    .from("profiles")
+    .update({ show_streak: show })
+    .eq("id", userId);
+  return { data: null, error: friendly(error?.message) };
 }
 
 /** The presets the user likes, the latest like first. */
@@ -318,6 +389,15 @@ export async function reportPreset(
     .from("preset_reports")
     .insert({ preset_id: presetId, reason: reason.slice(0, 200) });
   return { data: null, error: friendly(error?.message) };
+}
+
+export async function reportPicture(userId: string): Promise<Result<null>> {
+  const { error } = await (await client())
+    .from("picture_reports")
+    .insert({ user_id: userId });
+  // Reported before: nothing left to do.
+  const done = error?.message.includes("duplicate key");
+  return { data: null, error: done ? null : friendly(error?.message) };
 }
 
 // --- Saved configurations (the Save button, across devices) --------------------
@@ -607,15 +687,18 @@ export async function addActiveDay(day: string): Promise<Result<null>> {
 // --- Notifications ----------------------------------------------------------------
 
 export interface Notification {
-  kind: "like" | "remix";
+  kind: "like" | "remix" | "badge";
   /** The liked preset, or the new one made from yours. */
-  preset_id: string;
+  preset_id: string | null;
   /** Your preset's title. */
-  title: string;
+  title: string | null;
   likes: number | null;
   /** Who made the remix. Likes are private: only how many. */
   actor: string | null;
   happened_at: string;
+  /** An id of data/badges.js. */
+  badge: string | null;
+  level: number | null;
   unread: boolean;
 }
 
@@ -635,12 +718,43 @@ export async function markNotificationsRead(): Promise<Result<null>> {
 /** `image` from toAvatar() (utils/avatarImage.ts); null removes the picture. */
 export async function saveAvatar(
   userId: string,
-  image: string | null
+  image: string | null,
+  shared: boolean
 ): Promise<Result<null>> {
   const table = (await client()).from("avatars");
   const { error } = await (image
-    ? table.upsert({ image }, { onConflict: "user_id" })
+    ? table.upsert({ image, shared }, { onConflict: "user_id" })
     : table.delete().eq("user_id", userId));
+  return { data: null, error: friendly(error?.message) };
+}
+
+/** Whether others see the picture on the public page. */
+export async function setAvatarShared(
+  userId: string,
+  shared: boolean
+): Promise<Result<null>> {
+  const { error } = await (await client())
+    .from("avatars")
+    .update({ shared })
+    .eq("user_id", userId);
+  return { data: null, error: friendly(error?.message) };
+}
+
+// --- Feedback -------------------------------------------------------------------
+
+export const FEEDBACK_COMMENT_MAX = 4000;
+
+/** With or without an account: the database adds who and when. */
+export async function saveFeedback(feedback: {
+  rating: number;
+  comment: string;
+  page: string;
+  user_agent: string;
+  language: string;
+  viewport: string;
+  theme: "light" | "dark";
+}): Promise<Result<null>> {
+  const { error } = await (await client()).from("feedback").insert(feedback);
   return { data: null, error: friendly(error?.message) };
 }
 
@@ -657,7 +771,10 @@ export async function exportMyData(userId: string) {
     articleDrafts: supabase.from("article_drafts").select("*"),
     likes: supabase.from("preset_likes").select("*"),
     reports: supabase.from("preset_reports").select("*"),
+    pictureReports: supabase.from("picture_reports").select("*"),
     profileAnswers: supabase.from("member_details").select("*"),
+    feedback: supabase.from("feedback").select("*"),
+    givenBadges: supabase.from("member_badges").select("*"),
     activeDays: supabase.from("active_days").select("*"),
     notificationsRead: supabase.from("notification_reads").select("*"),
   };

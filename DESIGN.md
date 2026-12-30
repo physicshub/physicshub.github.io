@@ -37,6 +37,10 @@ them; if the two disagree, the tokens win.
   or acceleration, grey is construction. The full table is in
   `.claude/skills/physics-diagram/STANDARD.md`.
 - Status colours only for status. Every pair must pass WCAG AA in both themes.
+- Badges (`community/Badges.tsx`) are small solid objects without a plate, each
+  with its own outline and colour in flat tones (body, shade, light), to be told
+  apart at a glance. Each level has its own drawing, where more happens
+  around the same object; level two is silver, level three gold.
 - No gradients, glow, glass or coloured shadows. Two exceptions: the header is
   translucent, because the page scrolls under it, and the pages lie on a neon
   backdrop in the accent colour (see Motion).
@@ -82,6 +86,7 @@ One of each; extend it rather than writing another.
 | Suggestion  | `Invitation`: floats, leaves by itself, never a dialog                   |
 | GitHub      | `GitHubStars`                                                            |
 | Avatar      | `account/AtomAvatar`                                                     |
+| Badge       | `BadgeIcon`, `BadgeRow`, `BadgeCollection` (`community/Badges`)          |
 | Logo        | `LogoMark`, or `public/Logo.svg`                                         |
 
 What deletes something is always `--danger`, in red (`.ph-btn--danger`,

@@ -131,6 +131,8 @@ export default function useActivity() {
     const today = dayOf();
     return {
       recent,
+      /** Every day known, from this device and the account, in no order. */
+      days: [...days, ...saved],
       streak: streakOf([...days, ...saved], today),
       /** The last seven days, today last: was a simulation used? */
       week: lastDays(today, 7).map(

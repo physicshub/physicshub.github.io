@@ -39,3 +39,27 @@ export function lastDays(today, count) {
   while (days.length < count) days.unshift(dayBefore(days[0]));
   return days;
 }
+
+/** The longest streak in `days`. @param {string[]} days */
+export function longestOf(days) {
+  const run = {};
+  // In order, each day continues the run that ended the day before.
+  for (const day of [...new Set(days)].sort())
+    run[day] = (run[dayBefore(day)] ?? 0) + 1;
+  return Math.max(0, ...Object.values(run));
+}
+
+/** What an oscillator keeps of its amplitude from one day to the next. */
+const KEPT = 0.85;
+
+/**
+ * The streak as resonance: an oscillator with damping, pushed in step once per
+ * active day. Its amplitude after each day, from 0 (at rest) towards 1.
+ * @param {boolean[]} active
+ */
+export function amplitudesOf(active) {
+  let amplitude = 0;
+  return active.map(
+    (pushed) => (amplitude = KEPT * amplitude + (pushed ? 1 - KEPT : 0))
+  );
+}

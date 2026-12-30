@@ -3,7 +3,8 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import Popup from "../components/Popup";
-import { sendFeedbackToDiscord } from "../utils/sendFeedback";
+import { FEEDBACK_COMMENT_MAX } from "../lib/community";
+import { sendFeedback } from "../utils/sendFeedback";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faCircleExclamation,
@@ -55,7 +56,7 @@ export const FeedbackProvider = ({
 
   const handleSubmit = async () => {
     setStatus("sending");
-    const isSuccess = await sendFeedbackToDiscord(rating, comment, pathname);
+    const isSuccess = await sendFeedback(rating, comment, pathname);
 
     if (isSuccess) {
       setStatus("idle");
@@ -134,6 +135,7 @@ export const FeedbackProvider = ({
             <textarea
               className="popup-input"
               rows={5}
+              maxLength={FEEDBACK_COMMENT_MAX}
               placeholder={t(
                 "What did you like? What was confusing or broken?"
               )}

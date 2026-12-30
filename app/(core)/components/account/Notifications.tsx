@@ -1,13 +1,14 @@
 "use client";
 // What happened to the user's presets: likes (only how many, they are private)
-// and new versions made from them. Loaded once per page load by AccountMenu,
-// which also shows the unread dot on its button.
+// and new versions made from them; and the badges the user got. Loaded once per
+// page load by AccountMenu, which also shows the unread count on its button.
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCodeBranch, faHeart } from "@fortawesome/free-solid-svg-icons";
 import useTranslation from "../../hooks/useTranslation";
+import { BadgeIcon, useBadgeName } from "../community/Badges";
 import {
   listNotifications,
   markNotificationsRead,
@@ -61,6 +62,13 @@ function ago(date: string, language: string) {
     : format.format(Math.round(days / 30), "month");
 }
 
+const hrefOf = ({ kind, actor, preset_id }: Notification) =>
+  kind === "remix"
+    ? `/community?by=${encodeURIComponent(actor ?? "")}#${preset_id}`
+    : kind === "badge"
+      ? "/account#badges"
+      : "/account#presets";
+
 export default function Notifications({
   items,
   onNavigate,
@@ -69,28 +77,41 @@ export default function Notifications({
   onNavigate: () => void;
 }) {
   const { t, language } = useTranslation();
-  if (items.length === 0) return null;
+  const badgeName = useBadgeName();
+  const fresh = items.filter((item) => item.unread).length;
   return (
     <section className="account-menu__news" aria-labelledby="account-news">
       <h2 id="account-news" className="suggest__title">
         {t("News")}
+        {fresh ? (
+          <span>
+            {t("New")}: {fresh}
+          </span>
+        ) : null}
       </h2>
+      {items.length === 0 ? (
+        <p>{t("Likes, remixes and new badges will appear here.")}</p>
+      ) : null}
       <ul>
         {items.map((item) => (
-          <li key={item.kind + item.preset_id}>
+          <li
+            key={`${item.kind} ${item.preset_id ?? item.badge} ${item.level}`}
+          >
             <Link
-              href={
-                item.kind === "remix"
-                  ? `/community?by=${encodeURIComponent(item.actor ?? "")}#${item.preset_id}`
-                  : "/account#presets"
-              }
+              href={hrefOf(item)}
               className="account-menu__item"
+              data-unread={item.unread || undefined}
               onClick={onNavigate}
             >
-              <FontAwesomeIcon
-                icon={item.kind === "remix" ? faCodeBranch : faHeart}
-                fixedWidth
-              />
+              {item.kind === "badge" ? (
+                <BadgeIcon id={item.badge ?? ""} level={item.level ?? 1} />
+              ) : (
+                <i className="account-menu__kind" data-kind={item.kind}>
+                  <FontAwesomeIcon
+                    icon={item.kind === "remix" ? faCodeBranch : faHeart}
+                  />
+                </i>
+              )}
               <span>
                 <b>
                   {item.kind === "remix" ? (
@@ -98,6 +119,8 @@ export default function Notifications({
                       {t("New version by")}{" "}
                       <span className="notranslate">{item.actor}</span>
                     </>
+                  ) : item.kind === "badge" ? (
+                    badgeName(item.badge ?? "", item.level ?? 1)
                   ) : (
                     <>
                       {t("Likes received")}: {item.likes}
@@ -105,7 +128,11 @@ export default function Notifications({
                   )}
                 </b>
                 <small>
-                  <span className="notranslate">{item.title}</span>
+                  {item.kind === "badge" ? (
+                    <span>{t("New badge")}</span>
+                  ) : (
+                    <span className="notranslate">{item.title}</span>
+                  )}
                   <time dateTime={item.happened_at}>
                     {ago(item.happened_at, language)}
                   </time>

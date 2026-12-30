@@ -4,6 +4,7 @@
 // rights: download everything we store, or delete the account for good.
 
 import {
+  useEffect,
   useState,
   type ChangeEvent,
   type FormEvent,
@@ -19,7 +20,9 @@ import {
 import Popup from "@/app/(core)/components/Popup";
 import AtomAvatar from "@/app/(core)/components/account/AtomAvatar";
 import { MemberDetailsSection } from "@/app/(core)/components/account/MemberDetails";
-import Streak from "@/app/(core)/components/Streak";
+import { BadgeCollection } from "@/app/(core)/components/community/Badges";
+import StreakPanel from "@/app/(core)/components/community/StreakPanel";
+import useActivity from "@/app/(core)/hooks/useActivity";
 import useTranslation from "@/app/(core)/hooks/useTranslation";
 import useAuth, {
   openSignIn,
@@ -30,10 +33,15 @@ import useAuth, {
 import {
   deleteMyAccount,
   exportMyData,
+  getMemberProfile,
   saveAvatar,
+  setAvatarShared,
+  setShowStreak,
   updateDisplayName,
+  type MemberProfile,
 } from "@/app/(core)/lib/community";
 import { toAvatar } from "@/app/(core)/utils/avatarImage";
+import { longestOf } from "@/app/(core)/utils/streak.js";
 import {
   LikedPresets,
   MyPresets,
@@ -81,6 +89,7 @@ export default function AccountPage() {
 
       {user ? (
         <>
+          <Achievements key={`badges-${user.id}`} userId={user.id} />
           <MyPresets key={`presets-${user.id}`} userId={user.id} />
           <SavedSetups key={`saved-${user.id}`} userId={user.id} />
           <LikedPresets key={`liked-${user.id}`} userId={user.id} />
@@ -118,13 +127,13 @@ function Hero({
 // The atom, or the picture that takes its place.
 function Picture({ userId, name }: { userId: string; name: string }) {
   const { t } = useTranslation();
-  const { avatar } = useAuth();
+  const { avatar, avatarShared } = useAuth();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const change = async (image: string | null) => {
+  const run = async (action: Promise<{ error: string | null }>) => {
     setBusy(true);
-    const { error } = await saveAvatar(userId, image);
+    const { error } = await action;
     if (!error) await refreshProfile();
     setError(error);
     setBusy(false);
@@ -145,7 +154,8 @@ function Picture({ userId, name }: { userId: string; name: string }) {
     } finally {
       input.value = ""; // the same file can be picked again
     }
-    await change(image);
+    // A first picture is shown; a new one keeps the choice made before.
+    await run(saveAvatar(userId, image, avatarShared ?? true));
   };
 
   return (
@@ -169,18 +179,37 @@ function Picture({ userId, name }: { userId: string; name: string }) {
             type="button"
             className="ph-btn ph-btn--quiet ph-btn--danger ph-btn--sm"
             disabled={busy}
-            onClick={() => change(null)}
+            onClick={() => run(saveAvatar(userId, null, false))}
           >
             {t("Remove")}
           </button>
         ) : null}
       </div>
+      {avatar ? (
+        <label className="popup-check">
+          <input
+            type="checkbox"
+            checked={avatarShared ?? false}
+            disabled={busy}
+            onChange={(event) =>
+              run(setAvatarShared(userId, event.target.checked))
+            }
+          />
+          <span>{t("Show my picture on my public page")}</span>
+        </label>
+      ) : null}
       <p
         id="picture-hint"
         className={`account-hint ${error ? "account-error" : ""}`}
         role="status"
       >
-        {error ? t(error) : t("Only you see your picture.")}
+        {error
+          ? t(error)
+          : avatar && !avatarShared
+            ? t("Only you see your picture.")
+            : t(
+                "Everyone can see your picture. Under 16, don't use a photo of yourself."
+              )}
       </p>
     </div>
   );
@@ -267,7 +296,6 @@ function Profile({ user }: { user: AuthUser }) {
           )}
       </p>
       <p className="account-empty">
-        <Streak />{" "}
         {displayName ? (
           <Link href={`/community?by=${encodeURIComponent(displayName)}`}>
             {t("See your public page")}
@@ -278,14 +306,81 @@ function Profile({ user }: { user: AuthUser }) {
   );
 }
 
+// The streak and the badges, with everything there is to get.
+function Achievements({ userId }: { userId: string }) {
+  const { t } = useTranslation();
+  const { displayName } = useAuth();
+  const { days, streak } = useActivity();
+  const [profile, setProfile] = useState<MemberProfile | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!displayName) return;
+    let stale = false;
+    getMemberProfile(displayName).then(
+      ({ data, error }) => {
+        if (stale) return;
+        setProfile(data);
+        setError(error);
+      },
+      () => !stale && setError(/* i18n */ "Your badges couldn't be loaded.")
+    );
+    return () => {
+      stale = true;
+    };
+  }, [displayName]);
+
+  const show = async (on: boolean) => {
+    setBusy(true);
+    const { error } = await setShowStreak(userId, on);
+    setBusy(false);
+    setError(error);
+    if (!error)
+      setProfile((current) => current && { ...current, show_streak: on });
+  };
+
+  return (
+    <>
+      <section id="streak">
+        <h2>{t("Your streak")}</h2>
+        {/* This device may know days the account doesn't, and the other way round. */}
+        <StreakPanel
+          days={days}
+          streak={streak}
+          longest={Math.max(longestOf(days), profile?.streak?.longest ?? 0)}
+        />
+        <label className="popup-check streak-panel__share">
+          <input
+            type="checkbox"
+            checked={profile?.show_streak ?? false}
+            disabled={!profile || busy}
+            onChange={(event) => show(event.target.checked)}
+          />
+          <span>{t("Show my streak and its badge on my public page")}</span>
+        </label>
+        {error ? (
+          <p className="account-error" role="alert">
+            {t(error)}
+          </p>
+        ) : null}
+      </section>
+      <section id="badges">
+        <h2>{t("Badges")}</h2>
+        <BadgeCollection badges={profile?.badges ?? null} />
+      </section>
+    </>
+  );
+}
+
 const PRIVACY = [
   [
     /* i18n */ "Public",
-    /* i18n */ "Your nickname and the presets you publish.",
+    /* i18n */ "Your nickname, the presets you publish, your badges and the month you joined. Your picture and your streak, unless you hide them.",
   ],
   [
     /* i18n */ "Private",
-    /* i18n */ "Your email, picture, likes, reports, saved setups, article drafts, answers about you and the days you used a simulation.",
+    /* i18n */ "Your email, likes, reports, saved setups, article drafts, answers about you and the days you used a simulation.",
   ],
   [
     /* i18n */ "Sign-in",
