@@ -11,9 +11,14 @@ import useTranslation from "../hooks/useTranslation";
 
 const STAY_MS = 15_000;
 
-/** No place for it now: full screen hides it, the cookie question comes first. */
+/** No place for it now: nobody is looking, full screen hides it, or the cookie
+ *  question, a dialog or another invitation is already there. */
 export const cannotInvite = () =>
-  Boolean(document.fullscreenElement || document.querySelector(".consent"));
+  document.hidden ||
+  Boolean(
+    document.fullscreenElement ||
+    document.querySelector(".consent, .popup-overlay, .invitation")
+  );
 
 export default function Invitation({
   title,

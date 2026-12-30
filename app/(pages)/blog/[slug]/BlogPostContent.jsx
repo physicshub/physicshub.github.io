@@ -13,6 +13,7 @@ import {
 import Link from "next/link";
 import Image from "next/image";
 import useTranslation from "../../../(core)/hooks/useTranslation.ts";
+import { useFeedbackAtEnd } from "../../../(core)/hooks/useFeedbackMoment.ts";
 import useCurriculum from "../../../(core)/hooks/useCurriculum.ts";
 import { localizeTags } from "../../../(core)/data/curricula.js";
 import { resolveAuthor } from "../../../(core)/data/authors.js";
@@ -28,6 +29,7 @@ export default function BlogPostContent({
 }) {
   const { t, meta } = useTranslation();
   const { curriculumId } = useCurriculum();
+  const end = useFeedbackAtEnd();
   const isCompleted = meta?.completed || false;
   const tags = localizeTags(blog.tags, blog, curriculumId);
   const author = resolveAuthor(blog.author);
@@ -122,7 +124,7 @@ export default function BlogPostContent({
               {blog.theory && <TheoryRenderer theory={blog.theory} />}
             </div>
 
-            <div className="blog-navigation">
+            <div className="blog-navigation" ref={end}>
               {prevPost ? (
                 <Link
                   href={`/blog/${prevPost.slug}`}

@@ -4,6 +4,7 @@ import useTranslation from "../hooks/useTranslation.ts";
 import { resetTime } from "../constants/Time.js";
 import Controls from "./Controls.jsx";
 import useAuth from "../hooks/useAuth.ts";
+import { useFeedbackAfterUse } from "../hooks/useFeedbackMoment.ts";
 import { noteActivity } from "../hooks/useActivity.ts";
 import { buildSimulationUrl, simIdFromPath } from "../utils/simulationUrl.js";
 
@@ -22,7 +23,11 @@ export default function SimulationLayout({
   const isCompleted = meta?.completed || false;
 
   const { user } = useAuth();
-  const note = () => noteActivity(simIdFromPath(simulation), user?.id);
+  const noteUse = useFeedbackAfterUse(simulation);
+  const note = () => {
+    noteActivity(simIdFromPath(simulation), user?.id);
+    noteUse();
+  };
 
   // Reset time on simulation change
   useEffect(() => {

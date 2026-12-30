@@ -1,8 +1,15 @@
 // app/(core)/context/FeedbackProvider.tsx
 "use client";
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
 import { usePathname } from "next/navigation";
 import Popup from "../components/Popup";
+import Invitation, { cannotInvite } from "../components/Invitation";
 import { FEEDBACK_COMMENT_MAX } from "../lib/community";
 import { sendFeedback } from "../utils/sendFeedback";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -16,8 +23,29 @@ import useTranslation from "../hooks/useTranslation";
 
 const RATING_LABELS = ["Poor", "Fair", "Good", "Very good", "Excellent"];
 
+const ASKED_KEY = "physicshub-feedback-asked"; // when, in ms
+const ASK_AGAIN_MS = 90 * 24 * 60 * 60 * 1000;
+
+const askedLately = () => {
+  try {
+    return Date.now() - Number(localStorage.getItem(ASKED_KEY)) < ASK_AGAIN_MS;
+  } catch {
+    return true; // storage blocked: it would come back on every page
+  }
+};
+
+const noteAsked = () => {
+  try {
+    localStorage.setItem(ASKED_KEY, String(Date.now()));
+  } catch {
+    // Storage blocked: askedLately never lets it ask.
+  }
+};
+
 interface FeedbackContextType {
   openFeedback: () => void;
+  /** A suggestion, not the dialog; does nothing if asked in the last 90 days. */
+  inviteFeedback: () => void;
 }
 
 const FeedbackContext = createContext<FeedbackContextType | undefined>(
@@ -30,6 +58,7 @@ export const FeedbackProvider = ({
   children: React.ReactNode;
 }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const [inviting, setInviting] = useState(false);
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
   const [hover, setHover] = useState(0);
@@ -38,27 +67,26 @@ export const FeedbackProvider = ({
   const pathname = usePathname();
 
   const openFeedback = () => {
+    setInviting(false);
     setIsOpen(true);
   };
 
-  useEffect(() => {
-    const shouldShow = Math.random() < 0.5; // 50%
-    const hasSeenThisSession = sessionStorage.getItem("feedback_shown");
+  // The page asks for this at its own good moment: see useFeedbackMoment.
+  const inviteFeedback = useCallback(() => {
+    if (askedLately() || cannotInvite()) return;
+    noteAsked();
+    setInviting(true);
+  }, []);
 
-    if (shouldShow && !hasSeenThisSession) {
-      const timer = setTimeout(() => {
-        setIsOpen(true);
-        sessionStorage.setItem("feedback_shown", "true");
-      }, 120000); // 120000ms = 2 minutes
-      return () => clearTimeout(timer);
-    }
-  }, [pathname]);
+  // An invitation is about the page it appeared on.
+  useEffect(() => setInviting(false), [pathname]);
 
   const handleSubmit = async () => {
     setStatus("sending");
     const isSuccess = await sendFeedback(rating, comment, pathname);
 
     if (isSuccess) {
+      noteAsked();
       setStatus("idle");
       setIsOpen(false);
       setRating(0);
@@ -73,8 +101,17 @@ export const FeedbackProvider = ({
   const canSend = rating > 0 && status !== "sending";
 
   return (
-    <FeedbackContext.Provider value={{ openFeedback }}>
+    <FeedbackContext.Provider value={{ openFeedback, inviteFeedback }}>
       {children}
+      {inviting ? (
+        <Invitation
+          title="How is PhysicsHub working for you?"
+          text="Rate your experience and tell us what to improve — or report a bug."
+          action="Leave feedback"
+          onAccept={openFeedback}
+          onClose={() => setInviting(false)}
+        />
+      ) : null}
       <Popup
         isOpen={isOpen}
         onClose={() => {
