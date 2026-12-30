@@ -631,7 +631,7 @@ export const CONSENT_VERSION = "2026-12-30";
 
 export interface MemberDetails {
   age_band: string | null;
-  role: string | null;
+  roles: string[] | null;
   country: string | null;
   level: string | null;
   /** Null: asked, and nothing was given. */
@@ -644,7 +644,7 @@ export interface MemberDetails {
 
 export const NO_DETAILS: MemberDetails = {
   age_band: null,
-  role: null,
+  roles: null,
   country: null,
   level: null,
   consent_version: null,

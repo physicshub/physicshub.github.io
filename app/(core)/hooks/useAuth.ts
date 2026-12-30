@@ -73,7 +73,7 @@ async function loadProfile(userId: string) {
   const { data } = await supabase
     .from("profiles")
     .select(
-      "display_name, nickname_chosen, avatars(image, shared), member_details(age_band, role, country, level, consent_version, allow_email, allow_research, allow_activity)"
+      "display_name, nickname_chosen, avatars(image, shared), member_details(age_band, roles, country, level, consent_version, allow_email, allow_research, allow_activity)"
     )
     .eq("id", userId)
     .maybeSingle();

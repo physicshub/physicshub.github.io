@@ -59,6 +59,9 @@ community layer switches itself off, so forks and local checkouts need none of t
        pages and their reports, the search of members, the streak shown by
        default for new accounts. Run it **before** deploying the code that uses
        it: without it no profile can be read
+   13. `migrations/20261231210000_member_roles.sql` — more than one role in the
+       profile answers, and levels named after each country's schools. Run it **before** deploying the code that uses it:
+       without it no profile can be read
 3. **Auth → URL Configuration**
    - Site URL: `https://physicshub.app`
    - Redirect URLs — exactly these, no broader wildcards:
@@ -167,11 +170,15 @@ and published presets). So:
   (`app/(core)/lib/community.ts`) and a new question: old answers keep the old
   version and can't be reused for it.
 
+`level` is the international level, followed by the school where the country has
+its own (`upperSecondary:triennio`): group by `split_part(level, ':', 1)` to
+compare countries.
+
 Totals to share, without groups small enough to recognise someone:
 
 ```sql
-select role, country, count(*) as members
-from public.member_details
+select role, country, count(*) as members -- counted once in each of their roles
+from public.member_details, unnest(roles) as role
 where consent_version is not null
 group by role, country
 having count(*) >= 10

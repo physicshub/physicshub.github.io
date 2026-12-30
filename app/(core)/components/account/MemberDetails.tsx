@@ -1,6 +1,8 @@
 "use client";
 // The optional questions about who uses the site. Asked once, after the
-// nickname, one at a time: a tap answers and moves on. On /account they are all
+// nickname, one at a time: a tap answers and moves on, except for the roles,
+// which can be more than one. The country comes before the level, whose answers
+// are the schools of that country. On /account they are all
 // on one page. The age comes first and decides: under 16 nothing else is asked
 // and nothing is kept. Answers are only kept after the consent below, which also
 // offers three separate permissions, never ticked in advance; its
@@ -27,9 +29,10 @@ import {
 import Flag from "../Flag.jsx";
 import Popup, { type PopupButton } from "../Popup";
 import { stageYears } from "../SchoolSteps.jsx";
+import { getCurriculum } from "../../data/curricula.js";
 import { LEVELS } from "../../data/tags.js";
 import useAuth, { refreshProfile } from "../../hooks/useAuth";
-import useCurriculum from "../../hooks/useCurriculum";
+import useCurriculum, { type Stage } from "../../hooks/useCurriculum";
 import useTranslation from "../../hooks/useTranslation";
 import {
   CONSENT_VERSION,
@@ -40,21 +43,26 @@ import {
 
 const UNDER_16 = "under-16"; // never sent
 
-type Question = "age_band" | "role" | "level" | "country";
+type Question = "age_band" | "roles" | "level" | "country";
 type Permission = "allow_email" | "allow_research" | "allow_activity";
-type Option = { value: string; name: string; art?: ReactNode };
+type Option = {
+  value: string;
+  name: string;
+  note?: string | null;
+  art?: ReactNode;
+};
 
-const QUESTIONS: Question[] = ["age_band", "role", "level", "country"];
+const QUESTIONS: Question[] = ["age_band", "roles", "country", "level"];
 const TITLES: Record<Question, string> = {
   age_band: /* i18n */ "How old are you?",
-  role: /* i18n */ "Which one are you?",
+  roles: /* i18n */ "What describes you?",
   level: /* i18n */ "What level do you study or teach?",
   country: /* i18n */ "Where do you live?",
 };
 const HINTS: Record<Question, string> = {
   age_band:
     /* i18n */ "Four optional questions. Your account works the same if you skip them.",
-  role: /* i18n */ "Pick the closest one.",
+  roles: /* i18n */ "Pick all that apply.",
   level: /* i18n */ "The one you are on now.",
   country: /* i18n */ "Only the country, nothing more.",
 };
@@ -86,12 +94,6 @@ const ROLES = [
     icon: faLightbulb,
   },
 ];
-const SCHOOL_LEVELS = [
-  LEVELS.elementary,
-  LEVELS.lowerSecondary,
-  LEVELS.upperSecondary,
-  LEVELS.undergraduate,
-];
 // The countries with a flag of ours, by curriculum id; the others are in a list.
 const FLAGGED: Record<string, string> = {
   us: "US",
@@ -106,6 +108,18 @@ const COUNTRIES =
   "AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW".split(
     " "
   );
+
+/** The school system of a country; the international one if we don't have it. */
+const systemOf = (country: string | null) =>
+  getCurriculum(Object.keys(FLAGGED).find((id) => FLAGGED[id] === country));
+
+/** Adds the role, or takes it away; none is null, like the other answers. */
+const toggleRole = (roles: string[] | null, role: string) => {
+  const next = roles?.includes(role)
+    ? roles.filter((other) => other !== role)
+    : [...(roles ?? []), role];
+  return next.length ? next : null;
+};
 
 function useDetailsForm(saved: MemberDetails | null) {
   const [draft, setDraft] = useState<Partial<MemberDetails>>({});
@@ -131,8 +145,19 @@ function useDetailsForm(saved: MemberDetails | null) {
     asked: values.age_band !== null && values.age_band !== UNDER_16,
     error,
     busy,
-    set: (name: Question | Permission, value: string | boolean | null) => {
-      setDraft((current) => ({ ...current, [name]: value }));
+    set: (
+      name: Question | Permission,
+      value: string | string[] | boolean | null
+    ) => {
+      setDraft((current) => ({
+        ...current,
+        [name]: value,
+        // Another school system: the level was a school of the old one.
+        ...(name === "country" &&
+          systemOf(value as string | null) !== systemOf(values.country) && {
+            level: null,
+          }),
+      }));
       setError(null);
     },
     /** Only from a button that says the reader agrees. */
@@ -152,7 +177,7 @@ function useCountries() {
   }, [language]);
 }
 
-function useOptions(question: Question): Option[] {
+function useOptions(question: Question, country: string | null): Option[] {
   const { t } = useTranslation();
   const { curriculumId } = useCurriculum();
   const countries = useCountries();
@@ -162,27 +187,32 @@ function useOptions(question: Question): Option[] {
         { value: UNDER_16, name: t("Under 16") },
         ...AGES.map((value) => ({ value, name: value.replace("-", "–") })),
       ];
-    case "role":
+    case "roles":
       return ROLES.map(({ value, name, icon }) => ({
         value,
         name: t(name),
         art: <FontAwesomeIcon icon={icon} />,
       }));
     case "level":
-      // A staircase: each step is higher than the one before.
-      return SCHOOL_LEVELS.map((level, i) => ({
-        value: level.id,
-        name: t(level.name),
-        art: (
-          <b
-            className="ask__step"
-            data-color={level.color}
-            style={{ "--rise": i } as CSSProperties}
-          >
-            {stageYears(level)}
-          </b>
-        ),
-      }));
+      // A staircase: each step is longer than the one before. The value is the
+      // international level, then the school where the country has its own:
+      // "upperSecondary:triennio".
+      return (systemOf(country).stages as Stage[])
+        .filter(({ band }) => band !== "tool")
+        .map(({ id, band, name, grades, color, age }, i) => ({
+          value: id === band ? band : `${band}:${id}`,
+          name: t(name),
+          note: grades && t(grades),
+          art: (
+            <b
+              className="ask__step"
+              data-color={color}
+              style={{ "--rise": i } as CSSProperties}
+            >
+              {stageYears({ age })}
+            </b>
+          ),
+        }));
     case "country":
       // The reader's own first, as far as their curriculum tells.
       return Object.keys(FLAGGED)
@@ -197,17 +227,20 @@ function useOptions(question: Question): Option[] {
 
 function Answers({
   question,
+  country,
   value,
   onPick,
 }: {
   question: Question;
-  value: string | null;
+  country: string | null;
+  value: string | string[] | null;
   onPick: (value: string | null) => void;
 }) {
   const { t } = useTranslation();
-  const options = useOptions(question);
+  const options = useOptions(question, country);
   const countries = useCountries();
-  const listed = options.some((option) => option.value === value);
+  const picked = [value ?? []].flat();
+  const listed = options.some((option) => picked.includes(option.value));
   return (
     <>
       <div className="ask__options" data-question={question}>
@@ -216,7 +249,7 @@ function Answers({
             key={option.value}
             type="button"
             className="ask__option"
-            aria-pressed={option.value === value}
+            aria-pressed={picked.includes(option.value)}
             onClick={() => onPick(option.value)}
           >
             {option.art ? (
@@ -224,7 +257,10 @@ function Answers({
                 {option.art}
               </span>
             ) : null}
-            <span>{option.name}</span>
+            <span>
+              {option.name}
+              {option.note ? <small>{option.note}</small> : null}
+            </span>
           </button>
         ))}
       </div>
@@ -232,7 +268,7 @@ function Answers({
         <select
           className="popup-input ask__others"
           aria-label={t("Another country")}
-          value={listed ? "" : (value ?? "")}
+          value={listed ? "" : (picked[0] ?? "")}
           onChange={(event) => onPick(event.target.value || null)}
         >
           <option value="">{t("Another country")}…</option>
@@ -350,13 +386,19 @@ function Dialog() {
         ? [{ label: "Not now", onClick: skip }]
         : [
             backButton,
-            {
-              label: "Prefer not to say",
-              onClick: () => {
-                form.set(question, null);
-                go(step + 1);
-              },
-            },
+            question === "roles" && form.values.roles
+              ? {
+                  label: "Continue",
+                  type: "primary",
+                  onClick: () => go(step + 1),
+                }
+              : {
+                  label: "Prefer not to say",
+                  onClick: () => {
+                    form.set(question, null);
+                    go(step + 1);
+                  },
+                },
           ];
   } else {
     title = /* i18n */ "Can we keep your answers?";
@@ -401,8 +443,14 @@ function Dialog() {
             {question ? (
               <Answers
                 question={question}
+                country={form.values.country}
                 value={form.values[question]}
                 onPick={(value) => {
+                  if (question === "roles" && value)
+                    return form.set(
+                      question,
+                      toggleRole(form.values.roles, value)
+                    );
                   form.set(question, value);
                   if (value) go(step + 1);
                 }}
@@ -436,6 +484,7 @@ function Summary({
           <SummaryAnswer
             key={question}
             question={question}
+            country={values.country}
             value={values[question]}
             onClick={() => onEdit(i)}
           />
@@ -447,19 +496,28 @@ function Summary({
 
 function SummaryAnswer({
   question,
+  country,
   value,
   onClick,
 }: {
   question: Question;
-  value: string;
+  country: string | null;
+  value: string | string[];
   onClick: () => void;
 }) {
   const { t } = useTranslation();
-  const options = useOptions(question);
+  const options = useOptions(question, country);
   const countries = useCountries();
-  const name =
-    options.find((option) => option.value === value)?.name ??
-    countries.find(([code]) => code === value)?.[1];
+  const name = [value]
+    .flat()
+    .map(
+      (one) =>
+        options.find((option) => option.value === one)?.name ??
+        countries.find(([code]) => code === one)?.[1] ??
+        // A level answered before the schools of each country were offered.
+        t(LEVELS[one as keyof typeof LEVELS]?.name ?? "")
+    )
+    .join(", ");
   return (
     <button
       type="button"
@@ -553,13 +611,18 @@ function SectionForm({ details }: { details: MemberDetails | null }) {
           <legend>{t(TITLES[question])}</legend>
           <Answers
             question={question}
+            country={form.values.country}
             value={form.values[question]}
             // The chosen one again: no answer.
             onPick={(value) => {
               setSaved(false);
               form.set(
                 question,
-                value === form.values[question] ? null : value
+                question === "roles" && value
+                  ? toggleRole(form.values.roles, value)
+                  : value === form.values[question]
+                    ? null
+                    : value
               );
             }}
           />
