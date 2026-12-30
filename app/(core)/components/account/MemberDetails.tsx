@@ -2,7 +2,8 @@
 // The optional questions about who uses the site. Asked once, after the
 // nickname, one at a time: a tap answers and moves on. On /account they are all
 // on one page. The age comes first and decides: under 16 nothing else is asked
-// and nothing is kept. Answers are only kept after the consent below; its
+// and nothing is kept. Answers are only kept after the consent below, which also
+// offers three separate permissions, never ticked in advance; its
 // wording belongs to CONSENT_VERSION (lib/community.ts), so change the two
 // together, with the privacy policy.
 
@@ -40,6 +41,7 @@ import {
 const UNDER_16 = "under-16"; // never sent
 
 type Question = "age_band" | "role" | "level" | "country";
+type Permission = "allow_email" | "allow_research" | "allow_activity";
 type Option = { value: string; name: string; art?: ReactNode };
 
 const QUESTIONS: Question[] = ["age_band", "role", "level", "country"];
@@ -56,6 +58,21 @@ const HINTS: Record<Question, string> = {
   level: /* i18n */ "The one you are on now.",
   country: /* i18n */ "Only the country, nothing more.",
 };
+
+const PERMISSIONS: [Permission, string][] = [
+  [
+    "allow_email",
+    /* i18n */ "Email me news about PhysicsHub, tools for teachers and offers from sponsors. Sponsors never get my address.",
+  ],
+  [
+    "allow_research",
+    /* i18n */ "Email me invitations to surveys and interviews that help improve PhysicsHub.",
+  ],
+  [
+    "allow_activity",
+    /* i18n */ "Combine my answers with my activity (days I used a simulation, setups I saved, presets I published) to share more detailed totals with partners.",
+  ],
+];
 
 const AGES = ["16-17", "18-24", "25-44", "45+"];
 const ROLES = [
@@ -114,7 +131,7 @@ function useDetailsForm(saved: MemberDetails | null) {
     asked: values.age_band !== null && values.age_band !== UNDER_16,
     error,
     busy,
-    set: (name: Question, value: string | null) => {
+    set: (name: Question | Permission, value: string | boolean | null) => {
       setDraft((current) => ({ ...current, [name]: value }));
       setError(null);
     },
@@ -230,7 +247,13 @@ function Answers({
   );
 }
 
-function Consent() {
+function Consent({
+  values,
+  onAllow,
+}: {
+  values: MemberDetails;
+  onAllow: (name: Permission, allowed: boolean) => void;
+}) {
   const { t } = useTranslation();
   return (
     <div>
@@ -239,6 +262,19 @@ function Consent() {
           "I agree that PhysicsHub keeps these answers with my account to know who uses the site and, to help fund it, shares totals such as “40% are teachers” with partners. Never my name, my email or my own answers."
         )}
       </p>
+      <fieldset className="ask__permissions">
+        <legend>{t("Only if you want, you can also allow:")}</legend>
+        {PERMISSIONS.map(([name, text]) => (
+          <label key={name} className="popup-check">
+            <input
+              type="checkbox"
+              checked={values[name]}
+              onChange={(event) => onAllow(name, event.target.checked)}
+            />
+            <span>{t(text)}</span>
+          </label>
+        ))}
+      </fieldset>
       <p className="popup-note">
         {t("You can change or delete your answers at any time.")}{" "}
         <Link href="/privacy" target="_blank">
@@ -374,7 +410,7 @@ function Dialog() {
             ) : (
               <>
                 <Summary values={form.values} onEdit={go} />
-                <Consent />
+                <Consent values={form.values} onAllow={form.set} />
                 <Failure error={form.error} />
               </>
             )}
@@ -483,6 +519,13 @@ function SectionForm({ details }: { details: MemberDetails | null }) {
     return (
       <div className="account-details">
         <Summary values={form.values} onEdit={() => setEditing(true)} />
+        {PERMISSIONS.filter(([name]) => form.values[name]).map(
+          ([name, text]) => (
+            <p key={name} className="popup-note">
+              ✓ {t(text)}
+            </p>
+          )
+        )}
         <Failure error={form.error} />
         <div className="account-actions">
           <button
@@ -522,7 +565,15 @@ function SectionForm({ details }: { details: MemberDetails | null }) {
           />
         </fieldset>
       ))}
-      {form.asked ? <Consent /> : null}
+      {form.asked ? (
+        <Consent
+          values={form.values}
+          onAllow={(name, allowed) => {
+            setSaved(false);
+            form.set(name, allowed);
+          }}
+        />
+      ) : null}
       {form.values.age_band === UNDER_16 ? (
         <p>{t("We don't ask or keep anything else.")}</p>
       ) : null}

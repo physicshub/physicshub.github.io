@@ -1115,6 +1115,20 @@ li:target > .preset-card--cover {
   line-height: 1.6;
 }
 
+.ask__permissions {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  border: 0;
+}
+
+.ask__permissions legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+  font-weight: 600;
+}
+
 @media (max-width: 479px) {
   /* Rows of two; the fifth answer takes a whole one. */
   .ask__options:is([data-question="age_band"], [data-question="role"])

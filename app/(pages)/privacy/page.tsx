@@ -131,9 +131,10 @@ export default function PrivacyPage() {
         <ul>
           <li>
             <strong>Your email address</strong>, or the GitHub account you sign
-            in with — only to sign you in. There are no passwords. It is never
-            shown to other users, sold, or used for marketing or newsletters.
-            With GitHub sign-in we receive your public GitHub profile (username,
+            in with — to sign you in. There are no passwords. It is never shown
+            to other users, sold or given to sponsors. We use it to write to you
+            only if you allow it (see &quot;Permissions&quot; below). With
+            GitHub sign-in we receive your public GitHub profile (username,
             name, avatar, email) from GitHub; we use only the username, to
             suggest a nickname.
           </li>
@@ -172,6 +173,13 @@ export default function PrivacyPage() {
             the version of the text you agreed to.
           </li>
           <li>
+            <strong>Permissions</strong>, only if you tick them when you give
+            those answers. Each one is separate and off at first: emails with
+            news about PhysicsHub, tools for teachers and offers from sponsors;
+            emails inviting you to surveys and interviews; and combining your
+            answers with your activity.
+          </li>
+          <li>
             <strong>Technical data</strong> the sign-in service keeps to protect
             accounts: sign-in times and the IP address of recent sign-ins, and
             anonymous counters that stop anyone from sending too many requests.
@@ -202,9 +210,22 @@ export default function PrivacyPage() {
             totals with partners such as sponsors (for example &quot;40% are
             teachers&quot;), never for groups so small that someone could be
             recognised. We don&apos;t give partners your answers, and we
-            don&apos;t use them to decide what you see or to contact you. For
-            any other use we would ask you again. You can change or delete them
-            on your <Link href="/account">account page</Link> at any time.
+            don&apos;t use them to decide what you see. For any other use we
+            would ask you again. You can change or delete them on your{" "}
+            <Link href="/account">account page</Link> at any time.
+          </li>
+          <li>
+            <strong>Emails and combined totals</strong>: your consent, separate
+            for each one — Art. 6(1)(a). If you allow emails with news and
+            offers, or invitations to surveys and interviews, we send them
+            ourselves and may use your answers to choose who gets them (for
+            example, only teachers); sponsors never receive your address. If you
+            allow combined totals, we join your answers with the days you used a
+            simulation, the setups you saved and the presets you published, and
+            share only totals, with the same care for small groups. You can
+            withdraw each permission on your{" "}
+            <Link href="/account">account page</Link> at any time, and your
+            account works the same.
           </li>
           <li>
             <strong>Usage statistics</strong> (Google Analytics, Microsoft
@@ -283,7 +304,7 @@ export default function PrivacyPage() {
               </tr>
               <tr>
                 <td>Email delivery service</td>
-                <td>Sending sign-in links</td>
+                <td>Sending sign-in links, and the emails you allow</td>
                 <td>Your email address</td>
               </tr>
               <tr>
@@ -312,8 +333,8 @@ export default function PrivacyPage() {
             answers and active days immediately.
           </li>
           <li>
-            Answers about you: until you delete them on your account page or
-            delete your account.
+            Answers about you and permissions: until you delete them on your
+            account page or delete your account.
           </li>
           <li>
             Presets hidden after reports: until a maintainer reviews them, then

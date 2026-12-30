@@ -544,10 +544,10 @@ export async function updateDisplayName(
 
 /**
  * Which wording of the consent the user agreed to. Change it together with the
- * text in MemberDetailsForm and in the privacy policy: whoever agreed to an
+ * text in MemberDetails.tsx and in the privacy policy: whoever agreed to an
  * older one agreed to that one only.
  */
-export const CONSENT_VERSION = "2026-12-29";
+export const CONSENT_VERSION = "2026-12-30";
 
 export interface MemberDetails {
   age_band: string | null;
@@ -556,6 +556,10 @@ export interface MemberDetails {
   level: string | null;
   /** Null: asked, and nothing was given. */
   consent_version: string | null;
+  /** Separate permissions, each off until the member ticks it. */
+  allow_email: boolean;
+  allow_research: boolean;
+  allow_activity: boolean;
 }
 
 export const NO_DETAILS: MemberDetails = {
@@ -564,6 +568,9 @@ export const NO_DETAILS: MemberDetails = {
   country: null,
   level: null,
   consent_version: null,
+  allow_email: false,
+  allow_research: false,
+  allow_activity: false,
 };
 
 export async function saveMemberDetails(

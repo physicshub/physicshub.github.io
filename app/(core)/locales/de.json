@@ -274,7 +274,7 @@
   "to confirm.": "ein, um zu bestätigen.",
   "Type DELETE to confirm": "Gib DELETE ein, um zu bestätigen",
   "Delete my account": "Mein Konto löschen",
-  "We store your email (or the GitHub / Google account you sign in with) only to sign you in. It is never shown publicly, sold or used for marketing.": "Wir speichern deine E-Mail (oder das GitHub-/Google-Konto, mit dem du dich anmeldest) nur für die Anmeldung. Sie wird nie öffentlich angezeigt, verkauft oder für Marketing verwendet.",
+  "We store your email (or the GitHub / Google account you sign in with) to sign you in. It is never shown publicly or sold, and we write to you only if you allow it under “About you”.": "Wir speichern deine E-Mail (oder das GitHub- / Google-Konto, mit dem du dich anmeldest), um dich anzumelden. Sie wird nie öffentlich gezeigt oder verkauft, und wir schreiben dir nur, wenn du es unter „Über dich“ erlaubst.",
   "Data is stored with Supabase (our database provider). You can download it or delete everything at any time from this page.": "Die Daten werden bei Supabase (unserem Datenbankanbieter) gespeichert. Du kannst sie jederzeit auf dieser Seite herunterladen oder alles löschen.",
   "If you are under 16, ask a parent, guardian or teacher before creating an account.": "Wenn du unter 16 bist, frag ein Elternteil, eine erziehungsberechtigte Person oder eine Lehrkraft, bevor du ein Konto erstellst.",
   "Published": "Veröffentlicht",
@@ -892,5 +892,10 @@
   "Nice setup": "Schönes Setup",
   "Publish it, and others can try it.": "Veröffentliche es, damit andere es ausprobieren können.",
   "At least 3 characters": "Mindestens 3 Zeichen",
-  "Press and hold to blow": "Gedrückt halten, um zu pusten"
+  "Press and hold to blow": "Gedrückt halten, um zu pusten",
+  "Support us on Ko-fi": "Unterstütze uns auf Ko-fi",
+  "Only if you want, you can also allow:": "Nur wenn du möchtest, kannst du auch erlauben:",
+  "Email me news about PhysicsHub, tools for teachers and offers from sponsors. Sponsors never get my address.": "Schickt mir E-Mails mit Neuigkeiten zu PhysicsHub, Werkzeugen für Lehrkräfte und Angeboten von Sponsoren. Sponsoren erhalten nie meine Adresse.",
+  "Email me invitations to surveys and interviews that help improve PhysicsHub.": "Schickt mir Einladungen zu Umfragen und Interviews, die PhysicsHub verbessern helfen.",
+  "Combine my answers with my activity (days I used a simulation, setups I saved, presets I published) to share more detailed totals with partners.": "Verknüpft meine Antworten mit meiner Aktivität (Tage, an denen ich eine Simulation genutzt habe, gespeicherte Konfigurationen, veröffentlichte Presets), um genauere Gesamtzahlen an Partner weiterzugeben."
 }

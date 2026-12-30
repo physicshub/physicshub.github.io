@@ -289,7 +289,7 @@ const PRIVACY = [
   ],
   [
     /* i18n */ "Sign-in",
-    /* i18n */ "We store your email (or the GitHub / Google account you sign in with) only to sign you in. It is never shown publicly, sold or used for marketing.",
+    /* i18n */ "We store your email (or the GitHub / Google account you sign in with) to sign you in. It is never shown publicly or sold, and we write to you only if you allow it under “About you”.",
   ],
   [
     /* i18n */ "About you",

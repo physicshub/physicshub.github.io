@@ -245,7 +245,7 @@
   "to confirm.": "untuk mengonfirmasi.",
   "Type DELETE to confirm": "Ketik DELETE untuk mengonfirmasi",
   "Delete my account": "Hapus akun saya",
-  "We store your email (or the GitHub / Google account you sign in with) only to sign you in. It is never shown publicly, sold or used for marketing.": "Kami menyimpan email Anda (atau akun GitHub / Google yang Anda gunakan untuk masuk) hanya untuk proses masuk. Email tidak pernah ditampilkan secara publik, dijual, atau digunakan untuk pemasaran.",
+  "We store your email (or the GitHub / Google account you sign in with) to sign you in. It is never shown publicly or sold, and we write to you only if you allow it under “About you”.": "Kami menyimpan emailmu (atau akun GitHub / Google yang kamu pakai untuk masuk) agar kamu bisa masuk. Email itu tidak pernah ditampilkan ke publik atau dijual, dan kami menulis kepadamu hanya jika kamu mengizinkannya di “Tentang kamu”.",
   "Data is stored with Supabase (our database provider). You can download it or delete everything at any time from this page.": "Data disimpan di Supabase (penyedia database kami). Anda dapat mengunduhnya atau menghapus semuanya kapan saja dari halaman ini.",
   "If you are under 16, ask a parent, guardian or teacher before creating an account.": "Jika Anda berusia di bawah 16 tahun, tanyakan kepada orang tua, wali, atau guru sebelum membuat akun.",
   "Published": "Diterbitkan",
@@ -891,5 +891,10 @@
   "Nice setup": "Pengaturan yang bagus",
   "Publish it, and others can try it.": "Terbitkan, dan orang lain bisa mencobanya.",
   "At least 3 characters": "Minimal 3 karakter",
-  "Press and hold to blow": "Tekan dan tahan untuk meniup"
+  "Press and hold to blow": "Tekan dan tahan untuk meniup",
+  "Support us on Ko-fi": "Dukung kami di Ko-fi",
+  "Only if you want, you can also allow:": "Hanya jika kamu mau, kamu juga bisa mengizinkan:",
+  "Email me news about PhysicsHub, tools for teachers and offers from sponsors. Sponsors never get my address.": "Kirimi saya email tentang kabar PhysicsHub, alat untuk guru, dan penawaran dari sponsor. Sponsor tidak pernah menerima alamat saya.",
+  "Email me invitations to surveys and interviews that help improve PhysicsHub.": "Kirimi saya undangan survei dan wawancara yang membantu memperbaiki PhysicsHub.",
+  "Combine my answers with my activity (days I used a simulation, setups I saved, presets I published) to share more detailed totals with partners.": "Gabungkan jawaban saya dengan aktivitas saya (hari saya memakai simulasi, pengaturan yang disimpan, preset yang diterbitkan) untuk membagikan angka total yang lebih rinci kepada mitra."
 }

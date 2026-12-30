@@ -46,6 +46,9 @@ community layer switches itself off, so forks and local checkouts need none of t
       their consent, active days (streak), remix credits, notifications. Run it
       **before** deploying the code that uses it: without it no presets list or
       nickname can be read
+   9. `migrations/20261231000000_member_permissions.sql` — the three optional
+      permissions next to the profile answers. Run it **before** deploying the
+      code that uses it: without it no profile can be read
 3. **Auth → URL Configuration**
    - Site URL: `https://physicshub.app`
    - Redirect URLs — exactly these, no broader wildcards:
@@ -103,10 +106,16 @@ Everything is in _Table Editor → presets_:
 `member_details` holds the optional answers of members aged 16 or more, each
 with the consent it was given under (`consent_version`, `consented_at`). What
 that consent allows is in the privacy policy: knowing who the site is for, and
-sharing **totals**. So:
+sharing **totals**. Three columns hold separate permissions, off by default:
+`allow_email` (news and sponsors' offers), `allow_research` (surveys and
+interviews) and `allow_activity` (totals combined with active days, saved setups
+and published presets). So:
 
-- never export single rows to anyone, and never join them to emails to write to
-  people: that is another purpose, which needs its own question;
+- never export single rows to anyone;
+- join them to emails only for members with `allow_email` or `allow_research`,
+  each for its own purpose. Read the list again before every sending, because a
+  permission can be withdrawn, and put a way to unsubscribe in every email;
+- join them to activity only for members with `allow_activity`;
 - a new purpose means a new wording, a new `CONSENT_VERSION`
   (`app/(core)/lib/community.ts`) and a new question: old answers keep the old
   version and can't be reused for it.

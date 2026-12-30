@@ -6,11 +6,16 @@ import { useState } from "react";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faDiscord, faGithub } from "@fortawesome/free-brands-svg-icons";
+import { faMugHot } from "@fortawesome/free-solid-svg-icons";
 import ContributorsSection from "../../../(core)/components/ContributorsSection.jsx";
 import FaqSection from "../../../(core)/components/FaqSection.jsx";
 import Flag from "../../../(core)/components/Flag.jsx";
 import { Glyph } from "../../../(core)/components/HeaderNav.jsx";
-import { DISCORD_URL, REPO_URL } from "../../../(core)/constants/site.js";
+import {
+  DISCORD_URL,
+  KOFI_URL,
+  REPO_URL,
+} from "../../../(core)/constants/site.js";
 import { useFeedback } from "../../../(core)/context/FeedbackProvider";
 import useTranslation from "../../../(core)/hooks/useTranslation.ts";
 import { FAQ, SETUP } from "./content.js";
@@ -450,6 +455,15 @@ export default function Contribute({ locales }) {
           >
             {t("Send feedback")}
           </button>
+          <a
+            href={KOFI_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="ph-btn ph-btn--ghost"
+          >
+            <FontAwesomeIcon icon={faMugHot} aria-hidden="true" />
+            {t("Support us on Ko-fi")}
+          </a>
         </div>
       </section>
     </div>

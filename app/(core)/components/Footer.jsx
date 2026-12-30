@@ -5,11 +5,12 @@
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faDiscord, faXTwitter } from "@fortawesome/free-brands-svg-icons";
+import { faMugHot } from "@fortawesome/free-solid-svg-icons";
 import BackToTopButton from "./BackToTop";
 import GitHubStars from "./GitHubStars.jsx";
 import { Glyph, PROJECT, SECTIONS } from "./HeaderNav.jsx";
 import { Logo } from "./Logo";
-import { DISCORD_URL, REPO_URL } from "../constants/site.js";
+import { DISCORD_URL, KOFI_URL, REPO_URL } from "../constants/site.js";
 import { useFeedback } from "../context/FeedbackProvider";
 import { reopenAnalyticsQuestion } from "../hooks/useAnalyticsConsent";
 import useCurriculum from "../hooks/useCurriculum.ts";
@@ -51,6 +52,15 @@ export default function Footer() {
               <FontAwesomeIcon icon={icon} aria-hidden="true" />
             </a>
           ))}
+          <a
+            href={KOFI_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="ph-btn ph-btn--ghost ph-btn--sm"
+          >
+            <FontAwesomeIcon icon={faMugHot} aria-hidden="true" />
+            {t("Support us on Ko-fi")}
+          </a>
         </div>
       </div>
       <div className="footer-content">

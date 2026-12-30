@@ -297,7 +297,7 @@
   "to confirm.": "to confirm.",
   "Type DELETE to confirm": "Type DELETE to confirm",
   "Delete my account": "Delete my account",
-  "We store your email (or the GitHub / Google account you sign in with) only to sign you in. It is never shown publicly, sold or used for marketing.": "We store your email (or the GitHub / Google account you sign in with) only to sign you in. It is never shown publicly, sold or used for marketing.",
+  "We store your email (or the GitHub / Google account you sign in with) to sign you in. It is never shown publicly or sold, and we write to you only if you allow it under “About you”.": "We store your email (or the GitHub / Google account you sign in with) to sign you in. It is never shown publicly or sold, and we write to you only if you allow it under “About you”.",
   "Data is stored with Supabase (our database provider). You can download it or delete everything at any time from this page.": "Data is stored with Supabase (our database provider). You can download it or delete everything at any time from this page.",
   "If you are under 16, ask a parent, guardian or teacher before creating an account.": "If you are under 16, ask a parent, guardian or teacher before creating an account.",
   "Published": "Published",
@@ -902,5 +902,10 @@
   "Nice setup": "Nice setup",
   "Publish it, and others can try it.": "Publish it, and others can try it.",
   "At least 3 characters": "At least 3 characters",
-  "Press and hold to blow": "Press and hold to blow"
+  "Press and hold to blow": "Press and hold to blow",
+  "Support us on Ko-fi": "Support us on Ko-fi",
+  "Only if you want, you can also allow:": "Only if you want, you can also allow:",
+  "Email me news about PhysicsHub, tools for teachers and offers from sponsors. Sponsors never get my address.": "Email me news about PhysicsHub, tools for teachers and offers from sponsors. Sponsors never get my address.",
+  "Email me invitations to surveys and interviews that help improve PhysicsHub.": "Email me invitations to surveys and interviews that help improve PhysicsHub.",
+  "Combine my answers with my activity (days I used a simulation, setups I saved, presets I published) to share more detailed totals with partners.": "Combine my answers with my activity (days I used a simulation, setups I saved, presets I published) to share more detailed totals with partners."
 }
