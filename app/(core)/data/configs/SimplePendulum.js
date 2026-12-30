@@ -1,3 +1,5 @@
+import { pendulumPeriod, pendulumPeriodAt } from "../../engine/formulas.js";
+
 // app/data/configs/SimplePendulum.js
 
 // Valori iniziali della simulazione (SI)
@@ -42,14 +44,15 @@ export const INPUT_FIELDS = [
     symbol: "g",
     unit: "m/s²",
     type: "number",
-    min: 1,
-    max: 20,
+    min: 0,
+    max: 25,
     step: 0.1,
   },
   {
     name: "damping",
     label: "Damping",
     symbol: "b",
+    unit: "s⁻¹",
     type: "number",
     min: 0,
     max: 1,
@@ -61,8 +64,8 @@ export const INPUT_FIELDS = [
     symbol: "θ₀",
     unit: "°",
     type: "number",
-    min: -90,
-    max: 90,
+    min: -170,
+    max: 170,
     step: 1,
   },
   {
@@ -92,18 +95,31 @@ export const INPUT_FIELDS = [
   },
 ];
 
-// Mapper per SimInfoPanel
-// Riceve { angle [rad], angleVelocity [rad/s], length [m] } e { gravity [m/s²] }
-export const SimInfoMapper = (bodyState) => {
-  const angle = (bodyState.angleRad * 180) / Math.PI;
+export const SimInfoMapper = (state, { gravity, tension }) => {
+  const { kineticEnergy, potentialEnergy, mass, length } = state;
+  const energy = kineticEnergy + potentialEnergy;
+
+  // The swing turns back where all the energy is potential: E = mgL(1 − cos θₘₐₓ).
+  const cosMax = gravity > 0 ? 1 - energy / (mass * gravity * length) : 1;
+  const swings = gravity > 0 && cosMax > -1;
+  const amplitude = swings ? Math.acos(Math.min(1, cosMax)) : 0;
 
   return {
-    Angle: `${angle.toFixed(1)}°`,
-    "Angular Velocity": `${bodyState.angularVel.toFixed(2)} rad/s`,
-    Height: `${bodyState.height.toFixed(2)} m`,
-    Speed: `${bodyState.velocity.mag().toFixed(2)} m/s`,
-    KE: `${bodyState.kineticEnergy.toFixed(2)} J`,
-    PE: `${bodyState.potentialEnergy.toFixed(2)} J`,
-    "Total E": `${(bodyState.kineticEnergy + bodyState.potentialEnergy).toFixed(2)} J`,
+    "θ (angle)": `${((state.angleRad * 180) / Math.PI).toFixed(1)}°`,
+    "θₘₐₓ (amplitude)": swings
+      ? `${((amplitude * 180) / Math.PI).toFixed(1)}°`
+      : "– (goes all the way round)",
+    "T (small swings, 2π√(L/g))":
+      gravity > 0 ? `${pendulumPeriod(length, gravity).toFixed(3)} s` : "–",
+    "T (at this amplitude)": swings
+      ? `${pendulumPeriodAt(length, gravity, amplitude).toFixed(3)} s`
+      : "–",
+    "ω (angular velocity)": `${state.angularVel.toFixed(2)} rad/s`,
+    "v (speed)": `${state.velocity.mag().toFixed(2)} m/s`,
+    "h (above the lowest point)": `${state.height.toFixed(2)} m`,
+    "Fₜ (tension)": `${tension.toFixed(2)} N`,
+    "Eₖ (kinetic energy)": `${kineticEnergy.toFixed(2)} J`,
+    "Eₚ (potential energy)": `${potentialEnergy.toFixed(2)} J`,
+    "Eₜₒₜ (total energy)": `${energy.toFixed(2)} J`,
   };
 };

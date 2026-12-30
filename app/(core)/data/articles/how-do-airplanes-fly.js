@@ -143,7 +143,7 @@ export const airplanesFlyBlog = {
             type: "list",
             ordered: false,
             items: [
-              "See what air resistance does to a moving object in the [Projectile & Parabolic Motion simulation](/simulations/ParabolicMotion) by turning on drag and wind.",
+              "See what air resistance does to a moving object in the [Projectile Motion simulation](/simulations/ParabolicMotion) by turning on drag and wind.",
               "How drag limits speed: [Free fall and air resistance](/blog/ball-free-fall-comprehensive-guide).",
               "Balancing forces on a slope: [Inclined plane forces](/blog/inclined-plane-forces).",
               "Why do astronauts float? Another force-balance puzzle: [Why do astronauts float in space?](/blog/why-do-astronauts-float-in-space)",

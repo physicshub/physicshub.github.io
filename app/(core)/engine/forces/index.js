@@ -105,6 +105,9 @@ export const Wind = (options = {}) =>
     return { x: strength * (o.perMass ? body.params.mass : 1), y: 0 };
   });
 
+/** Mean of e^−s for s from 0 to `x`. */
+const meanDecay = (x) => (x < 1e-9 ? 1 : -Math.expm1(-x) / x);
+
 /**
  * Fluid drag opposing velocity.
  * @param {object} options
@@ -117,7 +120,12 @@ export const Drag = (options = {}) =>
     if (c <= 0) return null;
     const speed = body.speed;
     if (speed < 1e-4) return null;
-    const magnitude = o.linear ? c * speed : c * speed * speed;
+    // The mean over the step of the exact solution (v decays as 1/t, or as e^−t if
+    // linear): taken only at its start, a strong drag would reverse the motion.
+    const strength = (c * (o.linear ? 1 : speed) * ctx.dt) / body.params.mass;
+    const magnitude = o.linear
+      ? c * speed * meanDecay(strength)
+      : (c * speed * speed) / (1 + strength);
     return {
       x: (-body.state.velocity.x / speed) * magnitude,
       y: (-body.state.velocity.y / speed) * magnitude,
@@ -256,10 +264,12 @@ export const Damping = (options = {}) =>
   makeForce("damping", options, (body, ctx, o) => {
     const c = resolveNumber(o.c, 0, ctx);
     if (c <= 0) return null;
-    const scale = o.perMass ? body.params.mass : 1;
+    const rate = o.perMass ? c : c / body.params.mass;
+    // As for Drag: the mean over the step, so heavy damping never overshoots.
+    const strength = rate * body.params.mass * meanDecay(rate * ctx.dt);
     return {
-      x: -c * body.state.velocity.x * scale,
-      y: -c * body.state.velocity.y * scale,
+      x: -strength * body.state.velocity.x,
+      y: -strength * body.state.velocity.y,
     };
   });
 

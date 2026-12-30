@@ -6,6 +6,8 @@ import {
   SpeedLimit,
   Bounds,
   Vectors,
+  toScreen,
+  SCENE_COLORS,
 } from "../app/(core)/engine/index.js";
 import { toMeters, screenYToPhysicsY } from "../app/(core)/constants/Utils.js";
 import {
@@ -24,7 +26,10 @@ import {
 export default createSimulation({
   config: { INITIAL_INPUTS, INPUT_FIELDS, SimInfoMapper },
 
-  build({ world, p, inputs, bounds }) {
+  build({ world, inputs, bounds, refs }) {
+    // Until the pointer enters the canvas there is still something to chase.
+    refs.target = { x: bounds.width * 0.75, y: bounds.height * 0.7 };
+
     const ball = world.addBody({
       label: "ball",
       mass: 1,
@@ -38,10 +43,7 @@ export default createSimulation({
 
     world.add(
       PointAttraction({
-        center: () => ({
-          x: toMeters(p.mouseX),
-          y: screenYToPhysicsY(p.mouseY),
-        }),
+        center: () => refs.target,
         strength: () => inputs.acceleration,
         falloff: "constant",
         label: "applied",
@@ -56,17 +58,30 @@ export default createSimulation({
         scale: 10,
       }),
 
-      crosshair(p)
+      crosshair(refs)
     );
 
     return { ball };
   },
 
-  info({ handles, inputs }) {
+  // The target stays where the pointer left the canvas, so adjusting a slider
+  // doesn't drag the ball away.
+  update({ p, refs }) {
+    const { mouseX: x, mouseY: y } = p;
+    if (x > 0 && x < p.width && y > 0 && y < p.height)
+      refs.target = { x: toMeters(x), y: screenYToPhysicsY(y) };
+  },
+
+  info({ handles, inputs, refs }) {
+    const { position, velocity } = handles.ball.state;
     return {
       state: {
-        position: handles.ball.state.position,
-        velocity: handles.ball.state.velocity,
+        position,
+        velocity,
+        distance: Math.hypot(
+          refs.target.x - position.x,
+          refs.target.y - position.y
+        ),
         acceleration: inputs.acceleration,
         maxspeed: inputs.maxspeed,
       },
@@ -76,17 +91,18 @@ export default createSimulation({
 });
 
 /** Marks the target the ball is accelerating toward. */
-function crosshair(p) {
+function crosshair(refs) {
   return {
     zIndex: 12,
-    render() {
+    render({ p }) {
+      const { x, y } = toScreen(refs.target);
       p.push();
       p.noFill();
-      p.stroke(255, 255, 255, 100);
+      p.stroke(SCENE_COLORS.guide);
       p.strokeWeight(2);
-      p.circle(p.mouseX, p.mouseY, 20);
-      p.line(p.mouseX - 10, p.mouseY, p.mouseX + 10, p.mouseY);
-      p.line(p.mouseX, p.mouseY - 10, p.mouseX, p.mouseY + 10);
+      p.circle(x, y, 20);
+      p.line(x - 10, y, x + 10, y);
+      p.line(x, y - 10, x, y + 10);
       p.pop();
     },
   };

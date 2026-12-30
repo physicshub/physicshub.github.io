@@ -147,7 +147,7 @@ export const circularMotionBlog = {
             ordered: false,
             items: [
               "Change radius and speed in the [Circular Motion simulation](/simulations/CircularMotion).",
-              "The same circle drives sine and cosine: [Trigonometric Circle simulation](/simulations/TrigonometricCircle).",
+              "The same circle drives sine and cosine: [Unit Circle simulation](/simulations/TrigonometricCircle).",
               "A pendulum bob moves on a circular arc: [How does a pendulum work?](/blog/physics-of-pendulum-explained).",
               "Splitting acceleration into components: [Vectors: components, addition, dot and cross products](/blog/comprehensive-guide-to-vector-operations).",
             ],

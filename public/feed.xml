@@ -5,15 +5,43 @@
   <link href="https://physicshub.app/feed.xml" rel="self" />
   <link href="https://physicshub.app/blog" />
   <id>https://physicshub.app/blog</id>
-  <updated>2026-09-24T00:00:00Z</updated>
+  <updated>2026-12-30T00:00:00Z</updated>
   <author><name>PhysicsHub</name><uri>https://physicshub.app/</uri></author>
+  <entry>
+    <title>How do you simulate a pendulum in code?</title>
+    <link href="https://physicshub.app/blog/simulating-a-pendulum-in-code" />
+    <id>https://physicshub.app/blog/simulating-a-pendulum-in-code</id>
+    <published>2026-09-23T00:00:00Z</published>
+    <updated>2026-12-30T00:00:00Z</updated>
+    <summary>Turn the pendulum equation into a state you can step forward in time. Compare explicit Euler, semi-implicit Euler and RK4 with real energy-drift numbers, in JavaScript.</summary>
+    <author><name>PhysicsHub Community</name></author>
+    <category term="University" />
+    <category term="Advanced" />
+    <category term="Physics" />
+    <category term="Oscillations" />
+    <category term="Programming" />
+  </entry>
+  <entry>
+    <title>What are Kirchhoff's circuit laws?</title>
+    <link href="https://physicshub.app/blog/kirchhoffs-circuit-laws-explained" />
+    <id>https://physicshub.app/blog/kirchhoffs-circuit-laws-explained</id>
+    <published>2026-09-11T00:00:00Z</published>
+    <updated>2026-12-29T00:00:00Z</updated>
+    <summary>Kirchhoff's laws: the currents at a junction balance, and the voltages around a loop add to zero. Sign rules and a worked two-loop circuit, with a simulation.</summary>
+    <author><name>PhysicsHub Community</name></author>
+    <category term="High School" />
+    <category term="Extended" />
+    <category term="Physics" />
+    <category term="Electromagnetism" />
+    <category term="Energy" />
+  </entry>
   <entry>
     <title>Class 12 Physics Complete Guide – All Chapters with Formulas &amp; Examples</title>
     <link href="https://physicshub.app/blog/class-12-physics-complete-guide" />
     <id>https://physicshub.app/blog/class-12-physics-complete-guide</id>
     <published>2026-03-09T00:00:00Z</published>
-    <updated>2026-09-24T00:00:00Z</updated>
-    <summary>Class 12 Physics (CBSE 2025–26) chapter by chapter: clear explanations, key formulas, derivations and exam strategy from electrostatics to semiconductors.</summary>
+    <updated>2026-12-27T00:00:00Z</updated>
+    <summary>Class 12 Physics (CBSE 2025–26) has 14 chapters in 9 units. Every chapter explained, with key formulas, derivations, worked examples and exam strategy.</summary>
     <author><name>PhysicsHub Community</name></author>
     <category term="High School" />
     <category term="Extended" />
@@ -22,6 +50,51 @@
     <category term="Optics" />
     <category term="Quantum" />
     <category term="Waves" />
+  </entry>
+  <entry>
+    <title>How does free fall work?</title>
+    <link href="https://physicshub.app/blog/ball-free-fall-comprehensive-guide" />
+    <id>https://physicshub.app/blog/ball-free-fall-comprehensive-guide</id>
+    <published>2026-01-24T00:00:00Z</published>
+    <updated>2026-12-27T00:00:00Z</updated>
+    <summary>In free fall every object accelerates at g ≈ 9.81 m/s², whatever its mass. Equations, gravity on other worlds, and how air resistance sets terminal velocity.</summary>
+    <author><name>PhysicsHub Community</name></author>
+    <category term="High School" />
+    <category term="Core" />
+    <category term="Physics" />
+    <category term="Gravity" />
+    <category term="Kinematics" />
+    <category term="Acceleration" />
+  </entry>
+  <entry>
+    <title>How does a pendulum work?</title>
+    <link href="https://physicshub.app/blog/physics-of-pendulum-explained" />
+    <id>https://physicshub.app/blog/physics-of-pendulum-explained</id>
+    <published>2026-01-26T00:00:00Z</published>
+    <updated>2026-12-27T00:00:00Z</updated>
+    <summary>A pendulum's period depends only on its length and gravity, not its mass: T = 2π√(L/g). The physics of the swing, energy and damping, with a simulation.</summary>
+    <author><name>PhysicsHub Community</name></author>
+    <category term="High School" />
+    <category term="Extended" />
+    <category term="Physics" />
+    <category term="Oscillations" />
+    <category term="Energy" />
+  </entry>
+  <entry>
+    <title>What is the three-body problem in physics?</title>
+    <link href="https://physicshub.app/blog/physics-behind-three-body-problem" />
+    <id>https://physicshub.app/blog/physics-behind-three-body-problem</id>
+    <published>2026-04-20T00:00:00Z</published>
+    <updated>2026-12-27T00:00:00Z</updated>
+    <summary>The three-body problem asks how three masses move under each other's gravity. Why it has no general formula, why it is chaotic, and what Netflix gets right.</summary>
+    <author><name>PhysicsHub Community</name></author>
+    <category term="University" />
+    <category term="Advanced" />
+    <category term="Physics" />
+    <category term="Gravity" />
+    <category term="Dynamics" />
+    <category term="Relativity" />
+    <category term="Animations" />
   </entry>
   <entry>
     <title>Why is the sky blue?</title>
@@ -211,21 +284,6 @@
     <category term="Programming" />
   </entry>
   <entry>
-    <title>How does free fall work?</title>
-    <link href="https://physicshub.app/blog/ball-free-fall-comprehensive-guide" />
-    <id>https://physicshub.app/blog/ball-free-fall-comprehensive-guide</id>
-    <published>2026-01-24T00:00:00Z</published>
-    <updated>2026-09-23T00:00:00Z</updated>
-    <summary>In free fall every object accelerates at g ≈ 9.81 m/s², whatever its mass. Equations, gravity on other worlds, and how air resistance sets terminal velocity.</summary>
-    <author><name>PhysicsHub Community</name></author>
-    <category term="High School" />
-    <category term="Core" />
-    <category term="Physics" />
-    <category term="Gravity" />
-    <category term="Kinematics" />
-    <category term="Acceleration" />
-  </entry>
-  <entry>
     <title>How do you code air resistance?</title>
     <link href="https://physicshub.app/blog/simulating-air-resistance-in-code" />
     <id>https://physicshub.app/blog/simulating-air-resistance-in-code</id>
@@ -237,34 +295,6 @@
     <category term="Extended" />
     <category term="Physics" />
     <category term="Gravity" />
-    <category term="Programming" />
-  </entry>
-  <entry>
-    <title>How does a pendulum work?</title>
-    <link href="https://physicshub.app/blog/physics-of-pendulum-explained" />
-    <id>https://physicshub.app/blog/physics-of-pendulum-explained</id>
-    <published>2026-01-26T00:00:00Z</published>
-    <updated>2026-09-23T00:00:00Z</updated>
-    <summary>A pendulum's period depends only on its length and gravity, not its mass: T = 2π√(L/g). The physics of the swing, energy and damping, with a simulation.</summary>
-    <author><name>PhysicsHub Community</name></author>
-    <category term="High School" />
-    <category term="Extended" />
-    <category term="Physics" />
-    <category term="Oscillations" />
-    <category term="Energy" />
-  </entry>
-  <entry>
-    <title>How do you simulate a pendulum in code?</title>
-    <link href="https://physicshub.app/blog/simulating-a-pendulum-in-code" />
-    <id>https://physicshub.app/blog/simulating-a-pendulum-in-code</id>
-    <published>2026-09-23T00:00:00Z</published>
-    <updated>2026-09-23T00:00:00Z</updated>
-    <summary>Turn the pendulum equation into a state you can step forward in time. Compare explicit Euler, semi-implicit Euler and RK4 with real energy-drift numbers, in JavaScript.</summary>
-    <author><name>PhysicsHub Community</name></author>
-    <category term="University" />
-    <category term="Advanced" />
-    <category term="Physics" />
-    <category term="Oscillations" />
     <category term="Programming" />
   </entry>
   <entry>
@@ -280,20 +310,6 @@
     <category term="Physics" />
     <category term="Optics" />
     <category term="Vectors" />
-  </entry>
-  <entry>
-    <title>Kirchhoff's Circuit Laws Explained</title>
-    <link href="https://physicshub.app/blog/kirchhoffs-circuit-laws-explained" />
-    <id>https://physicshub.app/blog/kirchhoffs-circuit-laws-explained</id>
-    <published>2026-09-11T00:00:00Z</published>
-    <updated>2026-09-11T00:00:00Z</updated>
-    <summary>Why current splits at a junction and why voltages around a loop always add to zero — with a fully worked two-loop network, sign conventions that actually survive contact with a problem, and the nodal method the simulation uses to solve any circuit you build.</summary>
-    <author><name>PhysicsHub Community</name></author>
-    <category term="High School" />
-    <category term="Extended" />
-    <category term="Physics" />
-    <category term="Electromagnetism" />
-    <category term="Energy" />
   </entry>
   <entry>
     <title>Vectors: components, addition, dot and cross products</title>
@@ -353,22 +369,6 @@
     <category term="Kinematics" />
     <category term="Gravity" />
     <category term="Acceleration" />
-  </entry>
-  <entry>
-    <title>The Three-Body Problem: The Equation That Broke Physics</title>
-    <link href="https://physicshub.app/blog/physics-behind-three-body-problem" />
-    <id>https://physicshub.app/blog/physics-behind-three-body-problem</id>
-    <published>2026-04-20T00:00:00Z</published>
-    <updated>2026-09-06T00:00:00Z</updated>
-    <summary>Two bodies under gravity are perfectly predictable; three are chaotic. Why the three-body problem has no formula — and what the Netflix show gets right.</summary>
-    <author><name>PhysicsHub Community</name></author>
-    <category term="University" />
-    <category term="Advanced" />
-    <category term="Physics" />
-    <category term="Gravity" />
-    <category term="Dynamics" />
-    <category term="Relativity" />
-    <category term="Animations" />
   </entry>
   <entry>
     <title>How Two Sliding Blocks Compute π — The Most Surprising Result in Physics</title>

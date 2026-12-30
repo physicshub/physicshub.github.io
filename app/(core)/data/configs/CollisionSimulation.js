@@ -54,7 +54,7 @@ export const INPUT_FIELDS = [
   // Velocity controls
   {
     name: "velocity1",
-    label: "Ball 1 velocity",
+    label: "Ball 1 velocity, to the right",
     symbol: "u₁",
     unit: "m/s",
     type: "number",
@@ -66,7 +66,7 @@ export const INPUT_FIELDS = [
 
   {
     name: "velocity2",
-    label: "Ball 2 velocity",
+    label: "Ball 2 velocity, to the left",
     symbol: "u₂",
     unit: "m/s",
     type: "number",
@@ -84,7 +84,7 @@ export const INPUT_FIELDS = [
     type: "number",
     min: 0,
     max: 1,
-    step: 0.1,
+    step: 0.05,
     placeholder: "0 to 1",
   },
 
@@ -116,57 +116,40 @@ export const INPUT_FIELDS = [
   },
 ];
 
-// Maps simulation data
-// for SimInfoPanel
-export const SimInfoMapper = ({ body1, body2, initialState }) => {
-  // Initial velocities
-  const u1 = Math.abs(initialState?.u1 ?? 0);
-
-  const u2 = Math.abs(initialState?.u2 ?? 0);
-
-  // Mass values
+/**
+ * Signed velocities, rightwards positive. Before the first hit "before" is what the
+ * balls are doing now and "after" is still to come.
+ */
+export const SimInfoMapper = ({ body1, body2, hit }) => {
   const m1 = body1.params.mass;
   const m2 = body2.params.mass;
-
-  // Coefficient of restitution
-  const e = body1.params.restitution;
-
-  // Current velocities
   const v1 = body1.state.velocity.x;
-
   const v2 = body2.state.velocity.x;
 
-  // Linear momentum
-  const p1 = body1.params.mass * v1;
-
-  const p2 = body2.params.mass * v2;
-
-  // Kinetic energy
-  const ke1 = 0.5 * body1.params.mass * v1 * v1;
-
-  const ke2 = 0.5 * body2.params.mass * v2 * v2;
+  const momentum = ([a, b]) => m1 * a + m2 * b;
+  const energy = ([a, b]) => 0.5 * (m1 * a * a + m2 * b * b);
+  const change = (value, unit) =>
+    hit
+      ? `${value(hit.before).toFixed(2)} → ${value(hit.after).toFixed(2)} ${unit}`
+      : `${value([v1, v2]).toFixed(2)} → … ${unit}`;
+  const lost =
+    hit && energy(hit.before) > 0
+      ? 1 - energy(hit.after) / energy(hit.before)
+      : null;
 
   return {
-    "m₁ (mass)": `${m1.toFixed(2)} kg`,
-
-    "m₂ (mass)": `${m2.toFixed(2)} kg`,
-
-    "e (restitution)": `${e.toFixed(2)}`,
-
-    "u₁ (initial velocity)": `${u1.toFixed(2)} m/s`,
-
-    "u₂ (initial velocity)": `${u2.toFixed(2)} m/s`,
-
-    "v₁ (current velocity)": `${v1.toFixed(2)} m/s`,
-
-    "v₂ (current velocity)": `${v2.toFixed(2)} m/s`,
-
-    "p₁ (momentum)": `${p1.toFixed(2)} kg·m/s`,
-
-    "p₂ (momentum)": `${p2.toFixed(2)} kg·m/s`,
-
-    "KE₁": `${ke1.toFixed(2)} J`,
-
-    "KE₂": `${ke2.toFixed(2)} J`,
+    "v₁ (velocity)": `${v1.toFixed(2)} m/s`,
+    "v₂ (velocity)": `${v2.toFixed(2)} m/s`,
+    "p₁ (momentum)": `${(m1 * v1).toFixed(2)} kg·m/s`,
+    "p₂ (momentum)": `${(m2 * v2).toFixed(2)} kg·m/s`,
+    "Eₖ₁ (kinetic energy)": `${(0.5 * m1 * v1 * v1).toFixed(2)} J`,
+    "Eₖ₂ (kinetic energy)": `${(0.5 * m2 * v2 * v2).toFixed(2)} J`,
+    "v₁, last collision": change(([a]) => a, "m/s"),
+    "v₂, last collision": change(([, b]) => b, "m/s"),
+    "Total momentum, last collision": change(momentum, "kg·m/s"),
+    "Total kinetic energy, last collision": change(energy, "J"),
+    "Kinetic energy lost":
+      lost === null ? "–" : `${Math.max(0, lost * 100).toFixed(0)} %`,
+    "Centre-of-mass velocity": `${((m1 * v1 + m2 * v2) / (m1 + m2)).toFixed(2)} m/s`,
   };
 };

@@ -66,11 +66,14 @@ export const useTranslation = (lang?: string): UseTranslationResult => {
   }, [lang]);
 
   useEffect(() => {
+    // A slower load for the previous language must not overwrite this one.
+    let stale = false;
     const loadData = async () => {
       setReady(false);
       try {
         // Load meta.json
         const metaModule = await import("../locales/meta.json");
+        if (stale) return;
         const meta = metaModule.default as MetaConfig;
         setMetaConfig(meta);
 
@@ -79,12 +82,14 @@ export const useTranslation = (lang?: string): UseTranslationResult => {
         const langToLoad = currentMeta?.completed ? language : DEFAULT_LANG;
 
         const transModule = await import(`../locales/${langToLoad}.json`);
+        if (stale) return;
         // Spread into a new object so React always sees a new reference,
         // even when two different languages resolve to the same cached module
         // (e.g. en → es both load en.json).
         setTranslations({ ...transModule.default });
         setReady(true);
       } catch (error) {
+        if (stale) return;
         console.error(`Error loading translations for ${language}`, error);
 
         // Fallback to English
@@ -92,6 +97,7 @@ export const useTranslation = (lang?: string): UseTranslationResult => {
           const fallbackModule = await import(
             `../locales/${DEFAULT_LANG}.json`
           );
+          if (stale) return;
           setTranslations({ ...fallbackModule.default });
           setReady(true);
         } catch (e) {
@@ -104,6 +110,9 @@ export const useTranslation = (lang?: string): UseTranslationResult => {
     };
 
     loadData();
+    return () => {
+      stale = true;
+    };
   }, [language]);
 
   // After React commits fresh English strings to the DOM for fallback languages,

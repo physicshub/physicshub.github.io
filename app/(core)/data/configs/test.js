@@ -9,7 +9,6 @@ export const INITIAL_INPUTS = {
   frictionMu: 0, // coefficiente di attrito dinamico
   numBodies: 20, // numero di corpi per benchmarking
   trailEnabled: true,
-  color: "#ff0000",
 };
 
 export const INPUT_FIELDS = [

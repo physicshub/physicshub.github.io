@@ -48,17 +48,16 @@ export const INPUT_FIELDS = [
 ];
 
 export const SimInfoMapper = (state) => {
-  const { position, velocity, acceleration, maxspeed } = state;
+  const { position, velocity, distance, acceleration, maxspeed } = state;
+  const speed = velocity.mag();
 
   return {
-    "s(x, y) (position)": position
-      ? `(${position.x.toFixed(2)}, ${position.y.toFixed(2)}) m`
-      : "-",
-    "v(x, y) (velocity xy)": velocity
-      ? `(${velocity.x.toFixed(2)}, ${velocity.y.toFixed(2)}) m/s`
-      : "-",
-    "v (velocity)": velocity ? velocity.mag().toFixed(2) + " m/s" : "-",
-    "a (acceleration)": acceleration.toFixed(3) + " m/s²",
-    "vₘₐₓ (max speed)": maxspeed.toFixed(2) + " m/s",
+    "s(x, y) (position)": `(${position.x.toFixed(2)}, ${position.y.toFixed(2)}) m`,
+    "Distance to the target": `${distance.toFixed(2)} m`,
+    "v(x, y) (velocity xy)": `(${velocity.x.toFixed(2)}, ${velocity.y.toFixed(2)}) m/s`,
+    "v (speed)": `${speed.toFixed(2)} m/s`,
+    "a (acceleration)": `${acceleration.toFixed(2)} m/s²`,
+    // At the limit the pull can still turn the ball, but no longer speed it up.
+    "Speed limit": speed >= maxspeed - 1e-3 ? "reached" : "not reached",
   };
 };

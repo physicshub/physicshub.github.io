@@ -1,90 +1,97 @@
-// app/components/ContributorsSection.jsx
 "use client";
-import React, { useEffect, useState } from "react";
+// Everyone with a commit in the repository, from the GitHub API. Until the list
+// arrives the grid holds as many empty cards as there are people (useRepoStats),
+// each a real .contributor-card with bars for text, so nothing moves.
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import useTranslation from "../hooks/useTranslation.ts";
 import useRepoStats from "../hooks/useRepoStats.ts";
-import {
-  ContributorsGridSkeleton,
-  FALLBACK_CONTRIBUTOR_COUNT,
-} from "./ContributorsSectionSkeleton.tsx";
+import { REPO_URL } from "../constants/site.js";
+
+const PAGE = 100;
+// On a first visit, before GitHub has told the number of contributors.
+const FALLBACK_COUNT = 12;
+
+async function getContributors() {
+  const all = [];
+  for (let page = 1; ; page++) {
+    const res = await fetch(
+      `https://api.github.com/repos/physicshub/physicshub.github.io/contributors?per_page=${PAGE}&page=${page}`
+    );
+    if (!res.ok) throw new Error(`GitHub API: ${res.status}`);
+    const batch = await res.json();
+    all.push(...batch);
+    if (batch.length < PAGE) return all.filter((c) => c.type !== "Bot");
+  }
+}
+
+const Bar = ({ width }) => (
+  <span className="contributor-bar" style={{ width }}>
+    &nbsp;
+  </span>
+);
 
 export default function ContributorsSection() {
-  const [contributors, setContributors] = useState([]);
-  const [loaded, setLoaded] = useState(false);
-  // The header badge already fetched the head-count, so the title and the
-  // placeholder grid can be sized before this list arrives.
+  const { t } = useTranslation();
   const { contributors: knownCount } = useRepoStats();
-  const { t, meta } = useTranslation();
-  const isCompleted = meta?.completed || false;
+  const [people, setPeople] = useState(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    async function getContributors(page = 1) {
-      const res = await fetch(
-        `https://api.github.com/repos/physicshub/physicshub.github.io/contributors?per_page=100&page=${page}`
-      );
-      return res.ok ? res.json() : [];
-    }
-
-    async function getAllContributors() {
-      let all = [];
-      let page = 1;
-      let batch = [];
-
-      do {
-        batch = await getContributors(page);
-        all = all.concat(batch);
-        page++;
-      } while (batch.length > 0);
-
-      return all;
-    }
-
-    getAllContributors()
-      .then(setContributors)
-      .catch(() => {})
-      .finally(() => setLoaded(true));
+    getContributors()
+      .then(setPeople)
+      .catch(() => setFailed(true));
   }, []);
 
-  const total = contributors.length || knownCount;
-
   return (
-    <div
-      className={`contributors-section ${isCompleted ? "notranslate" : ""}`}
-      id="contributors"
-    >
-      <h2 className="title text-2xl">
-        {t("Project Contributors")} {`(${total ? total : "-"})`}
+    <section id="contributors" aria-busy={!people && !failed}>
+      <h2>
+        {t("Project Contributors")} ({people?.length ?? knownCount ?? "–"})
       </h2>
-      <div className="contributors-grid">
-        {!loaded && (
-          <ContributorsGridSkeleton
-            count={knownCount ?? FALLBACK_CONTRIBUTOR_COUNT}
-          />
-        )}
-        {contributors.map((c) => (
-          <div key={c.id} className="contributor-card">
-            <a href={c.html_url} target="_blank" rel="noopener noreferrer">
-              <Image
-                src={c.avatar_url}
-                alt={c.login}
-                className="contributor-avatar"
-                width={50}
-                height={50}
-              />
-            </a>
-            <div className="contributor-info">
-              <p className="contributor-name" translate="no">
-                {c.login}
-              </p>
-              <p className="contributor-data">
-                {c.contributions}{" "}
-                {c.contributions === 1 ? t("commit") : t("commits")}
-              </p>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
+      {failed ? (
+        <p className="pj-lead">
+          {t("GitHub did not send the list.")}{" "}
+          <a href={`${REPO_URL}/graphs/contributors`}>
+            {t("See it on GitHub")}
+          </a>
+        </p>
+      ) : (
+        <ul className="contributors-grid">
+          {people
+            ? people.map((c) => (
+                <li key={c.id}>
+                  <a
+                    className="contributor-card ph-key"
+                    href={c.html_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <Image src={c.avatar_url} alt="" width={44} height={44} />
+                    <span>
+                      <b translate="no">{c.login}</b>
+                      <small>
+                        {c.contributions}{" "}
+                        {c.contributions === 1 ? t("commit") : t("commits")}
+                      </small>
+                    </span>
+                  </a>
+                </li>
+              ))
+            : Array.from({ length: knownCount ?? FALLBACK_COUNT }, (_, i) => (
+                <li key={i} className="contributor-card" aria-hidden="true">
+                  <i />
+                  <span>
+                    <b>
+                      <Bar width={`${6 + (i % 4)}ch`} />
+                    </b>
+                    <small>
+                      <Bar width="9ch" />
+                    </small>
+                  </span>
+                </li>
+              ))}
+        </ul>
+      )}
+    </section>
   );
 }

@@ -96,7 +96,7 @@ export const INPUT_FIELDS = [
   {
     name: "mass",
     label: "Mass", // plain name only — no unit, no symbol, no trailing ":"
-    symbol: "m", // physics symbol → accent pill in the control head
+    symbol: "m", // physics symbol, shown after the name
     unit: "kg", // unit of measure → standardized chip in the control head
     type: "number",
     min: 0.1,
@@ -126,17 +126,19 @@ Field `type` is one of `number` (`min`/`max`/`step`/`placeholder`), `checkbox`,
 `color`, `select` (`options: [{value, label}]`), `slider`, `text`.
 
 `DynamicInputs` renders every field through the shared `.sim-field` shell
-(`styles/components/forms.css`). Three cross-cutting props, all optional:
+(`styles/components/forms.css`). Four cross-cutting props, all optional:
 
 - **`label`** — the human name **only**. No unit, no symbol prefix, no trailing
   `:` or `.` (`"Launch speed"`, not `"v₀ - Launch speed (m/s):"`).
-- **`symbol`** — the physics symbol (`"v₀"`, `"μₛ"`, `"θ"`), shown as a filled
-  accent pill. Always add it for a named physical quantity — these are teaching
+- **`symbol`** — the physics symbol (`"v₀"`, `"μₛ"`, `"θ"`), shown after
+  the name in the maths font (`a_w` becomes a subscript). Always add it for a named physical quantity — these are teaching
   materials.
-- **`unit`** — the unit of measure (`"m/s"`, `"kg"`, `"N·s/m"`, `"°"`), shown as
-  a standardized monospace chip. Omit it for dimensionless quantities
+- **`unit`** — the unit of measure (`"m/s"`, `"kg"`, `"N·s/m"`, `"°"`), shown
+  after the value. Omit it for dimensionless quantities
   (coefficients of friction/restitution, damping factors) and for
   simulation-unit quantities that have no SI unit.
+- **`showCondition(values)`** — shows the field only when it returns true: a
+  control that does nothing in the current mode must not be on screen.
 
 A `number` field with **both `min` and `max`** renders as a slider + editable
 value box + min/max scale. The range bounds the slider only: a learner may type
@@ -208,11 +210,11 @@ export default createSimulation({
   desc: "One or two sentences. This is the SEO description — say what the user
          can do and which concepts it teaches.",
   link: "/simulations/Example",          // must match the filename exactly
+  section: "motion",                     // where it sits on /simulations: one of SECTIONS
   level: "lowerSecondary",               // school level: one of LEVELS ids (see below)
   alsoFor: ["upperSecondary"],           // optional: other levels the sim still works for
   difficulty: "core",                    // core | extended | advanced (challenge within `level`)
   tags: [TAGS.DYNAMICS, TAGS.GRAVITY],   // topical tags only
-  thumbnail: "/thumbnails/example.webp",
   relatedBlogSlug: "some-article-slug",  // optional
 }
 ```
@@ -238,6 +240,17 @@ teaches the depth the sim actually reaches, not where the concept is first
 mentioned — check the real syllabus, and use the `note` argument for quirks. If
 you skip this the sim still works (it falls back to its international level) but
 its per-country level is only approximate.
+
+**Also add a cover** to `app/(core)/diagrams/covers.js`, able to move
+(`draw(t)`, see "Moving covers" in the `physics-diagram` skill): a drawing composed from
+the shared vocabulary, never a generated image. Load the `physics-diagram` skill
+first (`.claude/skills/physics-diagram/SKILL.md`). It also defines what colours,
+arrows and lines mean on the simulation's own canvas.
+`node scripts/check-diagrams.mjs` fails when a simulation has no cover. Then run
+`npm run generate:og -- <Name>` and commit its pictures in `public/covers` and `public/og`. Give the cover an
+`alt` (the drawing in one sentence) and the `chapters.js` entry a `section`
+(one of `SECTIONS`), plus a `shortName` if `name` is long, and `updated`
+(DD/MM/YYYY, the sitemap date: bump it when the page's content changes).
 
 ### 4. The overview and its formulas
 
@@ -274,21 +287,26 @@ reset and load controls (including clearing stale info readouts), canvas setup a
 pointer dispatch, the background, and the sim-info panel. Never re-implement any
 of it in a simulation.
 
-| key                          | required | purpose                                            |
-| ---------------------------- | -------- | -------------------------------------------------- |
-| `config`                     | yes      | `{ INITIAL_INPUTS, INPUT_FIELDS, SimInfoMapper }`  |
-| `build(ctx)`                 | yes      | populate the world, return named handles           |
-| `update(ctx)`                | no       | per-frame logic that is _not_ a force              |
-| `draw(ctx)`                  | no       | extra rendering; prefer a render element           |
-| `info(ctx)`                  | no       | `{ state, context }` fed to `SimInfoMapper`        |
-| `overlay({ inputs, state })` | no       | DOM over the canvas                                |
-| `world`                      | no       | `{ integrator, solverIterations, substeps, fade }` |
-| `simInfoRefs`                | no       | factory for refs that accumulate across frames     |
+| key                          | required | purpose                                           |
+| ---------------------------- | -------- | ------------------------------------------------- |
+| `config`                     | yes      | `{ INITIAL_INPUTS, INPUT_FIELDS, SimInfoMapper }` |
+| `build(ctx)`                 | yes      | populate the world, return named handles          |
+| `update(ctx)`                | no       | per-frame logic that is _not_ a force             |
+| `draw(ctx)`                  | no       | extra rendering; prefer a render element          |
+| `info(ctx)`                  | no       | `{ state, context }` fed to `SimInfoMapper`       |
+| `overlay({ inputs, state })` | no       | DOM over the canvas                               |
+| `world`                      | no       | `{ solverIterations, substeps, maxStep, fade }`   |
+| `simInfoRefs`                | no       | factory for refs that accumulate across frames    |
+| `restartOn`                  | no       | input names whose change starts the run again     |
 
 Hook context: `{ p, world, inputs, handles, refs, infoRefs, bounds, dt, steps,
 setOverlay, setInput, rebuild }`.
 
-- **`inputs` is a live proxy.** Safe to capture in a closure; always current.
+- **`inputs` is a live proxy.** Safe to capture in a closure; always current. A
+  number is always a number: while a field is being edited it keeps the last valid one,
+  and one whose `min` is above zero (a mass, a length) never reads as zero or less.
+- **`restartOn: ["v0", "angle"]`** is for initial conditions: changing one re-runs
+  `build`. `refs` and `infoRefs` are not cleared, so `build` must reset what it counts.
 - **`bounds`** is `{ width, height }` in metres, kept in sync with the canvas.
 - **`refs`** is free-form per-simulation storage, reset on reset.
 - **`setInput(name, value)`** writes an input back from the sketch: the
@@ -296,10 +314,18 @@ setOverlay, setInput, rebuild }`.
   frame on. Use it only when a canvas gesture _is_ a parameter change (dragging
   the light in `RayTracing` moves its position sliders) — never to smuggle
   simulation state through the inputs; that belongs in `refs` or on a body.
+- **Only presses on the canvas reach `onPointerDown`**: the playback bar, dialogs and
+  live values are left out, even where they float over it.
 - **`rebuild()`** discards the world and re-runs `build` — use it when an input
   changes _what exists_ (a body count), not merely a parameter.
-- **`build` re-runs on every resize, so it must be idempotent.** Never mutate
-  module-level state from it.
+- **`build` can re-run at any time (a rotated phone), so it must be idempotent.**
+  Never mutate module-level state from it. Full screen does not re-run it: the
+  picture is scaled.
+- **"Step back" restores bodies, `refs`, `infoRefs` and `world.time`.** Don't hide
+  state in a closure (`let stopped = false` inside an element): it would not go
+  back. Keep it in `refs` as plain data, or derive it from positions. Measure time
+  with `world.time`, never `p.millis()`, and in `update` multiply `dt` by `steps`,
+  or the simulation keeps moving while paused.
 
 ## Catalogue
 
@@ -321,19 +347,19 @@ Import everything from the barrel: `../app/(core)/engine/index.js`.
 
 **Constraints** — positional, solved after integration.
 
-|                                                                   |                                         |
-| ----------------------------------------------------------------- | --------------------------------------- |
-| `Distance(a, b, len, { limit, stiffness })`                       | rod; `limit: "max"` rope, `"min"` strut |
-| `Rope` / `Strut`                                                  | the two presets above                   |
-| `Spring(a, b, rest, { k, damping, oneWay })`                      | Hooke; `oneWay: "push" \| "pull"`       |
-| `Bounds({ sides, restitution, friction, ... })`                   | walls, energy-correct bounce            |
-| `Ground({ y, friction })`                                         | floor only, with a drawn line           |
-| `SurfaceFriction({ mu, surfaceY, g })`                            | kinetic friction on a flat surface      |
-| `Incline(bodies, { origin, angle, length, muStatic, muKinetic })` | ramp; N emerges                         |
-| `CircularPath(body, centre, r, { omega })`                        | prescribed uniform circular motion      |
-| `Pin(body, point)`                                                | hold at a point                         |
-| `LockAxis(bodies, { x \| y })`                                    | confine to one axis                     |
-| `SpeedLimit(bodies, max)`                                         | kinematic speed cap                     |
+|                                                                   |                                                                              |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `Distance(a, b, len, { limit, stiffness })`                       | rod; `limit: "max"` rope, `"min"` strut                                      |
+| `Rope` / `Strut`                                                  | the two presets above                                                        |
+| `Spring(a, b, rest, { k, damping, oneWay, anchorColor })`         | Hooke; `oneWay: "push" \| "pull"`, or a getter                               |
+| `Bounds({ sides, restitution, friction, ... })`                   | walls, energy-correct bounce; publishes `normal` on the floor                |
+| `Ground({ y, friction })`                                         | floor only, with a drawn line                                                |
+| `SurfaceFriction({ mu, surfaceY, g })`                            | dry friction: slows, stops and holds. **Add it after the forces it opposes** |
+| `Incline(bodies, { origin, angle, length, muStatic, muKinetic })` | ramp; N emerges                                                              |
+| `CircularPath(body, centre, r, { omega, enabled })`               | prescribed uniform circular motion; off, the body leaves along the tangent   |
+| `Pin(body, point)`                                                | hold at a point                                                              |
+| `LockAxis(bodies, { x \| y })`                                    | confine to one axis                                                          |
+| `SpeedLimit(bodies, max)`                                         | kinematic speed cap                                                          |
 
 **Collision**: `Collisions({ restitution })`, plus `collide1D` and
 `contactImpulse` for closed-form work.
@@ -341,10 +367,20 @@ Import everything from the barrel: `../app/(core)/engine/index.js`.
 **Rendering**: `ForceVectors({ bodies, only, exclude, net, scale, enabled })`
 draws recorded forces; `Vectors({ show: ["velocity", "acceleration"] })` draws
 kinematic ones. Primitives: `toScreen`, `drawSegment`, `drawAnchor`, `drawCoil`,
-`drawPath`, `drawGround`, `drawBody`. Palette: `FORCE_COLORS`, `SCENE_COLORS`.
+`drawPath`, `drawGround`, `drawBody`. Palette: `FORCE_COLORS`,
+`SCENE_COLORS`: forces orange, motion cyan, construction grey, `ink` for text and
+matter, `paper` behind labels, all re-read per theme.
+Never write a colour in a simulation: a fixed one is wrong in the other theme.
+
+`scale` (px per newton) takes a getter: cap it, `() => Math.min(5, 120 / weight)`, so
+arrows stay on the canvas for any mass and planet.
 
 **Interaction**: `Dragging({ project, throwOnRelease, onGrab, onRelease })`.
 `project` constrains the grab (onto an arc, a ramp, an axis).
+
+**Events**: `world.on("bounce", ({ body, side, speed }) => …)` and
+`world.on("collision", ({ a, b, impulse, speed }) => …)`. A body lying on the floor still
+emits tiny bounces: ignore those below `RESTING_SPEED`.
 
 **Maths**: `formulas.*` — pure textbook expressions, no Body/World/p5. Use these
 for readouts and predicted paths instead of re-deriving anything.
@@ -413,16 +449,19 @@ worse than no simulation. Before you finish:
   ball return to its release height _forever_? These catch integration bugs that
   look fine for ten seconds.
 - **Check the limits.** Zero gravity, zero mass, zero radius, θ = 0 and θ = 90°,
-  μ = 0. Anything dividing by an input needs a guard.
-- **Prefer the symplectic default.** `semiImplicitEuler` conserves energy in
-  oscillators; explicit Euler pumps it in. Only change the integrator with a
-  reason written in a comment.
+  μ = 0. Anything dividing by an input whose `min` is zero needs a guard.
+- **Let the World integrate.** Its leapfrog (half a step, the forces, half a step)
+  is exact under a constant force and keeps the energy of springs and orbits. In
+  `applyForces` a body is therefore half way through the step.
 - **Reach for exactness when the answer is exact.** `PiCollisions` counts
   collisions to produce the digits of π, so it solves for contact times instead
   of stepping. `CircularMotion` prescribes ω = v/r rather than integrating a
   centripetal force that would drift.
-- **Raise `substeps` for stiff systems**, don't shrink the global timestep.
-  `ThreeBody` uses 40 because close approaches are violent.
+- **Raise `substeps` for stiff systems**, don't shrink the global timestep: a light
+  mass on a stiff spring uses 8. When the violence lasts an instant, add
+  `maxStep: (world) => seconds`, as `ThreeBody` does for close approaches.
+- **Stops need a `restitution`.** `Rope` and `Strut` absorb the hit by default:
+  pass `restitution: 1` if the energy must survive it.
 - **Write the derivation in a comment** when a formula is not obvious (the
   Lagrange configuration in `ThreeBody`, the tension in `Distance`). A wrong
   constant that nobody can check is the failure mode here.
@@ -432,7 +471,7 @@ worse than no simulation. Before you finish:
 |                           |                                                            |
 | ------------------------- | ---------------------------------------------------------- |
 | `SimplePendulum.jsx`      | constraint _as_ the pendulum; drag projected onto the arc  |
-| `ParabolicMotion.jsx`     | analytic guide vs numerical flight; relaunch via `update`  |
+| `ParabolicMotion.jsx`     | analytic guide vs numerical flight; `restartOn`            |
 | `InclinedPlane.jsx`       | emergent normal force; element ordering matters            |
 | `BallGravity.jsx`         | DOM overlay driven from the sketch via `setOverlay`        |
 | `CollisionSimulation.jsx` | `LockAxis` reduces the 2-D solver to exact 1-D             |
@@ -443,14 +482,17 @@ worse than no simulation. Before you finish:
 
 ## Before you call it done
 
+Add a case to `CHECKS` in `scripts/check-physics.mjs`: what your simulation must
+conserve, and the numbers a formula predicts. Without one the check fails.
+
 ```bash
+npm run check:physics -- <Name>
 npx prettier --write <changed files>
 npx eslint <changed files>
 ```
 
-CI runs `prettier --check .` and `eslint .` and nothing else — there is no test
-suite, so these plus your own reasoning about conservation laws are the only
-safety net.
+CI runs `prettier --check .`, `eslint .` and `npm run check:physics` on every pull
+request.
 
 Never edit `version` in `package.json` (semantic-release owns it). PR titles are
 conventional commits; the squashed title becomes the changelog entry. Significant

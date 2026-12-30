@@ -1,76 +1,34 @@
 /**
  * Integrators — how accumulated forces become motion.
  *
- * All of them consume `body.state.force` (newtons) and clear it, so an element
- * that wants to influence a body only ever has to call `body.applyForce()`.
+ * World.substep moves every body with a drift–kick–drift leapfrog: half a step at
+ * the old velocity, the forces there, a full kick, half a step at the new velocity.
+ * It costs one force evaluation like Euler's method, but
+ *   - under a constant force it is exact: free fall and projectiles land where and
+ *     when the formulas say;
+ *   - it is symplectic: with no losses, a spring or an orbit keeps its energy;
+ *   - position and velocity belong to the same instant, so the energies shown are
+ *     the energies of that instant.
  */
 
-/**
- * Semi-implicit (symplectic) Euler. The default: stable for oscillators and
- * cheap, unlike explicit Euler which pumps energy into springs and pendulums.
- */
-export function semiImplicitEuler(body, dt) {
-  const inverseMass = body.inverseMass;
-  if (inverseMass === 0) {
-    body.state.force.set(0, 0);
-    return;
-  }
-
-  const { state } = body;
-  state.acceleration.set(
-    state.force.x * inverseMass,
-    state.force.y * inverseMass
-  );
-
-  state.previousPosition.set(state.position.x, state.position.y);
-
-  // v ← v + a·dt, then x ← x + v·dt (velocity first: this is what makes it symplectic)
-  state.velocity.x += state.acceleration.x * dt;
-  state.velocity.y += state.acceleration.y * dt;
+/** Move at the current velocity for `dt`. */
+export function drift({ state }, dt) {
   state.position.x += state.velocity.x * dt;
   state.position.y += state.velocity.y * dt;
-
-  state.angularVelocity += state.torque * inverseMass * dt;
-  state.rotation += state.angularVelocity * dt;
-  state.torque = 0;
-
-  // Only the accumulator is cleared: `appliedForces` survives the step so the
-  // force renderer can draw exactly what was integrated.
-  state.force.set(0, 0);
 }
 
 /**
- * Position Verlet. More faithful over long runs and naturally compatible with
- * positional constraints, at the cost of a velocity that is one step behind.
+ * Turn the accumulated force into velocity, and clear it. `appliedForces` survives
+ * the step, so the force renderer draws exactly what was integrated.
  */
-export function verlet(body, dt) {
-  const inverseMass = body.inverseMass;
-  if (inverseMass === 0) {
-    body.state.force.set(0, 0);
-    return;
-  }
-
-  const { state } = body;
+export function kick(body, dt) {
+  const { state, inverseMass } = body;
   state.acceleration.set(
     state.force.x * inverseMass,
     state.force.y * inverseMass
   );
-
-  const previousX = state.position.x;
-  const previousY = state.position.y;
-
-  // x(t+dt) = 2x(t) − x(t−dt) + a·dt²
-  state.position.x +=
-    previousX - state.previousPosition.x + state.acceleration.x * dt * dt;
-  state.position.y +=
-    previousY - state.previousPosition.y + state.acceleration.y * dt * dt;
-
-  state.previousPosition.set(previousX, previousY);
-  state.velocity.set(
-    (state.position.x - previousX) / dt,
-    (state.position.y - previousY) / dt
-  );
-
+  state.velocity.x += state.acceleration.x * dt;
+  state.velocity.y += state.acceleration.y * dt;
   state.force.set(0, 0);
 }
 
@@ -97,7 +55,3 @@ export function rk4(y, derivative, dt) {
     (v, i) => v + ((k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]) * dt) / 6
   );
 }
-
-export const INTEGRATORS = { semiImplicitEuler, verlet };
-
-export default INTEGRATORS;

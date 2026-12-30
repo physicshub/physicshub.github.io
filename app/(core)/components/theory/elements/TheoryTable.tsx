@@ -2,9 +2,9 @@
 import React, { useCallback } from "react";
 import useTranslation from "../../../../../app/(core)/hooks/useTranslation.ts";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faPlus } from "@fortawesome/free-solid-svg-icons";
+import { faMinus, faPlus } from "@fortawesome/free-solid-svg-icons";
 import { EditableProps } from "../types.ts";
-import { parseBoldText } from "../utils.tsx";
+import { parseBoldText, readText } from "../utils.tsx";
 
 interface TheoryTableProps extends EditableProps {
   columns: string[];
@@ -32,16 +32,17 @@ export const TheoryTable: React.FC<TheoryTableProps> = ({
     (newColumns: string[], newData: Array<Record<string, unknown>>) => {
       if (!isBlockEditable) return;
 
-      const newTableData = { columns: newColumns, data: newData };
-      onContentUpdate(
-        sectionIndex,
-        blockIndex,
-        "tableData",
-        JSON.stringify(newTableData)
-      );
+      onContentUpdate(sectionIndex, blockIndex, "columns", newColumns);
+      onContentUpdate(sectionIndex, blockIndex, "data", newData);
     },
     [isBlockEditable, onContentUpdate, sectionIndex, blockIndex]
   );
+
+  const freeName = (name: string) => {
+    let n = 1;
+    while (columns.includes(`${name} ${n}`)) n++;
+    return `${name} ${n}`;
+  };
 
   const handleHeaderBlur = (
     e: React.FocusEvent<HTMLElement>,
@@ -50,8 +51,11 @@ export const TheoryTable: React.FC<TheoryTableProps> = ({
   ) => {
     if (!isBlockEditable) return;
 
-    const newColName = e.target.innerText || `Header ${colIndex + 1}`;
+    let newColName = readText(e.target);
     if (newColName === oldColName) return;
+    // A row is keyed by column name, so names are never empty nor repeated.
+    if (!newColName || columns.includes(newColName))
+      newColName = freeName(newColName || t("Column"));
 
     const newColumns = [...columns];
     newColumns[colIndex] = newColName;
@@ -73,7 +77,7 @@ export const TheoryTable: React.FC<TheoryTableProps> = ({
   ) => {
     if (!isBlockEditable) return;
 
-    const newContent = e.target.innerText;
+    const newContent = readText(e.target);
     const newData = [...data];
     newData[rowIndex] = { ...newData[rowIndex], [colName]: newContent };
 
@@ -84,7 +88,7 @@ export const TheoryTable: React.FC<TheoryTableProps> = ({
     if (!isBlockEditable) return;
 
     const newRow: Record<string, unknown> = {};
-    columns.forEach((col) => (newRow[col] = t("New Data")));
+    columns.forEach((col) => (newRow[col] = ""));
 
     updateTable(columns, [...data, newRow]);
   };
@@ -92,15 +96,25 @@ export const TheoryTable: React.FC<TheoryTableProps> = ({
   const handleAddColumn = () => {
     if (!isBlockEditable) return;
 
-    const newColName = `${t("New Column")} ${columns.length + 1}`;
+    const newColName = freeName(t("Column"));
     const newColumns = [...columns, newColName];
 
     const newData = data.map((row) => ({
       ...row,
-      [newColName]: t("New Data"),
+      [newColName]: "",
     }));
 
     updateTable(newColumns, newData);
+  };
+
+  const handleRemoveColumn = () => {
+    const last = columns[columns.length - 1];
+    updateTable(
+      columns.slice(0, -1),
+      data.map((row) =>
+        Object.fromEntries(Object.entries(row).filter(([key]) => key !== last))
+      )
+    );
   };
 
   return (
@@ -110,16 +124,32 @@ export const TheoryTable: React.FC<TheoryTableProps> = ({
           <button
             type="button"
             onClick={handleAddRow}
-            className="ph-btn ph-btn--small table-add-btn"
+            className="ph-btn ph-btn--quiet ph-btn--sm"
           >
             <FontAwesomeIcon icon={faPlus} /> {t("Add Row")}
           </button>
           <button
             type="button"
             onClick={handleAddColumn}
-            className="ph-btn ph-btn--small table-add-btn"
+            className="ph-btn ph-btn--quiet ph-btn--sm"
           >
             <FontAwesomeIcon icon={faPlus} /> {t("Add Column")}
+          </button>
+          <button
+            type="button"
+            onClick={() => updateTable(columns, data.slice(0, -1))}
+            disabled={data.length < 2}
+            className="ph-btn ph-btn--quiet ph-btn--danger ph-btn--sm"
+          >
+            <FontAwesomeIcon icon={faMinus} /> {t("Remove last row")}
+          </button>
+          <button
+            type="button"
+            onClick={handleRemoveColumn}
+            disabled={columns.length < 2}
+            className="ph-btn ph-btn--quiet ph-btn--danger ph-btn--sm"
+          >
+            <FontAwesomeIcon icon={faMinus} /> {t("Remove last column")}
           </button>
         </div>
       )}

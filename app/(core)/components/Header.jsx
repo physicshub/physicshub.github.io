@@ -1,175 +1,119 @@
-// app/(core)/components/Header.jsx
 "use client";
-import { useState, useCallback, useEffect, useRef } from "react";
+// The site header. From 1024px: logo, sections, search, GitHub, settings, account. Below, a hamburger opens a full-screen menu with everything else. It
+// is one panel with two contents, switched in CSS so nothing shifts.
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import useTranslation from "../hooks/useTranslation.ts";
-import { Logo } from "./Logo";
-import NavMenu from "./Nav";
-import { Theme } from "./Theme";
-import GitHubHeaderBadge from "./GitHubHeaderBadge.jsx";
+import useDismiss from "../hooks/useDismiss.ts";
 import { useSticky } from "../hooks/useSticky";
 import { useTheme } from "../hooks/useTheme";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faBars } from "@fortawesome/free-solid-svg-icons";
+import { Logo } from "./Logo";
+import HeaderNav, { PROJECT, SECTIONS, SectionLink } from "./HeaderNav.jsx";
+import HeaderSearch from "./HeaderSearch.jsx";
+import GitHubStars from "./GitHubStars.jsx";
+import ThemeToggle from "./ThemeToggle.jsx";
 import LanguageSwitcher from "./LanguageSwitcher.jsx";
 import CurriculumSelector from "./CurriculumSelector.jsx";
 import AccountMenu from "./account/AccountMenu";
-import { usePathname } from "next/navigation.js";
-
-const NAV_ID = "site-nav";
-// Keep in sync with the drawer breakpoint in styles/layout/header.css.
-const DRAWER_QUERY = "(max-width: 1079px)";
 
 export default function Header() {
-  const [isMenuOpen, setMenuOpen] = useState(false);
-  const isSticky = useSticky(50);
-  const { mode, toggleMode } = useTheme();
-  const pathname = usePathname();
   const { t, meta } = useTranslation();
-  const isCompleted = meta?.completed || false;
-  const headerRef = useRef(null);
-  const bodyStylesRef = useRef({ overflow: "", paddingRight: "" });
-  const previousActiveRef = useRef(null);
+  const isSticky = useSticky(50);
+  const { toggleMode } = useTheme();
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const panelRef = useRef(null);
+  const triggerRef = useRef(null);
+  const close = useCallback(() => setOpen(false), []);
+  useDismiss(open, close, panelRef, triggerRef);
 
-  // Close the drawer when the route changes.
   const [prevPathname, setPrevPathname] = useState(pathname);
   if (pathname !== prevPathname) {
     setPrevPathname(pathname);
-    if (isMenuOpen) setMenuOpen(false);
+    if (open) setOpen(false);
   }
 
-  const handleMenuToggle = useCallback(() => setMenuOpen((open) => !open), []);
-  const handleMenuClose = useCallback(() => setMenuOpen(false), []);
-
-  // The drawer only exists below 1080px. If the viewport grows past that while
-  // it is open, close it so body scroll isn't left locked.
+  // On a phone the tiles are a sliding row: open it on the chosen one.
   useEffect(() => {
-    if (typeof window === "undefined" || !window.matchMedia) return;
-
-    const mq = window.matchMedia(DRAWER_QUERY);
-    const handleChange = (event) => {
-      if (!event.matches) setMenuOpen(false);
-    };
-
-    handleChange(mq);
-    mq.addEventListener("change", handleChange);
-    return () => mq.removeEventListener("change", handleChange);
-  }, []);
-
-  // Lock body scroll while the drawer is open, compensating for the
-  // scrollbar so the page doesn't shift.
-  useEffect(() => {
-    if (typeof document === "undefined") return;
-
-    const body = document.body;
-    if (isMenuOpen) {
-      bodyStylesRef.current = {
-        overflow: body.style.overflow,
-        paddingRight: body.style.paddingRight,
-      };
-
-      const scrollbarWidth =
-        window.innerWidth - document.documentElement.clientWidth;
-
-      body.style.overflow = "hidden";
-      body.style.paddingRight = scrollbarWidth ? `${scrollbarWidth}px` : "";
-    } else {
-      body.style.overflow = bodyStylesRef.current.overflow;
-      body.style.paddingRight = bodyStylesRef.current.paddingRight;
+    if (!open) return;
+    for (const input of panelRef.current.querySelectorAll(".tile :checked")) {
+      const tile = input.parentElement;
+      const row = tile.parentElement;
+      row.scrollLeft =
+        tile.offsetLeft - (row.clientWidth - tile.offsetWidth) / 2;
     }
-
-    return () => {
-      body.style.overflow = bodyStylesRef.current.overflow;
-      body.style.paddingRight = bodyStylesRef.current.paddingRight;
-    };
-  }, [isMenuOpen]);
-
-  // Trap focus inside the open drawer, close on Escape, restore focus on close.
-  useEffect(() => {
-    if (!isMenuOpen || typeof document === "undefined") return;
-
-    const nav = headerRef.current?.querySelector(".nav-menu");
-    if (!nav) return;
-
-    const focusableSelector =
-      "a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])";
-
-    const focusable = Array.from(nav.querySelectorAll(focusableSelector));
-
-    previousActiveRef.current = document.activeElement;
-
-    requestAnimationFrame(() => {
-      focusable[0]?.focus();
-    });
-
-    const handleKeyDown = (event) => {
-      if (event.key === "Escape") {
-        handleMenuClose();
-        return;
-      }
-
-      if (event.key !== "Tab" || focusable.length === 0) return;
-
-      const firstFocusable = focusable[0];
-      const lastFocusable = focusable[focusable.length - 1];
-
-      if (event.shiftKey && document.activeElement === firstFocusable) {
-        event.preventDefault();
-        lastFocusable.focus();
-      } else if (!event.shiftKey && document.activeElement === lastFocusable) {
-        event.preventDefault();
-        firstFocusable.focus();
-      }
-    };
-
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-      previousActiveRef.current?.focus?.();
-    };
-  }, [isMenuOpen, handleMenuClose]);
+  }, [open]);
 
   return (
-    <>
-      <header
-        ref={headerRef}
-        className={`header ${isSticky ? "sticky" : ""} ${isMenuOpen ? "open" : ""} ${isCompleted ? "notranslate" : ""}`.trim()}
-      >
-        <div className="header-inner">
-          <Logo />
-
-          <NavMenu id={NAV_ID} onNavigate={handleMenuClose} />
-
-          <div className="controls">
-            <GitHubHeaderBadge mode={mode} />
-            <CurriculumSelector />
-            <LanguageSwitcher />
-            <Theme mode={mode} onToggle={toggleMode} />
-            <AccountMenu />
-          </div>
-
-          {/* Last in the row: below 1080px it closes the bar on the right. */}
-          <button
-            className="menu-toggle"
-            type="button"
-            onClick={handleMenuToggle}
-            aria-expanded={isMenuOpen}
-            aria-controls={NAV_ID}
-            aria-label={t("Open/close menu")}
+    <header
+      className={`header ${isSticky ? "sticky" : ""} ${meta?.completed ? "notranslate" : ""}`}
+    >
+      <div className="header-inner">
+        <Logo />
+        <HeaderNav />
+        <HeaderSearch />
+        <GitHubStars />
+        <button
+          ref={triggerRef}
+          type="button"
+          className="ph-key header-trigger"
+          aria-expanded={open}
+          aria-controls="header-panel"
+          onClick={() => setOpen((value) => !value)}
+        >
+          <svg
+            className="glyph glyph--sliders"
+            viewBox="0 0 20 20"
+            aria-hidden="true"
           >
-            <FontAwesomeIcon icon={faBars} />
-          </button>
-        </div>
-      </header>
+            <path d="M3 5h14M3 10h14M3 15h14" />
+            <circle cx="7" cy="5" r="2" />
+            <circle cx="13" cy="10" r="2" />
+            <circle cx="7" cy="15" r="2" />
+          </svg>
+          <svg
+            className="glyph glyph--burger"
+            viewBox="0 0 20 20"
+            aria-hidden="true"
+          >
+            <path d="M2.500 5h15" />
+            <path d="M2.500 10h15" />
+            <path d="M2.500 15h15" />
+          </svg>
+          {/* One of the two is display: none, so it names the button right. */}
+          <span className="header-trigger__settings">
+            <span className="sr-only">{t("Settings")}</span>
+          </span>
+          <span className="header-trigger__menu">
+            <span className="sr-only">{t("Menu")}</span>
+          </span>
+        </button>
+        <AccountMenu />
 
-      {/* Sibling of <header> so it isn't clipped by the bar's
-          backdrop-filter containing block. */}
-      <button
-        className={`nav-backdrop ${isMenuOpen ? "open" : ""}`.trim()}
-        type="button"
-        aria-label={t("Close menu")}
-        tabIndex={isMenuOpen ? 0 : -1}
-        onClick={handleMenuClose}
-      />
-    </>
+        <div
+          id="header-panel"
+          ref={panelRef}
+          className="header-panel"
+          hidden={!open}
+        >
+          <div className="header-panel__menu">
+            <HeaderSearch onNavigate={close} />
+            <nav aria-label={t("Menu")}>
+              {[...SECTIONS, ...PROJECT].map((section) => (
+                <SectionLink key={section.href} {...section} />
+              ))}
+            </nav>
+            <GitHubStars />
+          </div>
+          <div className="setting setting__row">
+            {t("Theme")}
+            <ThemeToggle onToggle={toggleMode} />
+          </div>
+          <CurriculumSelector />
+          <LanguageSwitcher />
+        </div>
+      </div>
+    </header>
   );
 }

@@ -27,6 +27,7 @@ export default createSimulation({
   config: { INITIAL_INPUTS, INPUT_FIELDS, SimInfoMapper },
 
   build({ world, p, inputs, refs, bounds }) {
+    p.randomSeed(1); // the same scene every time, so two runs can be compared
     refs.count = bodyCount(inputs.numBodies);
     refs.frameTimes = [];
     refs.nextSample = 0;

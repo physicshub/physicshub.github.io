@@ -5,6 +5,7 @@ import {
   collide1D,
   Vectors,
   toScreen,
+  SCENE_COLORS,
 } from "../app/(core)/engine/index.js";
 import { toMeters, toPixels } from "../app/(core)/constants/Utils.js";
 import {
@@ -15,32 +16,8 @@ import {
 
 const EPSILON = 1e-12;
 const CONTACT_EPSILON = 1e-10;
+/** Past this many in one step the blocks only lag behind the clock: none is skipped. */
 const MAX_EVENTS_PER_FRAME = 10000;
-
-/** Older saved inputs used shorter names; map them onto the current schema. */
-const ALIASES = {
-  smallBlockMass: ["smallMass"],
-  largeBlockMass: ["largeMass"],
-  smallBlockVelocityInitial: [
-    "smallVelocityInitial",
-    "smallBlockInitialVelocity",
-  ],
-  largeBlockVelocityInitial: [
-    "largeVelocityInitial",
-    "largeBlockInitialVelocity",
-  ],
-  largeBlockColor: ["largeMBlockColor"],
-};
-
-function normalize(values = {}) {
-  const normalized = { ...INITIAL_INPUTS, ...values };
-  for (const [key, legacy] of Object.entries(ALIASES)) {
-    if (values[key] !== undefined) continue;
-    const found = legacy.find((name) => values[name] !== undefined);
-    if (found) normalized[key] = values[found];
-  }
-  return normalized;
-}
 
 const number = (value, fallback = 0) =>
   Number.isFinite(Number(value)) ? Number(value) : fallback;
@@ -61,15 +38,24 @@ const positive = (value, fallback) =>
 export default createSimulation({
   config: { INITIAL_INPUTS, INPUT_FIELDS, SimInfoMapper },
   simInfoRefs: () => ({
-    statsRef: { current: { collisions: 0, limited: false } },
+    statsRef: { current: { collisions: 0 } },
   }),
+  // The count only means something if the run is made from start to end with the
+  // same blocks.
+  restartOn: [
+    "smallBlockMass",
+    "largeBlockMass",
+    "smallBlockVelocityInitial",
+    "largeBlockVelocityInitial",
+    "smallBlockSize",
+    "largeBlockSize",
+    "wallGap",
+  ],
 
-  build({ world, p, inputs, refs, infoRefs }) {
-    const normalized = normalize(inputs);
-
-    const smallSize = positive(normalized.smallBlockSize, 0.5);
-    const largeSize = positive(normalized.largeBlockSize, 1);
-    const gap = Math.max(0, number(normalized.wallGap, INITIAL_INPUTS.wallGap));
+  build({ world, p, inputs, infoRefs }) {
+    const smallSize = positive(inputs.smallBlockSize, 0.5);
+    const largeSize = positive(inputs.largeBlockSize, 1);
+    const gap = Math.max(0, number(inputs.wallGap, INITIAL_INPUTS.wallGap));
 
     const smallStartX = smallSize / 2 + gap;
     const largeStartX = Math.max(
@@ -79,7 +65,7 @@ export default createSimulation({
 
     // Blocks rest on the floor, so their centres sit half a side above it.
     const small = world.addBody({
-      label: "Small Block",
+      label: "m₁",
       shape: "square",
       kinematic: true,
       mass: () => positive(inputs.smallBlockMass, 1),
@@ -87,11 +73,11 @@ export default createSimulation({
       color: () => inputs.smallBlockColor,
       draggable: false,
       at: [smallStartX, smallSize / 2],
-      velocity: [number(normalized.smallBlockVelocityInitial, 0), 0],
+      velocity: [number(inputs.smallBlockVelocityInitial, 0), 0],
     });
 
     const large = world.addBody({
-      label: "Large Block",
+      label: "m₂",
       shape: "square",
       kinematic: true,
       mass: () => positive(inputs.largeBlockMass, 100),
@@ -99,22 +85,22 @@ export default createSimulation({
       color: () => inputs.largeBlockColor,
       draggable: false,
       at: [largeStartX, largeSize / 2],
-      velocity: [
-        -Math.abs(number(normalized.largeBlockVelocityInitial, -1)),
-        0,
-      ],
+      velocity: [number(inputs.largeBlockVelocityInitial, -1), 0],
     });
 
-    infoRefs.statsRef.current = { collisions: 0, limited: false };
-    refs.stats = infoRefs.statsRef.current;
+    infoRefs.statsRef.current = { collisions: 0 };
 
     world.add(
-      eventDrivenCollisions(small, large, refs),
+      eventDrivenCollisions(small, large, infoRefs.statsRef),
 
       Vectors({
         bodies: [small, large],
         show: ["velocity"],
-        scale: 45,
+        // The small block gets √(m₂/m₁) times faster than the large one: 120 px at most.
+        scale: () => {
+          const v = Math.max(small.speed, large.speed);
+          return Math.min(45, 120 / Math.max(1e-6, v));
+        },
         labels: false,
         enabled: () => inputs.showVectors,
       }),
@@ -126,15 +112,19 @@ export default createSimulation({
     return { small, large };
   },
 
-  info({ handles, infoRefs }) {
+  info({ handles, inputs, infoRefs }) {
     return {
       state: {
-        smallBlock: handles.small,
-        largeBlock: handles.large,
-        totalCollisions: infoRefs.statsRef.current.collisions,
-        eventsLimited: infoRefs.statsRef.current.limited,
+        m1: handles.small.params.mass,
+        m2: handles.large.params.mass,
+        v1: handles.small.state.velocity.x,
+        v2: handles.large.state.velocity.x,
+        collisions: infoRefs.statsRef.current.collisions,
+        // The π count assumes the small block waits at rest for the large one.
+        countsPi:
+          inputs.smallBlockVelocityInitial === 0 &&
+          inputs.largeBlockVelocityInitial < 0,
       },
-      context: {},
     };
   },
 });
@@ -146,7 +136,7 @@ export default createSimulation({
  * collisions they move at constant velocity, so the trajectory is known in
  * closed form and only the contact times need solving.
  */
-function eventDrivenCollisions(small, large, refs) {
+function eventDrivenCollisions(small, large, statsRef) {
   const leftEdge = (body) => body.state.position.x - body.radius;
   const rightEdge = (body) => body.state.position.x + body.radius;
 
@@ -177,7 +167,6 @@ function eventDrivenCollisions(small, large, refs) {
     beforeStep(ctx) {
       let remaining = ctx.dt;
       let events = 0;
-      refs.stats.limited = false;
 
       while (remaining > EPSILON && events < MAX_EVENTS_PER_FRAME) {
         const wall = timeToWall();
@@ -197,7 +186,7 @@ function eventDrivenCollisions(small, large, refs) {
           small.state.position.x = small.radius;
           if (small.state.velocity.x < 0) {
             small.state.velocity.x *= -1;
-            refs.stats.collisions += 1;
+            statsRef.current.collisions += 1;
           }
         } else {
           const { v1, v2 } = collide1D(
@@ -212,13 +201,11 @@ function eventDrivenCollisions(small, large, refs) {
           // Place them exactly in contact, never overlapping.
           large.state.position.x =
             small.state.position.x + small.radius + large.radius;
-          refs.stats.collisions += 1;
+          statsRef.current.collisions += 1;
         }
 
         events += 1;
       }
-
-      if (events >= MAX_EVENTS_PER_FRAME) refs.stats.limited = true;
     },
 
     /** Keep both blocks sitting on the floor as their sizes change. */
@@ -239,7 +226,7 @@ function wallAndFloor() {
       const floorY = toScreen({ x: 0, y: 0 }).y;
 
       p.push();
-      p.stroke(150);
+      p.stroke(SCENE_COLORS.ground);
       p.strokeWeight(4);
       p.line(0, floorY, p.width, floorY);
       p.strokeWeight(5);
@@ -255,11 +242,11 @@ function blockLabels(bodies) {
     render(ctx) {
       const { p } = ctx;
       p.push();
-      p.fill(255);
+      p.fill(SCENE_COLORS.ink);
       p.noStroke();
       p.textAlign(p.CENTER);
       p.textSize(p.width < 600 ? 12 : 16);
-      p.textFont("Poppins");
+      p.textFont("sans-serif");
       for (const body of bodies) {
         const screen = toScreen(body.state.position);
         p.text(body.label, screen.x, screen.y - (toPixels(body.radius) + 14));

@@ -10,6 +10,7 @@ import {
   ForceRenderer,
   toScreen,
   formulas,
+  SCENE_COLORS,
 } from "../app/(core)/engine/index.js";
 import { toMeters } from "../app/(core)/constants/Utils.js";
 import {
@@ -101,7 +102,7 @@ export default createSimulation({
 
       ForceVectors({
         bodies: block,
-        scale: 5,
+        scale: () => forceScale(inputs),
         arrowSize: 12,
         enabled: () => inputs.showForces,
       }),
@@ -140,6 +141,11 @@ export default createSimulation({
     for (const force of block.appliedForces.values()) {
       netParallel += force.x * tangent.x + force.y * tangent.y;
     }
+    // Resting against the foot or the top of the ramp, something else holds it.
+    const atEnd =
+      (along <= 1e-6 && netParallel < 0) ||
+      (along >= handles.length - 1e-6 && netParallel > 0);
+    if (atEnd || block.isDragged) netParallel = 0;
 
     return {
       state: {
@@ -147,10 +153,10 @@ export default createSimulation({
         vel: speed,
         acc: netParallel / block.params.mass,
         mass: block.params.mass,
-        kineticEnergy: block.getKineticEnergy(),
-        potentialEnergy: block.getPotentialEnergy(inputs.gravity),
+        atEnd,
       },
       context: {
+        muStatic: Math.max(inputs.frictionStatic, inputs.frictionKinetic),
         gravity: inputs.gravity,
         angle: inputs.angle,
         forces: {
@@ -161,19 +167,23 @@ export default createSimulation({
           },
           normal: normal ? Math.hypot(normal.x, normal.y) : 0,
           friction: friction ? Math.hypot(friction.x, friction.y) : 0,
-          applied: { magnitude: inputs.appliedForce },
           netParallel,
-          angle: angleRad,
-          gravity: inputs.gravity,
         },
       },
     };
   },
 });
 
+/** 5 px/N, less when the weight or the push would be longer than 130 px. */
+const forceScale = (inputs) =>
+  Math.min(
+    5,
+    130 / Math.max(1e-6, inputs.mass * inputs.gravity, inputs.appliedForce)
+  );
+
 /** The mg∥ / mg⊥ decomposition along the slope. */
 function weightComponents(block, inputs) {
-  const renderer = new ForceRenderer({ scale: 5, showMagnitude: false });
+  const renderer = new ForceRenderer({ showMagnitude: false });
 
   return {
     zIndex: 11,
@@ -189,7 +199,11 @@ function weightComponents(block, inputs) {
         screen.y,
         weight,
         toRadians(inputs.angle),
-        { parallelLabel: "mg∥", perpendicularLabel: "mg⊥" }
+        {
+          parallelLabel: "mg∥",
+          perpendicularLabel: "mg⊥",
+          scale: forceScale(inputs),
+        }
       );
     },
   };
@@ -207,14 +221,14 @@ function angleGauge(origin, inputs) {
 
       p.push();
       p.noFill();
-      p.stroke(255, 200);
+      p.stroke(SCENE_COLORS.guide);
       p.strokeWeight(2);
       p.arc(screen.x, screen.y, radius * 2, radius * 2, -angleRad, 0);
 
       const label = `${Number(inputs.angle).toFixed(1)}°`;
       p.textSize(14);
       p.noStroke();
-      p.fill(0, 0, 0, 150);
+      p.fill(SCENE_COLORS.paper);
       p.rect(
         screen.x + radius + 15,
         screen.y - 25,
@@ -222,7 +236,7 @@ function angleGauge(origin, inputs) {
         20,
         3
       );
-      p.fill(255, 220, 100);
+      p.fill(SCENE_COLORS.ink);
       p.textAlign(p.CENTER, p.CENTER);
       p.text(
         label,

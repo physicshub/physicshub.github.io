@@ -2,23 +2,27 @@
 import { useEffect } from "react";
 import useTranslation from "../hooks/useTranslation.ts";
 import { resetTime } from "../constants/Time.js";
-import Stars from "./Stars.jsx";
-import GradientBackground from "./GradientBackground.jsx";
-import TopSim from "./TopSim.tsx";
 import Controls from "./Controls.jsx";
-import { buildSimulationUrl } from "../utils/simulationUrl.js";
+import useAuth from "../hooks/useAuth.ts";
+import { noteActivity } from "../hooks/useActivity.ts";
+import { buildSimulationUrl, simIdFromPath } from "../utils/simulationUrl.js";
 
 export default function SimulationLayout({
   onReset,
+  onStepBack,
   inputs,
   initialInputs,
   simulation,
   onLoad,
   children,
   dynamicInputs,
+  liveValues,
 }) {
   const { t, meta } = useTranslation();
   const isCompleted = meta?.completed || false;
+
+  const { user } = useAuth();
+  const note = () => noteActivity(simIdFromPath(simulation), user?.id);
 
   // Reset time on simulation change
   useEffect(() => {
@@ -27,14 +31,13 @@ export default function SimulationLayout({
 
   return (
     <div className={isCompleted ? "notranslate" : ""}>
-      <Stars color="#AEE3FF" opacity={0.3} />
-      <GradientBackground />
-      <TopSim />
-
-      {/* On wide screens the canvas is the stage and the controls + parameters
-          dock into a sticky side panel; below 1080px everything stacks in the
-          same reading order. */}
-      <div className="simulation-stage">
+      {/* On wide screens the parameters dock beside the canvas and its bar;
+          below 1080px everything stacks in the same reading order. */}
+      <div
+        className="simulation-stage"
+        onPointerDownCapture={note}
+        onKeyDownCapture={note}
+      >
         <div className="simulation-stage__canvas">
           {children}
           {/* Shown only in embed mode (CSS), so it never changes the layout. */}
@@ -48,15 +51,17 @@ export default function SimulationLayout({
           </a>
         </div>
 
+        <Controls
+          onReset={onReset}
+          onStepBack={onStepBack}
+          inputs={inputs}
+          initialInputs={initialInputs}
+          simulation={simulation}
+          onLoad={onLoad}
+        />
         <aside className="simulation-stage__panel">
-          <Controls
-            onReset={onReset}
-            inputs={inputs}
-            initialInputs={initialInputs}
-            simulation={simulation}
-            onLoad={onLoad}
-          />
           {dynamicInputs}
+          {liveValues}
         </aside>
       </div>
     </div>

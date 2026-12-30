@@ -14,7 +14,6 @@ import {
   SCENE_COLORS,
   formulas,
 } from "../app/(core)/engine/index.js";
-import { toMeters } from "../app/(core)/constants/Utils.js";
 import {
   INITIAL_INPUTS,
   INPUT_FIELDS,
@@ -31,11 +30,21 @@ import {
  */
 export default createSimulation({
   config: { INITIAL_INPUTS, INPUT_FIELDS, SimInfoMapper },
-  simInfoRefs: () => ({
-    launchMetadataRef: { current: { startPos: null, startMs: 0, stats: null } },
-  }),
+  world: { substeps: 8 }, // only for the drag: without it one step is exact
+  simInfoRefs: () => ({ flightRef: { current: null } }),
+  // Everything that changes the flight; looks and toggles leave it alone.
+  restartOn: [
+    "v0",
+    "angle",
+    "h0",
+    "mass",
+    "size",
+    "gravity",
+    "dragCoeff",
+    "wind",
+  ],
 
-  build({ world, p, inputs, bounds, refs, infoRefs }) {
+  build({ world, inputs, bounds, refs, infoRefs }) {
     const ball = world.addBody({
       label: "ball",
       mass: () => Math.max(inputs.mass, 0.1),
@@ -49,14 +58,14 @@ export default createSimulation({
       trailLength: 200,
     });
 
+    const fire = () => launch({ ball, world, inputs, bounds, refs, infoRefs });
+
     const dragging = Dragging({
-      // Dropping the ball somewhere else restarts the measurement from there.
+      // Let go somewhere else, it falls from there: measured from scratch, and the
+      // prediction made for the launch no longer applies.
       onRelease: (body) => {
-        infoRefs.launchMetadataRef.current.startPos = {
-          x: body.state.position.x,
-          y: body.state.position.y,
-        };
-        infoRefs.launchMetadataRef.current.startMs = p.millis();
+        const { x, y } = body.state.position;
+        infoRefs.flightRef.current = newFlight({ x, y }, world.time, null);
         refs.predictedPath = [];
       },
     });
@@ -68,55 +77,69 @@ export default createSimulation({
       // become a force — otherwise a heavier ball would drift just as far.
       Wind({ strength: () => inputs.wind, perMass: true }),
 
-      // Only a floor: the projectile is meant to be able to fly off screen.
-      Ground({ y: 0, friction: 0.05 }),
+      // Only a floor: the projectile is meant to be able to fly off screen. It
+      // stops where it lands, so the distance on screen is the range.
+      Ground({ y: 0, friction: 1 }),
 
       dragging,
       ForceVectors({
         bodies: ball,
-        scale: 10,
+        // Up to 120 px for the weight, so it stays on the canvas on any planet.
+        scale: () =>
+          Math.min(10, 120 / Math.max(1e-6, inputs.mass * inputs.gravity)),
         enabled: () => inputs.showVectors,
       }),
 
       trajectoryGuide(refs, inputs),
 
       // Double-clicking anywhere fires the projectile again.
-      { onDoubleClick: () => (refs.needsRelaunch = true) }
+      { onDoubleClick: fire }
     );
 
-    refs.launch = () => launch({ ball, p, inputs, bounds, refs, infoRefs });
-    refs.launch();
+    world.on("bounce", ({ time }) => {
+      const flight = infoRefs.flightRef.current;
+      if (flight.landed) return;
+      flight.landed = { x: ball.state.position.x, time };
+    });
+    fire();
 
     return { ball };
   },
 
-  update({ refs }) {
-    if (refs.needsRelaunch || refs.inputsChanged) {
-      refs.inputsChanged = false;
-      refs.needsRelaunch = false;
-      refs.launch();
-    }
-  },
-
-  info({ handles, p, infoRefs }) {
-    const startMs = infoRefs.launchMetadataRef.current?.startMs ?? 0;
+  info({ handles, world, infoRefs }) {
+    const { ball } = handles;
+    const flight = infoRefs.flightRef.current;
+    const { x, y } = ball.state.position;
+    flight.apex = Math.max(flight.apex, y - ball.radius);
     return {
       state: {
-        pos: handles.ball.state.position,
-        vel: handles.ball.state.velocity,
-      },
-      context: {
-        radius: handles.ball.radius,
-        elapsedTime: Math.max(0, (p.millis() - startMs) / 1000),
+        height: y - ball.radius,
+        vel: ball.state.velocity,
+        distance: (flight.landed?.x ?? x) - flight.start.x,
+        elapsed: (flight.landed?.time ?? world.time) - flight.startTime,
+        landed: flight.landed !== null,
+        apex: flight.apex,
+        stats: flight.stats,
       },
     };
   },
 });
 
+/** What the readout measures about one flight. */
+const newFlight = (start, startTime, stats) => ({
+  start,
+  startTime,
+  stats,
+  apex: 0,
+  landed: null,
+});
+
 /** Reset the ball to the launch state implied by the current inputs. */
-function launch({ ball, p, inputs, bounds, refs, infoRefs }) {
+function launch({ ball, world, inputs, bounds, refs, infoRefs }) {
   const radius = inputs.size / 2;
-  const startX = Math.max(toMeters(80), bounds.width * 0.12);
+  // Close to the edge it is thrown away from, to leave room for the flight.
+  const margin = radius + 0.3;
+  const startX = inputs.angle > 90 ? bounds.width - margin : margin;
 
   // h₀ is the height of the ball above the ground, so its centre sits one
   // radius higher. This keeps the input, the height readout and the drop
@@ -138,12 +161,11 @@ function launch({ ball, p, inputs, bounds, refs, infoRefs }) {
   ball.setVelocity(analytics.vx0, analytics.vy0);
   ball.clearTrail();
 
-  infoRefs.launchMetadataRef.current = {
-    startPos: { x: startX, y: startY },
-    startMs: p.millis(),
-    stats: analytics,
-    radius,
-  };
+  infoRefs.flightRef.current = newFlight(
+    { x: startX, y: startY },
+    world.time,
+    analytics
+  );
 
   refs.predictedPath = formulas.projectilePath(
     { x: startX, y: startY },

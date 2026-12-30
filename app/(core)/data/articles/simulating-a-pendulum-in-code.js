@@ -12,6 +12,7 @@ export const simulatingPendulumBlog = {
     TAGS.PROGRAMMING,
   ],
   date: "23/09/2026",
+  updated: "30/12/2026",
   theory: {
     sections: [
       {
@@ -147,7 +148,7 @@ console.log(energy(state));`,
             type: "list",
             ordered: false,
             items: [
-              "The **Simple Pendulum** simulation does not integrate an angle at all: the bob is a free body under gravity and the string is a `Distance` constraint to the pivot, stepped with semi-implicit Euler at a fixed 1/120 s.",
+              "The **Simple Pendulum** simulation does not integrate an angle at all: the bob is a free body under gravity and the string is a `Distance` constraint to the pivot, stepped with a leapfrog (half a step of motion, the forces, the other half), four times every 1/120 s.",
               "The **Double Pendulum** integrates the exact Lagrangian equations for the two angles with `rk4`, because chaos amplifies any error and a constraint solver on free masses would not be accurate enough.",
             ],
           },

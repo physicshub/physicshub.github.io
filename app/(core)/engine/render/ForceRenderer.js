@@ -23,7 +23,11 @@ export class ForceRenderer {
       labelOffset: options.labelOffset ?? 15,
       minMagnitude: options.minMagnitude ?? 0.01,
     };
-    this.colors = { ...FORCE_COLORS, ...options.colors };
+    // Inherited, not copied, so the defaults keep following the theme.
+    this.colors = Object.create(
+      FORCE_COLORS,
+      Object.getOwnPropertyDescriptors(options.colors ?? {})
+    );
   }
 
   /**
@@ -82,10 +86,18 @@ export class ForceRenderer {
     p.noStroke();
     p.textSize(this.config.labelSize);
 
-    p.fill(0, 0, 0, 150);
+    // Keep the label on the canvas when the arrow reaches its edge.
+    const left = Math.max(
+      4,
+      Math.min(x + offset, p.width - p.textWidth(content) - 8)
+    );
+    const middle = Math.max(12, Math.min(y, p.height - 12));
+
+    if (document.body.dataset.theme === "light") p.fill(255, 255, 255, 200);
+    else p.fill(0, 0, 0, 150);
     p.rect(
-      x + offset - 4,
-      y - (this.config.labelSize + 4) / 2 - 2,
+      left - 4,
+      middle - (this.config.labelSize + 4) / 2 - 2,
       p.textWidth(content) + 8,
       this.config.labelSize + 4,
       3
@@ -93,7 +105,7 @@ export class ForceRenderer {
 
     p.fill(color);
     p.textAlign(p.LEFT, p.CENTER);
-    p.text(content, x + offset, y);
+    p.text(content, left, middle);
     p.pop();
   }
 
@@ -159,6 +171,7 @@ export class ForceRenderer {
       wind: "Wind",
       buoyancy: "Buoyancy",
       centripetal: "Centripetal",
+      stop: "Stop",
     };
     return names[key] ?? key;
   }
@@ -253,7 +266,8 @@ export class ForceRenderer {
  *   world.add(ForceVectors({ enabled: () => inputs.showForces, net: true }));
  *
  * @param {object} [options] - ForceRenderer config, plus `bodies`, `only`,
- *   `exclude`, `net`, `components`, `enabled`.
+ *   `exclude`, `net`, `components`, `enabled`. `scale` accepts a getter: use it to
+ *   keep the arrows on the canvas when a slider makes the forces much larger.
  */
 export const ForceVectors = (options = {}) => {
   const renderer = new ForceRenderer(options);
@@ -268,7 +282,10 @@ export const ForceVectors = (options = {}) => {
         : ctx.world.bodies;
       for (const body of bodies) {
         if (body.params.fixed && !options.includeFixed) continue;
-        renderer.drawBodyForces(ctx.p, body, options);
+        renderer.drawBodyForces(ctx.p, body, {
+          ...options,
+          scale: resolve(options.scale, ctx),
+        });
       }
     },
   };
@@ -283,7 +300,7 @@ export const ForceVectors = (options = {}) => {
  * @param {object} [options]
  * @param {("velocity"|"acceleration")[]} [options.show=["velocity"]]
  * @param {Body|Body[]} [options.bodies]
- * @param {number} [options.scale=10] - Pixels per unit.
+ * @param {number|Function} [options.scale=10] - Pixels per unit.
  * @param {boolean|Function} [options.enabled]
  */
 export const Vectors = (options = {}) => {
@@ -322,7 +339,7 @@ export const Vectors = (options = {}) => {
             options.labels === false
               ? null
               : kind[0].toUpperCase() + kind.slice(1),
-            { unit: units[kind], scale: options.scale ?? 10 }
+            { unit: units[kind], scale: resolve(options.scale, ctx) ?? 10 }
           );
         }
       }

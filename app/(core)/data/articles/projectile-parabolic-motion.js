@@ -167,7 +167,7 @@ export const projectileParabolicBlog = {
             type: "list",
             ordered: false,
             items: [
-              "Launch your own shots in the [Projectile & Parabolic Motion simulation](/simulations/ParabolicMotion).",
+              "Launch your own shots in the [Projectile Motion simulation](/simulations/ParabolicMotion).",
               "The vertical half of this motion on its own: [Free fall and air resistance](/blog/ball-free-fall-comprehensive-guide).",
               "How acceleration changes velocity: [A ball in uniformly accelerated motion](/blog/ball-uniformly-accelerated-motion).",
               "Splitting a velocity into components: [The guide to vector operations](/blog/comprehensive-guide-to-vector-operations).",

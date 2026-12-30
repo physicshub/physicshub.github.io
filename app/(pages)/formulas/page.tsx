@@ -34,11 +34,13 @@ export const metadata: Metadata = {
     url: `${SITE_URL}${FORMULARY_PATH}`,
     title: `${title} | ${SITE_NAME}`,
     description,
+    images: ["/og/library.jpg"],
   },
   twitter: {
     card: "summary_large_image",
     title: `${title} | ${SITE_NAME}`,
     description,
+    images: ["/og/library.jpg"],
   },
 };
 

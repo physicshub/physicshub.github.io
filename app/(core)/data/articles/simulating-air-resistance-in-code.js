@@ -120,7 +120,7 @@ console.log(s, exact(30));`,
           },
           {
             type: "paragraph",
-            text: "In 2D, drag opposes the motion **relative to the air**. If the air moves with velocity $\\vec w$, use $\\vec v_{rel} = \\vec v - \\vec w$ and apply $\\vec a_{drag} = -k\\,|\\vec v_{rel}|\\,\\vec v_{rel}$ to both components. A tailwind then reduces drag on the ball; a headwind increases it. The Ball Gravity simulation keeps things simpler: wind is just a constant horizontal acceleration, with no drag.",
+            text: "In 2D, drag opposes the motion **relative to the air**. If the air moves with velocity $\\vec w$, use $\\vec v_{rel} = \\vec v - \\vec w$ and apply $\\vec a_{drag} = -k\\,|\\vec v_{rel}|\\,\\vec v_{rel}$ to both components. A tailwind then reduces drag on the ball; a headwind increases it. The Free Fall simulation keeps things simpler: wind is just a constant horizontal acceleration, with no drag.",
           },
           {
             type: "callout",
@@ -160,7 +160,7 @@ console.log(s, exact(30));`,
             items: [
               "The physics first: [How does free fall work?](/blog/ball-free-fall-comprehensive-guide).",
               "Choosing integrators and measuring their error: [Simulating a pendulum in code](/blog/simulating-a-pendulum-in-code).",
-              "Try wind and gravity: [Ball Gravity simulation](/simulations/BallGravity).",
+              "Try wind and gravity: [Free Fall simulation](/simulations/BallGravity).",
             ],
           },
         ],

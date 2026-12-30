@@ -44,16 +44,14 @@ export default function EmbedCodeControl({
   return (
     <div className={isCompleted ? "notranslate" : ""}>
       <button
+        type="button"
         onClick={handleCopy}
-        className="btn-glow"
-        title={
-          copied ? t("Embed code copied!") : t("Copy embed code to clipboard")
-        }
-        aria-label={
-          copied ? t("Embed code copied!") : t("Copy embed code to clipboard")
-        }
+        className="ph-btn ph-btn--quiet"
       >
-        <FontAwesomeIcon icon={copied ? faCheck : faCode} />
+        <FontAwesomeIcon icon={copied ? faCheck : faCode} fixedWidth />
+        <span aria-live="polite">
+          {copied ? t("Embed code copied!") : t("Copy embed code")}
+        </span>
       </button>
     </div>
   );

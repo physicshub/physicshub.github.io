@@ -8,7 +8,9 @@ import {
   Dragging,
   Vectors,
   toScreen,
+  SCENE_COLORS,
 } from "../app/(core)/engine/index.js";
+import { toPixels } from "../app/(core)/constants/Utils.js";
 import {
   INITIAL_INPUTS,
   INPUT_FIELDS,
@@ -25,7 +27,8 @@ import {
  */
 export default createSimulation({
   config: { INITIAL_INPUTS, INPUT_FIELDS, SimInfoMapper },
-  simInfoRefs: () => ({ initialStateRef: { current: { u1: 0, u2: 0 } } }),
+  simInfoRefs: () => ({ hitRef: { current: null } }),
+  restartOn: ["velocity1", "velocity2"],
 
   build({ world, p, inputs, bounds, infoRefs }) {
     // Balls shrink on narrow screens so the track stays readable.
@@ -37,38 +40,45 @@ export default createSimulation({
     const span = right - left;
 
     const ball1 = world.addBody({
-      label: "m 1",
+      label: "m₁",
       mass: () => inputs.mass1,
       size: () => inputs.size1 * screenScale,
       color: () => inputs.ballColor1,
       restitution: () => inputs.restitution,
       at: [left + span * 0.25, trackY],
-      velocity: [Math.abs(inputs.velocity1), 0],
+      velocity: [inputs.velocity1, 0],
       trail: () => inputs.trailEnabled,
       trailLength: 200,
     });
 
     const ball2 = world.addBody({
-      label: "m 2",
+      label: "m₂",
       mass: () => inputs.mass2,
       size: () => inputs.size2 * screenScale,
       color: () => inputs.ballColor2,
       restitution: () => inputs.restitution,
       at: [left + span * 0.75, trackY],
-      velocity: [-Math.abs(inputs.velocity2), 0],
+      // The input counts leftwards as positive: towards the other ball.
+      velocity: [-inputs.velocity2, 0],
       trail: () => inputs.trailEnabled,
       trailLength: 200,
     });
 
-    infoRefs.initialStateRef.current = {
-      u1: Math.abs(inputs.velocity1),
-      u2: Math.abs(inputs.velocity2),
-    };
+    /** Velocities just before and just after the last collision. */
+    infoRefs.hitRef.current = null;
+    let before;
+    const velocities = () => [ball1.state.velocity.x, ball2.state.velocity.x];
+    world.on("collision", ({ speed }) => {
+      if (speed < 1e-6) return; // stuck together and still touching
+      infoRefs.hitRef.current = { before, after: velocities() };
+    });
 
     world.add(
+      { beforeStep: () => (before = velocities()) },
       LockAxis([ball1, ball2], { y: trackY }),
       Collisions(),
-      Bounds({ left, right, sides: ["left", "right"] }),
+      // Elastic bumpers, so energy is only ever lost between the two balls.
+      Bounds({ left, right, sides: ["left", "right"], restitution: 1 }),
       Dragging(),
 
       Vectors({
@@ -91,7 +101,7 @@ export default createSimulation({
       state: {
         body1: handles.ball1,
         body2: handles.ball2,
-        initialState: infoRefs.initialStateRef.current,
+        hit: infoRefs.hitRef.current,
       },
       context: {},
     };
@@ -105,7 +115,7 @@ function trackWalls(left, right) {
     render(ctx) {
       const { p } = ctx;
       p.push();
-      p.stroke(150);
+      p.stroke(SCENE_COLORS.ground);
       p.strokeWeight(5);
       for (const x of [left, right]) {
         const screen = toScreen({ x, y: 0 });
@@ -122,14 +132,14 @@ function labels(bodies, p) {
     zIndex: 11,
     render() {
       p.push();
-      p.fill(255);
+      p.fill(SCENE_COLORS.ink);
       p.noStroke();
       p.textAlign(p.CENTER);
       p.textSize(p.width < 600 ? 14 : 22);
-      p.textFont("Poppins");
+      p.textFont("sans-serif");
       for (const body of bodies) {
         const screen = toScreen(body.state.position);
-        p.text(body.label, screen.x, screen.y - 36);
+        p.text(body.label, screen.x, screen.y - toPixels(body.radius) - 12);
       }
       p.pop();
     },

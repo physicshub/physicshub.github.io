@@ -1,124 +1,74 @@
-// app/pages/contribute.jsx
-"use client";
-import React, { Suspense } from "react";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import Skeleton from "../../(core)/components/ContributorsSectionSkeleton";
-import {
-  faUsers,
-  faFileCode,
-  faGift,
-  faHandsHelping,
-} from "@fortawesome/free-solid-svg-icons";
-import useTranslation from "../../(core)/hooks/useTranslation.ts";
-import Link from "next/link";
+import en from "../../(core)/locales/en.json";
+import languages from "../../(core)/locales/meta.json";
+import { ORG_ID, REPO_URL, SITE_URL } from "../../(core)/constants/site.js";
+import { pageSchema } from "../../(core)/utils/pageSchema.js";
+import Contribute from "./_components/Contribute.jsx";
+import { DESCRIPTION, FAQ, SETUP } from "./_components/content.js";
 
-// Lazy load del componente ContributorsSection con ritardo artificiale (3s)
-const ContributorsSection = React.lazy(
-  () =>
-    new Promise((resolve) => {
-      setTimeout(() => {
-        resolve(import("../../(core)/components/ContributorsSection.jsx"));
-      }, 3000); // 3000ms = 3 secondi di delay
+const jsonLd = pageSchema({
+  type: ["WebPage", "TechArticle"],
+  path: "/contribute",
+  name: "Contribute to PhysicsHub",
+  crumb: "Contribute",
+  description: DESCRIPTION,
+  faq: FAQ,
+  headline: "Contribute to PhysicsHub: the guide for developers",
+  image: `${SITE_URL}/og/home.jpg`,
+  author: { "@id": ORG_ID },
+  about: { "@id": `${SITE_URL}/contribute#code` },
+  nodes: [
+    {
+      "@type": "SoftwareSourceCode",
+      "@id": `${SITE_URL}/contribute#code`,
+      name: "PhysicsHub",
+      codeRepository: REPO_URL,
+      programmingLanguage: ["JavaScript", "TypeScript"],
+      license: "https://opensource.org/licenses/MIT",
+      author: { "@id": ORG_ID },
+    },
+    {
+      "@type": "HowTo",
+      "@id": `${SITE_URL}/contribute#setup`,
+      name: "How to run PhysicsHub on your computer",
+      step: SETUP.map(({ title, body, code }, i) => ({
+        "@type": "HowToStep",
+        position: i + 1,
+        name: title,
+        text: `${body}\n${code}`,
+      })),
+    },
+  ],
+});
+
+// How much of the site each language covers, counted at build time from the
+// locale files, so the page shows where a translation is needed.
+async function getLocales() {
+  const keys = Object.keys(en);
+  const codes = Object.keys(languages).filter((code) => code !== "en");
+  return Promise.all(
+    codes.map(async (code) => {
+      const { default: locale } = await import(
+        `../../(core)/locales/${code}.json`
+      );
+      const missing = keys.filter((key) => !locale[key]).length;
+      return {
+        code,
+        name: languages[code].name,
+        missing,
+        done: Math.floor((1 - missing / keys.length) * 100),
+      };
     })
-);
+  );
+}
 
-export default function Contribute() {
-  const { t, meta } = useTranslation();
-  const isCompleted = meta?.completed || false;
+export default async function ContributePage() {
   return (
-    <div
-      className={`contribution-page-container ${isCompleted ? "notranslate" : ""}`}
-    >
-      <h1 className="title text-3xl">{t("Contribute to PhysicsHub")}</h1>
-      <p>
-        {t(
-          "PhysicsHub is an open-source project: anyone can help make it better by adding simulations, improving the code, or creating new educational resources."
-        )}
-      </p>
-
-      <div className="contribution-grid">
-        <div className="contribution-card">
-          <div className="card-icon">
-            <FontAwesomeIcon icon={faUsers} />
-          </div>
-          <h3 className="card-title">{t("Who can contribute")}</h3>
-          <p className="card-description">
-            {t(
-              "Anyone can contribute to this project, even if you aren't a programmer. We need people that want to write the theory part or just to give us some new ideas."
-            )}
-          </p>
-        </div>
-
-        <div className="contribution-card">
-          <div className="card-icon">
-            <FontAwesomeIcon icon={faFileCode} />
-          </div>
-          <h3 className="card-title">{t("How to contribute")}</h3>
-          <ol className="card-list">
-            <li>
-              {t("Open the repository on")}{" "}
-              <a
-                href="https://github.com/physicshub/physicshub.github.io"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {t("GitHub")}
-              </a>
-            </li>
-            <li>{t("Read the rules in CONTRIBUTING.md")}</li>
-            <li>{t("Follow the instruction in the README.md")}</li>
-            <li>{t("Modify the source code")}</li>
-            <li>
-              {t("Submit a")} <strong>{t("pull request")}</strong>
-            </li>
-            <li>{t("Wait it to be accepted")}</li>
-          </ol>
-        </div>
-
-        <div className="contribution-card">
-          <div className="card-icon">
-            <FontAwesomeIcon icon={faGift} />
-          </div>
-          <h3 className="card-title">{t("What contributors get")}</h3>
-          <ul className="card-list">
-            <li>{t("Discord special role")}</li>
-            <li>{t("Link profile in the README.md")}</li>
-            <li>
-              {t("Link profile in the section")}{" "}
-              <Link href="/contribute#contributors">{t("below")}</Link>
-            </li>
-          </ul>
-        </div>
-
-        <div className="contribution-card">
-          <div className="card-icon">
-            <FontAwesomeIcon icon={faHandsHelping} />
-          </div>
-          <h3 className="card-title">{t("Other ways to help")}</h3>
-          <ul className="card-list">
-            <li>{t("Report bugs or errors")}</li>
-            <li>{t("Translate the site into other languages")}</li>
-            <li>{t("Write theory about simulations")}</li>
-          </ul>
-        </div>
-      </div>
-
-      <p>
-        {t("Join the community on")}{" "}
-        <a
-          href="https://discord.gg/hT68DTcwfD"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {t("Discord")}
-        </a>{" "}
-        {t("and talk with fans and contributors!")}
-      </p>
-
-      <hr />
-      <Suspense fallback={<Skeleton />}>
-        <ContributorsSection />
-      </Suspense>
-    </div>
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <Contribute locales={await getLocales()} />
+    </>
   );
 }

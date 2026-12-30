@@ -9,6 +9,7 @@ export const INITIAL_INPUTS = {
   damping: 0,
   initialAngle1: 90,
   initialAngle2: 90,
+  showTwin: false,
   trailEnabled: true,
   bob1Color: "#3b82f6",
   bob2Color: "#ef4444",
@@ -62,14 +63,15 @@ export const INPUT_FIELDS = [
     symbol: "g",
     unit: "m/s²",
     type: "number",
-    min: 1,
-    max: 20,
+    min: 0,
+    max: 25,
     step: 0.1,
   },
   {
     name: "damping",
     label: "Damping",
     symbol: "b",
+    unit: "N·m·s",
     type: "number",
     min: 0,
     max: 1,
@@ -96,6 +98,11 @@ export const INPUT_FIELDS = [
     step: 1,
   },
   {
+    name: "showTwin",
+    label: "Twin started 0.1° away",
+    type: "checkbox",
+  },
+  {
     name: "trailEnabled",
     label: "Show trail",
     type: "checkbox",
@@ -112,22 +119,28 @@ export const INPUT_FIELDS = [
   },
   {
     name: "ropeColor",
-    label: "Rope color",
+    label: "Rod color",
     type: "color",
   },
 ];
 
-export const SimInfoMapper = (bodyState) => {
-  const angle1 = (bodyState.angle1 * 180) / Math.PI;
-  const angle2 = (bodyState.angle2 * 180) / Math.PI;
+export const SimInfoMapper = (state) => {
+  const { kineticEnergy, potentialEnergy, separation } = state;
+  // Whole turns are taken out, so an arm that went round still reads ±180°.
+  const degrees = (angle) =>
+    `${((Math.atan2(Math.sin(angle), Math.cos(angle)) * 180) / Math.PI).toFixed(1)}°`;
 
   return {
-    "Angle 1": `${angle1.toFixed(1)}°`,
-    "Angle 2": `${angle2.toFixed(1)}°`,
-    "Angular Vel 1": `${bodyState.angularVel1.toFixed(2)} rad/s`,
-    "Angular Vel 2": `${bodyState.angularVel2.toFixed(2)} rad/s`,
-    KE: `${bodyState.kineticEnergy.toFixed(2)} J`,
-    PE: `${bodyState.potentialEnergy.toFixed(2)} J`,
-    "Total E": `${(bodyState.kineticEnergy + bodyState.potentialEnergy).toFixed(2)} J`,
+    "θ₁ (angle 1)": degrees(state.angle1),
+    "θ₂ (angle 2)": degrees(state.angle2),
+    "ω₁ (angular velocity)": `${state.omega1.toFixed(2)} rad/s`,
+    "ω₂ (angular velocity)": `${state.omega2.toFixed(2)} rad/s`,
+    "v₂ (speed of the lower bob)": `${state.tipSpeed.toFixed(2)} m/s`,
+    ...(separation === null
+      ? {}
+      : { "Distance from the twin": `${separation.toFixed(3)} m` }),
+    "Eₖ (kinetic energy)": `${kineticEnergy.toFixed(2)} J`,
+    "Eₚ (potential energy)": `${potentialEnergy.toFixed(2)} J`,
+    "Eₜₒₜ (total energy)": `${(kineticEnergy + potentialEnergy).toFixed(2)} J`,
   };
 };

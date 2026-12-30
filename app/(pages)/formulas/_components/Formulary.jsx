@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Search } from "../../../(core)/components/Search";
 import FormulaCard from "../../../(core)/components/formulas/FormulaCard";
 import useTranslation from "../../../(core)/hooks/useTranslation";
+import useCatalogueFilter from "../../../(core)/hooks/useCatalogueFilter.js";
 import useCurriculum from "../../../(core)/hooks/useCurriculum";
 import {
   DOMAINS,
@@ -25,14 +26,6 @@ import {
 } from "../../../(core)/utils/catalogFilters.js";
 
 const formulas = allFormulas;
-
-const emptyFilter = {
-  text: "",
-  tags: [],
-  levels: [],
-  difficulties: [],
-  sort: DEFAULT_SORT,
-};
 
 const domainName = Object.fromEntries(DOMAINS.map((d) => [d.id, d.name]));
 
@@ -65,7 +58,7 @@ export default function Formulary({ usage }) {
   const { t, meta } = useTranslation();
   const isCompleted = meta?.completed || false;
   const { curriculumId } = useCurriculum();
-  const [filter, setFilter] = useState(emptyFilter);
+  const [filter, setFilter] = useCatalogueFilter();
   // The card a #hash points at; `n` re-triggers the scroll on repeat clicks.
   const [target, setTarget] = useState(null);
 
@@ -211,6 +204,7 @@ export default function Formulary({ usage }) {
           <Search
             dataset={formulas}
             getFacets={getFacets}
+            filter={filter}
             onChange={setFilter}
             itemNoun={/* i18n */ "formulas"}
             resultCount={visible.length}

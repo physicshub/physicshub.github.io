@@ -15,7 +15,7 @@
 
 export { default as World } from "./World.js";
 export { default as Body } from "./Body.js";
-export { semiImplicitEuler, verlet, rk4, INTEGRATORS } from "./integrators.js";
+export { rk4 } from "./integrators.js";
 
 export {
   Gravity,
@@ -43,6 +43,7 @@ export {
   SpeedLimit,
   Incline,
   isOnSurface,
+  RESTING_SPEED,
 } from "./constraints/index.js";
 
 export { Collisions, collide1D, contactImpulse } from "./collision/index.js";

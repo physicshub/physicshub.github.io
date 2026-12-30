@@ -1,3 +1,4 @@
+import { springPeriod } from "../../engine/formulas.js";
 import { gravityTypes, EARTH_G_SI } from "../../constants/Config.js";
 
 // Initial values (SI units, Y-up physics coordinates)
@@ -29,8 +30,8 @@ export const INPUT_FIELDS = [
   },
   {
     name: "bobSize",
-    label: "Bob radius",
-    symbol: "r",
+    label: "Bob diameter",
+    symbol: "d",
     unit: "m",
     type: "number",
     min: 0.05,
@@ -100,12 +101,38 @@ export const INPUT_FIELDS = [
   { name: "springColor", label: "Spring color", type: "color" },
 ];
 
+/**
+ * How a mass on a spring moves, from ζ = c / 2√(km): below 1 it swings, at 1 it
+ * comes back fastest without overshooting, above it creeps back. Damping also
+ * slows the swing: T = T₀ / √(1 − ζ²).
+ */
+export const oscillation = (mass, k, damping) => {
+  const zeta = damping / (2 * Math.sqrt(k * mass));
+  const regime =
+    zeta < 1e-9
+      ? "undamped"
+      : Math.abs(zeta - 1) < 0.005
+        ? "critically damped"
+        : zeta < 1
+          ? "underdamped"
+          : "overdamped";
+  return {
+    "ω₀ (natural frequency)": `${Math.sqrt(k / mass).toFixed(2)} rad/s`,
+    "T (period)":
+      zeta < 0.995
+        ? `${(springPeriod(mass, k) / Math.sqrt(1 - zeta * zeta)).toFixed(3)} s`
+        : "– (no oscillation)",
+    "ζ (damping ratio)": `${zeta.toFixed(2)}, ${regime}`,
+  };
+};
+
 export const SimInfoMapper = (state, context) => {
   const {
     pos,
     vel,
     mass,
     k,
+    damping,
     restLength,
     potentialEnergyElastic,
     springForceMag,
@@ -115,7 +142,6 @@ export const SimInfoMapper = (state, context) => {
 
   if (!pos || !vel) return {};
 
-  const posXM = pos.x;
   const posYM = pos.y;
   const speedMs = vel.mag();
 
@@ -133,14 +159,13 @@ export const SimInfoMapper = (state, context) => {
   const displacement = currentLengthM - restLength;
 
   return {
-    "Position (x, y)": `(${posXM.toFixed(2)}, ${posYM.toFixed(2)}) m`,
     "Height (from anchor)": `${heightFromAnchor.toFixed(2)} m`,
     "L (current length)": `${currentLengthM.toFixed(2)} m`,
     "L₀ (rest length)": `${restLength.toFixed(2)} m`,
     "Lₑ (equilibrium)": `${equilibriumLength.toFixed(2)} m`,
     "Δx (displacement)": `${displacement.toFixed(2)} m`,
     "v (velocity)": `${speedMs.toFixed(2)} m/s`,
-    "k (spring constant)": `${k.toFixed(0)} N/m`,
+    ...oscillation(mass, k, damping),
     "Fₛ (spring force)": `${Math.abs(springForceMag).toFixed(2)} N`,
     "Eₑ (elastic PE)": `${potentialEnergyElastic.toFixed(2)} J`,
     "Eₚ (gravitational PE)": `${potentialEnergyGrav.toFixed(2)} J`,

@@ -6,6 +6,7 @@
 
 const APPLY_INPUTS = "physicshub:apply-inputs";
 const GET_INPUTS = "physicshub:get-inputs";
+const INPUT_CHANGED = "physicshub:input-changed";
 const PRESETS_CHANGED = "physicshub:presets-changed";
 
 /**
@@ -38,6 +39,18 @@ export function onApplyInputs(handler) {
   const listener = (event) => handler(event.detail?.inputs ?? {});
   window.addEventListener(APPLY_INPUTS, listener);
   return () => window.removeEventListener(APPLY_INPUTS, listener);
+}
+
+/** The reader changed one of the simulation's parameters. */
+export function notifyInputChanged(name) {
+  window.dispatchEvent(new CustomEvent(INPUT_CHANGED, { detail: { name } }));
+}
+
+/** @returns {() => void} unsubscribe */
+export function onInputChanged(handler) {
+  const listener = (event) => handler(event.detail?.name);
+  window.addEventListener(INPUT_CHANGED, listener);
+  return () => window.removeEventListener(INPUT_CHANGED, listener);
 }
 
 /** A preset was published or deleted: lists should refetch. */

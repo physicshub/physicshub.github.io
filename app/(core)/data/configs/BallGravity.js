@@ -1,6 +1,5 @@
 // app/data/configs/BallGravity.js
 
-import { toPixels, toMeters } from "../../constants/Utils.js";
 import { gravityTypes, EARTH_G_SI } from "../../constants/Config.js";
 
 // Valori iniziali
@@ -8,7 +7,7 @@ export const INITIAL_INPUTS = {
   mass: 5, // kg
   size: 0.5, // m (diametro)
   gravity: EARTH_G_SI, // m/s²
-  wind: 4, // m/s²
+  wind: 4, // N
   frictionMu: 0, // coefficiente di attrito
   restitution: 1, // coefficiente di rimbalzo (0-1)
   color: "#7f7f7f",
@@ -47,13 +46,13 @@ export const INPUT_FIELDS = [
   },
   {
     name: "wind",
-    label: "Wind",
-    symbol: "F",
-    unit: "m/s²",
+    label: "Wind force",
+    symbol: "F_w",
+    unit: "N",
     type: "number",
     min: 0,
-    max: 10,
-    step: 0.1,
+    max: 50,
+    step: 0.5,
   },
   {
     name: "frictionMu",
@@ -77,38 +76,23 @@ export const INPUT_FIELDS = [
   { name: "color", label: "Ball color", type: "color" },
 ];
 
-// Mapper per SimInfoPanel
-export const SimInfoMapper = (state, context, refs) => {
-  const { pos, vel, mass } = state;
-  const { gravity, canvasHeight } = context;
-  const { maxHeightRef } = refs;
-
-  const pixelY = toPixels(pos.y);
-  const speedMs = vel.mag();
-
-  // Altezza corrente dal suolo
-  const currentHeightM = toMeters(canvasHeight - pixelY);
-
-  // Aggiorna maxHeight
-  if (currentHeightM > maxHeightRef.current) {
-    maxHeightRef.current = currentHeightM;
-  }
-
-  // Tempo di caduta teorico
-  let fallTime = 0;
-  if (gravity > 0) {
-    fallTime = Math.sqrt((2 * maxHeightRef.current) / gravity);
-  }
-
-  // Energia cinetica
-  const kineticEnergy = 0.5 * mass * Math.pow(speedMs, 2);
+export const SimInfoMapper = (state, { gravity }) => {
+  const { height, maxHeight, vel, acceleration, mass, kineticEnergy } = state;
+  const potentialEnergy = mass * gravity * height;
 
   return {
-    "v (velocity)": `${speedMs.toFixed(2)} m/s`,
-    "a (acceleration)": `${gravity.toFixed(2)} m/s²`,
-    "s(x, y) (position)": `(${pos.x.toFixed(2)}, ${pos.y.toFixed(2)}) m`,
+    "h (height above the floor)": `${height.toFixed(2)} m`,
+    "hₘₐₓ (height max)": `${maxHeight.toFixed(2)} m`,
+    "v (speed)": `${vel.mag().toFixed(2)} m/s`,
+    "vₓ (horizontal)": `${vel.x.toFixed(2)} m/s`,
+    "a (acceleration)": `${acceleration.toFixed(2)} m/s²`,
+    "W (weight)": `${(mass * gravity).toFixed(2)} N`,
+    "t (free fall from hₘₐₓ)":
+      gravity > 0
+        ? `${Math.sqrt((2 * Math.max(0, maxHeight)) / gravity).toFixed(2)} s`
+        : "–",
     "Eₖ (kinetic energy)": `${kineticEnergy.toFixed(2)} J`,
-    "t (fall time)": `${fallTime.toFixed(2)} s`,
-    "hₘₐₓ (height max)": `${maxHeightRef.current.toFixed(2)} m`,
+    "Eₚ (potential energy)": `${potentialEnergy.toFixed(2)} J`,
+    "Eₜₒₜ (total energy)": `${(kineticEnergy + potentialEnergy).toFixed(2)} J`,
   };
 };

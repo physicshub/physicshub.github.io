@@ -1,6 +1,10 @@
 "use client";
 
-import { createSimulation } from "../app/(core)/engine/index.js";
+import {
+  createSimulation,
+  FORCE_COLORS,
+  SCENE_COLORS,
+} from "../app/(core)/engine/index.js";
 import {
   INITIAL_INPUTS,
   INPUT_FIELDS,
@@ -32,6 +36,7 @@ const EPS = 1e-3; // offset that keeps secondary rays off their own surface
 const MAX_DEPTH = 2; // mirror bounces
 const FLOOR_REFLECTIVITY = 0.15;
 const FLOOR_KS = 0.15;
+const FLOOR_KD = 0.9; // the sliders describe the sphere, never the floor
 const TARGET = [0, 1, 0]; // the camera always looks here
 const PREVIEW_SCALE = 4; // preview = 1/4 resolution, traced in one frame
 const HD_SAMPLES = 2; // 2×2 anti-aliasing rays per pixel in the sharp pass
@@ -39,15 +44,39 @@ const HD_DELAY_MS = 150; // wait this long after the last change before sharpeni
 const HD_BUDGET_MS = 10; // per-frame time budget for the sharp pass (not physics time)
 const FLASH_MS = 900; // how long a changed equation line stays highlighted
 
+/** Light travels in cyan, its source is orange, constructions are grey. */
 const COLORS = {
-  camera: "#5aa9ff",
-  sphere: "#ff7a59",
-  light: "#ffc94a",
-  ray: "#4fd1c5",
-  normal: "#6ee7a8",
-  blocked: "#ff4d6d",
-  reflected: "#b48cff",
+  get ray() {
+    return SCENE_COLORS.marker;
+  },
+  get light() {
+    return FORCE_COLORS.applied;
+  },
+  get guide() {
+    return SCENE_COLORS.guide;
+  },
+  get ink() {
+    return SCENE_COLORS.ink;
+  },
+  get paper() {
+    return SCENE_COLORS.paper;
+  },
 };
+
+/** The rays share few colours, so the dash tells them apart, here and in the legend. */
+const RAYS = {
+  primary: { label: "primary ray", color: "ray", dash: [] },
+  reflected: { label: "reflected", color: "ray", dash: [2, 4] },
+  shadow: { label: "shadow ray", color: "guide", dash: [6, 5] },
+  blocked: { label: "blocked", color: "ink", dash: [6, 5] },
+  normal: { label: "normal N̂", color: "guide", dash: [] },
+};
+
+function strokeRay(p, { color, dash }) {
+  p.stroke(COLORS[color]);
+  p.strokeWeight(2.5);
+  p.drawingContext.setLineDash(dash);
+}
 
 // --- Vector helpers (plain [x, y, z] arrays) ---------------------------------
 const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -343,6 +372,7 @@ function trace(scene, O, D, depth = 0, rec = null) {
   const albedo = onSphere ? sphere.color : checker(P);
   const reflectivity = onSphere ? material.reflectivity : FLOOR_REFLECTIVITY;
   const ks = onSphere ? material.ks : FLOOR_KS;
+  const kd = onSphere ? material.kd : FLOOR_KD;
 
   // Light direction and the inverse-square law
   const toL = sub(light.pos, P);
@@ -358,7 +388,7 @@ function trace(scene, O, D, depth = 0, rec = null) {
   const lit = blocked ? 0 : 1;
 
   // Lambert: I_d = k_d E max(0, N̂·L̂)
-  const diffuse = material.kd * Math.max(0, NdotL) * E * lit;
+  const diffuse = kd * Math.max(0, NdotL) * E * lit;
 
   // Phong: mirror L̂ about N̂ and compare with the direction to the eye
   const V = scale(D, -1);
@@ -408,6 +438,7 @@ function trace(scene, O, D, depth = 0, rec = null) {
       RdotV,
       specular,
       ks,
+      kd,
       reflectivity,
       Rv,
       reflection: reflRec,
@@ -538,10 +569,7 @@ function progressiveRender(p, refs, scene, W, H) {
 // -----------------------------------------------------------------------------
 
 /**
- * The shared sim-info panel is pinned to the canvas's top-left corner, so the
- * layout keeps that corner for content that can take the overlap.
- * Wide canvas: diagram on the left (anchored to the bottom, leaving the top
- * for the panel), image + equations on the right.
+ * Wide canvas: diagram on the left , image + equations on the right.
  * Narrow canvas: diagram, image and equations stacked.
  */
 function layout(p, inputs) {
@@ -563,7 +591,12 @@ function layout(p, inputs) {
     const eqTop = render.y + render.h + m;
     return {
       render,
-      diagram: { x: m, y: m, w: leftW, h: H - 2 * m, align: "bottom" },
+      diagram: {
+        x: m,
+        y: m,
+        w: leftW,
+        h: H - 2 * m,
+      },
       equations:
         inputs.showEquations && H - eqTop - m > 60
           ? { x: rightX, y: eqTop, w: rightW, h: H - eqTop - m }
@@ -615,7 +648,7 @@ function diagramView(rect, key) {
   const s = Math.min(rect.w / spanH, (rect.h - legendH) / spanV);
   const ox = rect.x + (rect.w - spanH * s) / 2;
   const free = rect.h - legendH - spanV * s;
-  const oy = rect.y + (rect.align === "bottom" ? free : free / 2);
+  const oy = rect.y + free / 2;
 
   return {
     ...view,
@@ -671,9 +704,9 @@ function drawRender(p, rect, rt, rec) {
   p.textSize(11);
   const tw = p.textWidth(label) + 14;
   p.noStroke();
-  p.fill(13, 17, 23, 190);
+  p.fill(COLORS.paper);
   p.rect(rect.x + rect.w - tw - 8, rect.y + rect.h - 26, tw, 18, 9);
-  p.fill(hd ? COLORS.normal : "#8b98a9");
+  p.fill(hd ? COLORS.ink : COLORS.guide);
   p.textAlign(p.LEFT, p.CENTER);
   p.text(label, rect.x + rect.w - tw - 1, rect.y + rect.h - 17);
   p.pop();
@@ -692,16 +725,16 @@ function drawDiagram(p, rect, scene, rec, inputs, W, H) {
   p.push();
   // Panel and grid
   p.noStroke();
-  p.fill(15, 20, 28, 220);
+  p.fill(COLORS.paper);
   p.rect(box.x, box.y, box.w, box.h, 8);
   p.strokeWeight(1);
   for (let i = Math.ceil(view.hRange[0]); i <= view.hRange[1]; i++) {
-    p.stroke(i === 0 ? 70 : 38, i === 0 ? 85 : 46, i === 0 ? 110 : 60);
+    p.stroke(COLORS.guide + (i === 0 ? "a0" : "30"));
     const x = box.x + (i - view.hRange[0]) * s;
     p.line(x, box.y, x, box.y + box.h);
   }
   for (let j = Math.ceil(view.vRange[0]); j <= view.vRange[1]; j++) {
-    p.stroke(j === 0 ? 70 : 38, j === 0 ? 85 : 46, j === 0 ? 110 : 60);
+    p.stroke(COLORS.guide + (j === 0 ? "a0" : "30"));
     const y = view.flipV
       ? box.y + (view.vRange[1] - j) * s
       : box.y + (j - view.vRange[0]) * s;
@@ -710,12 +743,12 @@ function drawDiagram(p, rect, scene, rec, inputs, W, H) {
   if (view.flipV) {
     // Ground (y < 0) in the side view
     p.noStroke();
-    p.fill(42, 47, 56);
+    p.fill(`${COLORS.guide}40`);
     p.rect(box.x, box.y + view.vRange[1] * s, box.w, -view.vRange[0] * s);
   }
   const axisNames = ["x", "y", "z"];
   p.noStroke();
-  p.fill(139, 152, 169);
+  p.fill(COLORS.guide);
   p.textFont("monospace");
   p.textSize(12);
   p.textAlign(p.RIGHT, p.BOTTOM);
@@ -741,84 +774,78 @@ function drawDiagram(p, rect, scene, rec, inputs, W, H) {
         ]
   ).map(([u, v]) => primaryRay(scene, u, v, aspect).D);
   const cam = scene.camera.pos;
-  p.stroke(90, 169, 255, 90);
+  p.stroke(`${COLORS.guide}90`);
   p.drawingContext.setLineDash([4, 4]);
   edges.forEach((D) => seg(cam, add(cam, scale(D, 3.2))));
   p.drawingContext.setLineDash([]);
-  p.stroke(90, 169, 255, 210);
+  p.stroke(COLORS.guide);
   p.strokeWeight(3);
   seg(add(cam, scale(edges[0], 0.9)), add(cam, scale(edges[1], 0.9)));
 
   // Sphere (an orthographic projection of a sphere is a circle of radius r)
   const C = S(scene.sphere.center);
   p.strokeWeight(2);
-  p.stroke(255, 179, 158);
-  p.fill(255, 122, 89, 215);
+  p.stroke(COLORS.ink);
+  p.fill(inputs.sphereColor);
   p.circle(C.x, C.y, 2 * scene.sphere.radius * s);
   p.noStroke();
-  p.fill(26, 13, 8);
+  p.fill(COLORS.ink);
   p.textAlign(p.CENTER, p.CENTER);
   p.textSize(13);
-  p.text("C", C.x, C.y);
+  p.text("C", C.x, C.y + scene.sphere.radius * s + 12);
 
   // The followed ray and its secondary rays
-  p.strokeWeight(2.5);
   if (rec.hit === "sky") {
-    p.stroke(COLORS.ray);
+    strokeRay(p, RAYS.primary);
     arrow(p, S(rec.O), S(add(rec.O, scale(rec.D, 14))));
   } else {
-    p.stroke(COLORS.ray);
+    strokeRay(p, RAYS.primary);
     arrow(p, S(rec.O), S(rec.P));
     if (inputs.showRays) {
-      p.drawingContext.setLineDash([6, 5]);
-      p.stroke(rec.blocked ? "rgba(255,77,109,0.45)" : COLORS.light);
+      strokeRay(p, RAYS.shadow);
       seg(rec.P, scene.light.pos);
-      p.drawingContext.setLineDash([]);
       if (rec.blocked) {
-        p.stroke(COLORS.blocked);
+        strokeRay(p, RAYS.blocked);
         p.strokeWeight(3.5);
         seg(rec.P, add(rec.shadowOrigin, scale(rec.L, rec.shadowT)));
-        p.strokeWeight(2.5);
       }
       const refl = rec.reflection;
       const reflEnd =
         refl?.hit && refl.hit !== "sky" ? refl.P : add(rec.P, scale(rec.Rv, 3));
-      p.stroke(COLORS.reflected);
-      p.drawingContext.setLineDash([2, 4]);
+      strokeRay(p, RAYS.reflected);
       arrow(p, S(rec.P), S(reflEnd));
-      p.drawingContext.setLineDash([]);
-      p.stroke(COLORS.normal);
+      strokeRay(p, RAYS.normal);
       arrow(p, S(rec.P), S(add(rec.P, scale(rec.N, 1.1))));
     }
     const P = S(rec.P);
-    p.stroke(COLORS.ray);
-    p.strokeWeight(2);
-    p.fill(255);
+    strokeRay(p, RAYS.primary);
+    p.fill(COLORS.paper);
     p.circle(P.x, P.y, 9);
   }
+  p.drawingContext.setLineDash([]);
 
   // Light
   const Lp = S(scene.light.pos);
   p.noStroke();
   for (let r = 44; r > 12; r -= 8) {
-    p.fill(255, 201, 74, 18);
+    p.fill(`${COLORS.light}12`);
     p.circle(Lp.x, Lp.y, r * 2);
   }
-  p.stroke(255, 243, 196);
+  p.stroke(COLORS.paper);
   p.strokeWeight(2);
   p.fill(COLORS.light);
   p.circle(Lp.x, Lp.y, 22);
 
   // Camera
   const K = S(cam);
-  p.stroke(207, 230, 255);
-  p.fill(COLORS.camera);
+  p.stroke(COLORS.paper);
+  p.fill(COLORS.ink);
   p.circle(K.x, K.y, 24);
   p.noStroke();
-  p.fill(11, 18, 32);
+  p.fill(COLORS.paper);
   p.circle(K.x, K.y, 8);
 
-  p.fill(230, 237, 243);
+  p.fill(COLORS.ink);
   p.textSize(13);
   p.textStyle(p.BOLD);
   p.textAlign(p.LEFT, p.BOTTOM);
@@ -832,28 +859,22 @@ function drawDiagram(p, rect, scene, rec, inputs, W, H) {
 }
 
 function drawLegend(p, rect, box) {
-  const items = [
-    ["primary ray", COLORS.ray],
-    ["normal N̂", COLORS.normal],
-    ["shadow ray", COLORS.light],
-    ["blocked", COLORS.blocked],
-    ["reflected", COLORS.reflected],
-  ];
   let x = box.x;
   let y = box.y + box.h + 14;
   p.textSize(11);
   p.textAlign(p.LEFT, p.CENTER);
-  for (const [label, color] of items) {
+  for (const ray of Object.values(RAYS)) {
+    const { label } = ray;
     const w = 21 + p.textWidth(label);
     if (x > box.x && x + w > box.x + box.w) {
       x = box.x; // wrap onto a second line
       y += 18;
     }
-    p.stroke(color);
-    p.strokeWeight(3);
+    strokeRay(p, ray);
     p.line(x, y, x + 16, y);
+    p.drawingContext.setLineDash([]);
     p.noStroke();
-    p.fill(139, 152, 169);
+    p.fill(COLORS.guide);
     p.text(label, x + 21, y);
     x += 21 + p.textWidth(label) + 14;
   }
@@ -915,7 +936,7 @@ function drawEquations(p, rect, rec, scene, refs) {
       ],
       [
         "Lambert",
-        `I_d = k_d·E·max(0, N̂·L̂) = ${f(m.kd)}·${f(rec.E)}·${f(Math.max(0, rec.NdotL), 3)}${rec.blocked ? "·0" : ""} = ${f(rec.diffuse, 3)}`,
+        `I_d = k_d·E·max(0, N̂·L̂) = ${f(rec.kd)}·${f(rec.E)}·${f(Math.max(0, rec.NdotL), 3)}${rec.blocked ? "·0" : ""} = ${f(rec.diffuse, 3)}`,
       ],
       [
         "Phong",
@@ -937,7 +958,7 @@ function drawEquations(p, rect, rec, scene, refs) {
 
   p.push();
   p.noStroke();
-  p.fill(15, 20, 28, 220);
+  p.fill(COLORS.paper);
   p.rect(rect.x, rect.y, rect.w, rect.h, 8);
   p.textFont("monospace");
   const lineH = Math.min(22, (rect.h - 34) / lines.length);
@@ -950,7 +971,7 @@ function drawEquations(p, rect, rec, scene, refs) {
   );
   p.textSize(12);
   p.textStyle(p.BOLD);
-  p.fill(124, 196, 255);
+  p.fill(COLORS.ink);
   p.textAlign(p.LEFT, p.TOP);
   p.text("Following one ray — live equations", rect.x + 12, rect.y + 9);
   p.textStyle(p.NORMAL);
@@ -961,12 +982,13 @@ function drawEquations(p, rect, rec, scene, refs) {
     const y = rect.y + 32 + i * lineH + lineH / 2;
     const age = now - refs.eqCache[label].at;
     if (age < FLASH_MS) {
-      p.fill(255, 201, 74, 110 * (1 - age / FLASH_MS));
+      const alpha = Math.round(110 * (1 - age / FLASH_MS));
+      p.fill(COLORS.light + alpha.toString(16).padStart(2, "0"));
       p.rect(rect.x + 6, y - lineH / 2 + 1, rect.w - 12, lineH - 2, 4);
     }
-    p.fill(139, 152, 169);
+    p.fill(COLORS.guide);
     p.text(label, rect.x + 12, y);
-    p.fill(230, 237, 243);
+    p.fill(COLORS.ink);
     p.text(text, rect.x + 12 + size * 5.2, y);
   });
   p.pop();

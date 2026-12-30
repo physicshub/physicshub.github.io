@@ -3,8 +3,10 @@
 import {
   createSimulation,
   LockAxis,
+  ForceVectors,
   drawSegment,
   toScreen,
+  SCENE_COLORS,
 } from "../app/(core)/engine/index.js";
 import {
   INITIAL_INPUTS,
@@ -20,7 +22,7 @@ export default createSimulation({
     const cartY = bounds.height * (narrow ? 0.72 : 0.58);
     const start = { cartX: bounds.width * 0.18, hangerY: cartY - 0.45 };
     const pulleyX = bounds.width * 0.78;
-    // On narrow screens the shared information panel sits at the bottom.
+    // Room for the live values, which sit at the bottom of narrow screens.
     const floor = narrow ? 1.75 : 0.35;
     const travel = Math.max(
       0,
@@ -31,7 +33,7 @@ export default createSimulation({
       mass: () => Math.max(0.01, Number(inputs.cartMass) || 0.01),
       size: 0.42,
       shape: "square",
-      color: "#3b82f6",
+      color: () => inputs.cartColor,
       draggable: false,
       at: [start.cartX, cartY],
     });
@@ -40,7 +42,7 @@ export default createSimulation({
       mass: () => Math.max(0.01, Number(inputs.hangingMass) || 0.01),
       size: 0.3,
       shape: "square",
-      color: "#f59e0b",
+      color: () => inputs.hangerColor,
       draggable: false,
       at: [pulleyX, start.hangerY],
     });
@@ -49,6 +51,16 @@ export default createSimulation({
       mechanism,
       LockAxis(cart, { y: cartY }),
       LockAxis(hanger, { x: pulleyX }),
+      ForceVectors({
+        // The heavier of the two weights is 90 px long, whatever the masses.
+        scale: () =>
+          90 /
+          Math.max(
+            1e-6,
+            Math.max(cart.params.mass, hanger.params.mass) * inputs.gravity
+          ),
+        enabled: () => inputs.showForces,
+      }),
       {
         zIndex: -1,
         render({ p }) {
@@ -64,14 +76,14 @@ export default createSimulation({
             p,
             { x: stopX, y: cartY - 0.22 },
             { x: stopX, y: cartY - 0.03 },
-            { color: "#f8fafc", weight: 6 }
+            { color: SCENE_COLORS.ink, weight: 6 }
           );
           drawSegment(p, cart.state.position, { x: pulleyX, y: cartY });
           drawSegment(p, { x: pulleyX, y: cartY }, hanger.state.position);
           const pulley = toScreen({ x: pulleyX, y: cartY });
           p.push();
-          p.fill("#64748b");
-          p.stroke("#cbd5e1");
+          p.fill(SCENE_COLORS.paper);
+          p.stroke(SCENE_COLORS.anchor);
           p.strokeWeight(2);
           p.circle(pulley.x, pulley.y, 18);
           p.pop();
@@ -86,6 +98,8 @@ export default createSimulation({
         ...cartPulleyModel(inputs.cartMass, inputs.hangingMass, inputs.gravity),
         stopped: handles.mechanism.stopped,
         speed: Math.abs(handles.cart.state.velocity.x),
+        travelled: handles.mechanism.travelled,
+        travel: handles.mechanism.travel,
       },
     };
   },

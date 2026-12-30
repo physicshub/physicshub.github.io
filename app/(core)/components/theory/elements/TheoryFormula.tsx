@@ -1,17 +1,15 @@
 import React, { useState, useRef, useEffect } from "react";
 import useTranslation from "../../../../../app/(core)/hooks/useTranslation.ts";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import {
-  faCopy,
-  faCheck,
-  faCode,
-  faEye,
-  faSquareRootAlt,
-} from "@fortawesome/free-solid-svg-icons";
+import { faCopy, faCheck } from "@fortawesome/free-solid-svg-icons";
 import { BlockMath, InlineMath } from "react-katex";
 import Link from "next/link";
 import { EditableProps } from "../types";
-import { getFormula, formulaHref } from "../../../data/formulas/index.js";
+import {
+  DOMAINS,
+  getFormula,
+  formulaHref,
+} from "../../../data/formulas/index.js";
 
 interface TheoryFormulaProps extends EditableProps {
   latex: string;
@@ -33,18 +31,12 @@ export const TheoryFormula: React.FC<TheoryFormulaProps> = ({
   const isCompleted = meta?.completed || false;
   const [copied, setCopied] = useState(false);
   const liveRef = useRef<HTMLSpanElement | null>(null);
-  const [localViewMode, setLocalViewMode] = useState<"edit" | "preview">(
-    isEditing ? "preview" : "edit"
-  );
   const [currentLatex, setCurrentLatex] = useState(latex);
   const card = formulaRef ? getFormula(formulaRef) : null;
 
   useEffect(() => {
     setCurrentLatex(latex);
   }, [latex]);
-  useEffect(() => {
-    setLocalViewMode(isEditing ? "preview" : "edit");
-  }, [isEditing]);
 
   const isBlockEditable =
     isEditing &&
@@ -63,9 +55,8 @@ export const TheoryFormula: React.FC<TheoryFormulaProps> = ({
   };
 
   const handleCopy = async () => {
-    const textToCopy = isBlockEditable ? currentLatex : latex;
     try {
-      await navigator.clipboard.writeText(textToCopy);
+      await navigator.clipboard.writeText(latex);
       setCopied(true);
       if (liveRef.current) liveRef.current.textContent = t("Copied");
       setTimeout(() => {
@@ -77,63 +68,57 @@ export const TheoryFormula: React.FC<TheoryFormulaProps> = ({
     }
   };
 
-  if (isEditing) {
-    const mode = isBlockEditable ? localViewMode : "preview";
-
+  if (isBlockEditable) {
     return (
       <div
-        className={`theory-formula ${isBlockEditable ? "editable-block" : ""} ${isCompleted ? "notranslate" : ""}`}
+        className={`theory-formula editable-block ${isCompleted ? "notranslate" : ""}`}
       >
-        {isBlockEditable && (
-          <div className="edit-switch-bar">
-            <button
-              type="button"
-              onClick={() => setLocalViewMode("edit")}
-              className={`switch-btn ${mode === "edit" ? "active" : ""}`}
-            >
-              <FontAwesomeIcon icon={faCode} /> {t("Edit")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setLocalViewMode("preview")}
-              className={`switch-btn ${mode === "preview" ? "active" : ""}`}
-            >
-              <FontAwesomeIcon icon={faEye} /> {t("Preview")}
-            </button>
-          </div>
-        )}
-
-        {mode === "edit" ? (
-          <div className="latex-editor-area">
-            <textarea
-              value={currentLatex}
-              onChange={handleLatexChange}
-              onBlur={handleLatexBlur}
-              className="latex-editor-input"
-              rows={inline ? 1 : 5}
-              placeholder={t("Insert LaTeX code here...")}
-            />
-          </div>
-        ) : (
-          <div className="preview-area formula-preview">
-            {currentLatex ? (
-              inline ? (
-                <InlineMath math={currentLatex} />
-              ) : (
-                <BlockMath math={currentLatex} />
-              )
+        <select
+          value={formulaRef ?? ""}
+          onChange={(e) => {
+            const picked = getFormula(e.target.value);
+            onContentUpdate?.(sectionIndex!, blockIndex!, "ref", picked?.id);
+            if (picked)
+              onContentUpdate?.(
+                sectionIndex!,
+                blockIndex!,
+                "latex",
+                picked.latex
+              );
+          }}
+          className="editor-select"
+          aria-label={t("Take it from the Formulary")}
+        >
+          <option value="">{t("Take it from the Formulary")}</option>
+          {DOMAINS.map((domain) => (
+            <optgroup key={domain.id} label={t(domain.name)}>
+              {domain.formulas.map((formula) => (
+                <option key={formula.id} value={formula.id}>
+                  {formula.name}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+        <textarea
+          value={currentLatex}
+          onChange={handleLatexChange}
+          onBlur={handleLatexBlur}
+          className="editor-code"
+          rows={2}
+          spellCheck={false}
+          aria-label="LaTeX"
+          placeholder={t("or write it in LaTeX, such as F = m a")}
+        />
+        {currentLatex && (
+          <div className="formula-preview">
+            {inline ? (
+              <InlineMath math={currentLatex} />
             ) : (
-              <div className="latex-placeholder">
-                <FontAwesomeIcon icon={faSquareRootAlt} /> {t("Empty Formula")}
-              </div>
+              <BlockMath math={currentLatex} />
             )}
           </div>
         )}
-        <span
-          aria-live="polite"
-          className="visually-hidden"
-          ref={liveRef}
-        ></span>
       </div>
     );
   }
@@ -141,13 +126,14 @@ export const TheoryFormula: React.FC<TheoryFormulaProps> = ({
   return (
     <div className={`theory-formula ${isCompleted ? "notranslate" : ""}`}>
       <button
+        type="button"
         className="copy-btn"
         onClick={handleCopy}
         aria-pressed={copied}
         aria-label={copied ? t("Copied") : t("Copy formula")}
         title={copied ? t("Copied!") : t("Copy formula")}
       >
-        <FontAwesomeIcon icon={copied ? faCheck : faCopy} color="white" />
+        <FontAwesomeIcon icon={copied ? faCheck : faCopy} />
       </button>
       {latex ? (
         inline ? (

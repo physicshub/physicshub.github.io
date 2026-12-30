@@ -17,19 +17,17 @@
   flex: none;
   display: inline-block;
   padding: 0.1rem 0.4rem;
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.8125rem;
   font-weight: 600;
-  letter-spacing: 0.02em;
   line-height: 1.4;
   color: var(--accent-color);
-  background: color-mix(in oklab, var(--accent-color) 12%, transparent);
-  border: 1px solid color-mix(in oklab, var(--accent-color) 35%, transparent);
+  background: var(--accent-soft);
+  border: 1px solid var(--border-color);
   border-radius: var(--radius-sm);
   white-space: nowrap;
 }
 
-/* The blueprint plate: a formula sits on the site's signature masked grid. */
+/* The plate a formula sits on. */
 .fx-plate,
 .fx-mini__plate {
   position: relative;
@@ -39,21 +37,6 @@
   overflow-x: auto;
   overflow-y: hidden;
   color: var(--text-primary);
-}
-
-.fx-plate::before,
-.fx-mini__plate::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background-image:
-    linear-gradient(var(--ph-grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--ph-grid) 1px, transparent 1px);
-  background-size: 24px 24px;
-  background-position: center;
-  mask-image: radial-gradient(ellipse at center, #000 15%, transparent 78%);
-  pointer-events: none;
 }
 
 .fx-plate .katex-display,
@@ -66,9 +49,9 @@
 .formulary {
   box-sizing: border-box;
   width: 100%;
-  max-width: 1400px;
+  max-width: calc(var(--max-content-width) + 2.5rem);
   margin: 0 auto;
-  padding: 8rem 2rem 6rem;
+  padding: calc(var(--header-height) + 2.5rem) 1.25rem 6rem;
 }
 
 .formulary__header {
@@ -99,7 +82,7 @@
   gap: 0.25rem 0;
   margin: 1.1rem 0 0;
   font-family: var(--font-mono);
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
   color: var(--text-muted);
 }
@@ -120,13 +103,6 @@
   min-width: 0;
 }
 
-/* The shared catalogue bar is a full-page band elsewhere; here it sits in
-   the main column and aligns with the domain headings. */
-.formulary__main .filterbar {
-  max-width: none;
-  padding-inline: 0;
-}
-
 /* --- Index (≥1024px) -------------------------------------------------------- */
 
 .formulary__index {
@@ -141,7 +117,7 @@
   .formulary__index {
     display: block;
     position: sticky;
-    top: 6.5rem;
+    top: calc(var(--header-height) + 1.5rem);
     align-self: start;
     max-height: calc(100vh - 8rem);
     overflow-y: auto;
@@ -165,10 +141,8 @@
   gap: 0.75rem;
   padding: 0.45rem 0.6rem;
   border-radius: var(--radius-sm);
-  font-size: 0.74rem;
+  font-size: 0.8125rem;
   font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
   color: var(--text-muted);
   text-decoration: none;
   transition:
@@ -183,9 +157,8 @@
 
 .fx-index__count {
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   font-weight: 500;
-  letter-spacing: 0;
   font-variant-numeric: tabular-nums;
   opacity: 0.8;
 }
@@ -247,9 +220,9 @@
   color: var(--text-color);
   text-decoration: none;
   white-space: nowrap;
-  background: color-mix(in oklab, var(--accent-color), transparent 92%);
-  border: 1px solid color-mix(in oklab, var(--accent-color), transparent 70%);
-  border-radius: 999px;
+  background: var(--accent-soft);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-xs);
   transition: border-color 0.2s ease;
 }
 
@@ -285,7 +258,7 @@
 
 .formulary__group-count {
   font-family: var(--font-mono);
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--text-muted);
@@ -328,8 +301,8 @@
 .fx-plate {
   min-height: 9rem;
   padding: 1.75rem 2.75rem;
-  background: color-mix(in oklab, var(--accent-color) 3%, var(--card-bg));
-  border: 1px solid color-mix(in oklab, var(--accent-color), transparent 80%);
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
   border-radius: var(--border-radius);
   transition:
     border-color 0.3s ease,
@@ -361,8 +334,8 @@
 
 .fx-icon-btn:hover {
   color: var(--accent-color);
-  background: color-mix(in oklab, var(--accent-color), transparent 90%);
-  border-color: color-mix(in oklab, var(--accent-color), transparent 70%);
+  background: var(--accent-soft);
+  border-color: var(--accent-color);
 }
 
 .fx-plate__copy {
@@ -374,9 +347,7 @@
 /* A #hash that lands on an entry lights its plate for a moment. */
 .fx--flash .fx-plate {
   border-color: var(--accent-color);
-  box-shadow:
-    0 0 0 3px color-mix(in oklab, var(--accent-color), transparent 75%),
-    0 0 24px color-mix(in oklab, var(--accent-color), transparent 70%);
+  outline: 2px solid var(--accent-color);
 }
 
 .fx__info {
@@ -459,7 +430,7 @@
   align-items: center;
   gap: 0.35rem 1.1rem;
   margin: 1.2rem 0 0;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   color: var(--text-muted);
 }
 
@@ -491,9 +462,9 @@
   font-size: 0.86rem;
   font-weight: 600;
   color: var(--accent-color);
-  background: color-mix(in oklab, var(--accent-color), transparent 93%);
-  border: 1px solid color-mix(in oklab, var(--accent-color), transparent 70%);
-  border-radius: 999px;
+  background: var(--accent-soft);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-xs);
   cursor: pointer;
   user-select: none;
   transition:
@@ -507,9 +478,8 @@
 }
 
 .fx-details__toggle:hover {
-  background: color-mix(in oklab, var(--accent-color), transparent 88%);
-  border-color: color-mix(in oklab, var(--accent-color), transparent 45%);
-  box-shadow: 0 0 14px color-mix(in oklab, var(--accent-color), transparent 80%);
+  background: var(--accent-soft);
+  border-color: var(--accent-color);
 }
 
 .fx-details__hint {
@@ -519,8 +489,7 @@
   padding-left: 0.75rem;
   font-weight: 500;
   color: var(--text-secondary);
-  border-left: 1px solid
-    color-mix(in oklab, var(--accent-color), transparent 70%);
+  border-left: 1px solid var(--border-color);
 }
 
 .fx-details__hint svg {
@@ -570,10 +539,8 @@
 
 .fx-section__title {
   margin: 0 0 0.7rem;
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: color-mix(in oklab, var(--accent-color) 70%, var(--text-primary));
 }
 
@@ -712,10 +679,8 @@
 .fx-links__kind {
   flex: none;
   min-width: 5.5rem;
-  font-size: 0.68rem;
+  font-size: 0.8125rem;
   font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
   color: var(--text-muted);
 }
 
@@ -726,8 +691,8 @@
   flex-direction: column;
   gap: 1rem;
   padding: 1rem;
-  background: color-mix(in oklab, var(--accent-color) 3%, var(--card-bg));
-  border: 1px solid color-mix(in oklab, var(--accent-color), transparent 78%);
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
   border-radius: var(--border-radius);
 }
 
@@ -739,10 +704,8 @@
 }
 
 .fx-calc__solve-label {
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
   color: var(--text-muted);
 }
 
@@ -753,7 +716,7 @@
   padding: 2px;
   background: var(--bg);
   border: 1px solid var(--border-color);
-  border-radius: 999px;
+  border-radius: var(--radius-xs);
 }
 
 .fx-calc__segment {
@@ -764,7 +727,7 @@
   color: var(--text-secondary);
   background: transparent;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-xs);
   cursor: pointer;
   transition:
     color 0.2s ease,
@@ -794,7 +757,7 @@
   min-height: 3.9rem;
   padding: 0.8rem 1rem;
   background: var(--bg-darker);
-  border: 1px solid color-mix(in oklab, var(--accent-color), transparent 72%);
+  border: 1px solid var(--border-color);
   border-radius: var(--radius);
 }
 
@@ -834,7 +797,7 @@
 
 .fx-calc__warning {
   grid-column: 1 / -1;
-  font-size: 0.78rem;
+  font-size: 0.8125rem;
   color: var(--warning-color);
 }
 
@@ -870,7 +833,7 @@
 }
 
 .fx-calc__name {
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   line-height: 1.35;
   color: var(--text-secondary);
 }
@@ -889,7 +852,6 @@
 
 .fx-calc__control:focus-within {
   border-color: var(--accent-color);
-  box-shadow: 0 0 8px color-mix(in oklab, var(--accent-color), transparent 55%);
 }
 
 .fx-calc__input {
@@ -919,10 +881,10 @@
   align-items: center;
   padding: 0 0.7rem;
   font-family: var(--font-mono);
-  font-size: 0.74rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--accent-color);
-  background: color-mix(in oklab, var(--accent-color), transparent 92%);
+  background: var(--accent-soft);
   border-left: 1px solid var(--border-color);
   white-space: nowrap;
 }
@@ -961,16 +923,14 @@
 }
 
 .fx-mini:hover {
-  border-color: color-mix(in oklab, var(--accent-color), transparent 58%);
-  box-shadow: 0 0 24px 2px
-    color-mix(in oklab, var(--accent-color), transparent 85%);
+  border-color: var(--accent-color);
 }
 
 .fx-mini__plate {
   min-height: 6rem;
   padding: 1.25rem 1rem;
   font-size: 1.12rem;
-  background: color-mix(in oklab, var(--accent-color) 3%, var(--card-bg));
+  background: var(--card-bg);
   border-bottom: 1px solid var(--border-color);
 }
 
@@ -1040,7 +1000,7 @@
 
 @media (max-width: 600px) {
   .formulary {
-    padding: 6.5rem 1rem 4rem;
+    padding: calc(var(--header-height) + 2rem) 1rem 4rem;
   }
 
   .formulary__chips {

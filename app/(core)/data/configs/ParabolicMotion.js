@@ -98,9 +98,10 @@ export const INPUT_FIELDS = [
     unit: "m/s²",
     type: "number",
     placeholder: "Insert wind accel...",
-    min: 0,
+    // Negative is a headwind for a throw to the right.
+    min: -20,
     max: 20,
-    step: 0.01,
+    step: 0.1,
   },
   { name: "trailEnabled", label: "Enable trail", type: "checkbox" },
   { name: "showGuides", label: "Show guide", type: "checkbox" },
@@ -130,12 +131,17 @@ export const computeProjectileAnalytics = ({ v0, angleDeg, h0, gravity }) => {
   const vx0 = speed * Math.cos(rad);
   const vy0 = speed * Math.sin(rad); // upward-positive reference frame
   const safeH0 = Math.max(0, h0);
+  // The angle of the longest range: 45° on level ground, flatter from a height.
+  const bestAngle =
+    (Math.atan2(speed, Math.sqrt(speed * speed + 2 * g * safeH0)) * 180) /
+    Math.PI;
 
   if (g === 0) {
     return {
       vx0,
       vy0,
       angleRad: rad,
+      bestAngle,
       flightTime: Infinity,
       range: Infinity,
       // Without gravity nothing ever falls back: a projectile launched upward
@@ -155,6 +161,7 @@ export const computeProjectileAnalytics = ({ v0, angleDeg, h0, gravity }) => {
     vx0,
     vy0,
     angleRad: rad,
+    bestAngle,
     flightTime: timeOfFlight,
     range,
     apexTime,
@@ -162,51 +169,27 @@ export const computeProjectileAnalytics = ({ v0, angleDeg, h0, gravity }) => {
   };
 };
 
-export const SimInfoMapper = (state, context, refs) => {
-  const { pos, vel } = state;
-  const { elapsedTime, radius } = context;
-  const launchMeta = refs?.launchMetadataRef?.current;
-  const analytics = launchMeta?.stats;
+export const SimInfoMapper = (state) => {
+  const { height, vel, distance, elapsed, landed, apex, stats } = state;
+  const finite = (value, unit) =>
+    Number.isFinite(value) ? `${value.toFixed(2)} ${unit}` : "∞";
 
-  // Physics coordinates are Y-up with the floor at y = 0, so the height of the
-  // ball above the ground is simply its centre minus its radius.
-  const heightFromGround = Math.max(0, pos.y - radius);
-  const currentSpeed = vel?.mag?.() ?? Math.hypot(vel?.x ?? 0, vel?.y ?? 0);
-  const vx = vel?.x ?? 0;
-  const vy = vel?.y ?? 0;
-
-  const info = {
-    "v (speed)": `${currentSpeed.toFixed(2)} m/s`,
-    vₓ: `${vx.toFixed(2)} m/s`,
+  return {
+    Status: landed ? "landed" : "in flight",
+    "t (time)": `${elapsed.toFixed(2)} s`,
+    "x (distance)": `${distance.toFixed(2)} m`,
+    "h (height)": `${height.toFixed(2)} m`,
+    "h, highest so far": `${apex.toFixed(2)} m`,
+    "v (speed)": `${vel.mag().toFixed(2)} m/s`,
+    vₓ: `${vel.x.toFixed(2)} m/s`,
     // Positive vᵧ means rising: same convention as the physics.
-    vᵧ: `${vy.toFixed(2)} m/s`,
-    "h (height)": `${heightFromGround.toFixed(2)} m`,
+    vᵧ: `${vel.y.toFixed(2)} m/s`,
+    // The closed-form answers, to compare with what drag and wind really do.
+    ...(stats && {
+      "Without air: range R": finite(stats.range, "m"),
+      "Without air: time of flight": finite(stats.flightTime, "s"),
+      "Without air: highest point": finite(stats.apexHeight, "m"),
+      "Without air: best angle for the range": `${stats.bestAngle.toFixed(1)}°`,
+    }),
   };
-
-  if (launchMeta?.startPos) {
-    // Signed, so a steep angle or a headwind that carries the ball backwards
-    // reads as a negative displacement instead of being clamped to zero.
-    const range = pos.x - launchMeta.startPos.x;
-    info["x (range)"] = `${range.toFixed(2)} m`;
-  }
-
-  if (analytics) {
-    if (isFinite(analytics.flightTime)) {
-      info["t (elapsed)"] = `${elapsedTime.toFixed(2)} s`;
-      info["tₜₒf (time of flight)"] = `${analytics.flightTime.toFixed(2)} s`;
-      const progress =
-        analytics.flightTime > 0
-          ? Math.min(elapsedTime / analytics.flightTime, 1)
-          : 0;
-      info["flight %"] = `${(progress * 100).toFixed(0)} %`;
-      info["R (predicted range)"] = `${analytics.range.toFixed(2)} m`;
-      info["hₐₚₑₓ"] = `${analytics.apexHeight.toFixed(2)} m`;
-      info["tₐₚₑₓ"] = `${analytics.apexTime.toFixed(2)} s`;
-    } else {
-      info["tₜₒf (time of flight)"] = "∞";
-      info["R (predicted range)"] = "∞";
-    }
-  }
-
-  return info;
 };

@@ -46,6 +46,9 @@ function endpoint(target) {
 // Distance / rod
 // -----------------------------------------------------------------------------
 
+/** How close to its limit (m) a rope or strut counts as taut or compressed. */
+const ENGAGED = 1e-4;
+
 /**
  * Hold two endpoints a fixed distance apart — a rigid rod, a rope, a pendulum arm.
  *
@@ -137,11 +140,47 @@ export const Distance = (a, b, length, options = {}) => ({
     }
   },
 
+  /** Velocity of b relative to a, across the direction the rod has now. */
+  _sideSpeed(vx, vy) {
+    const pa = this._a.position();
+    const pb = this._b.position();
+    const dx = pb.x - pa.x;
+    const dy = pb.y - pa.y;
+    return (vy * dx - vx * dy) / Math.max(1e-9, Math.hypot(dx, dy));
+  },
+
+  _relativeVelocity() {
+    const va = this._a.velocity();
+    const vb = this._b.velocity();
+    return { x: vb.x - va.x, y: vb.y - va.y };
+  },
+
+  beforeStep() {
+    const v = this._relativeVelocity();
+    this._speed = this._sideSpeed(v.x, v.y);
+  },
+
+  /** Half way through the step, where the forces act. */
+  applyForces() {
+    const pa = this._a.position();
+    const pb = this._b.position();
+    this._middle = {
+      dx: pb.x - pa.x,
+      dy: pb.y - pa.y,
+      v: this._relativeVelocity(),
+    };
+  },
+
   /**
-   * Cancel the relative velocity along the rod. Without this the positional
-   * projection silently removes energy and the pendulum decays on its own.
+   * Cancel the relative velocity along the rod, and turn the rest with the rod.
+   *
+   * The rod turned by φ = ω·dt during the step, but the velocity it started with
+   * belongs to the old direction and the push of the forces to the one half way.
+   * Projecting them on the new tangent loses a little speed at every step, enough
+   * to stop an undamped pendulum in a minute. So each is read along its own tangent
+   * and the sum is given to the new one.
    */
-  afterStep() {
+  afterStep(ctx) {
     const inverseMassA = this._a.inverseMass();
     const inverseMassB = this._b.inverseMass();
     const total = inverseMassA + inverseMassB;
@@ -152,6 +191,12 @@ export const Distance = (a, b, length, options = {}) => ({
     const distance = Math.hypot(pb.x - pa.x, pb.y - pa.y);
     if (distance < 1e-9) return;
 
+    // A slack rope and a strut that isn't being compressed exert nothing.
+    const limit = options.limit ?? "both";
+    const target = resolveNumber(length, 1, ctx);
+    if (limit === "max" && distance < target - ENGAGED) return;
+    if (limit === "min" && distance > target + ENGAGED) return;
+
     const nx = (pb.x - pa.x) / distance;
     const ny = (pb.y - pa.y) / distance;
 
@@ -159,17 +204,33 @@ export const Distance = (a, b, length, options = {}) => ({
     const vb = this._b.velocity();
     // radial > 0 means the endpoints are separating.
     const radial = (vb.x - va.x) * nx + (vb.y - va.y) * ny;
-    const limit = options.limit ?? "both";
-    if (limit === "max" && radial < 0) return; // slack rope: closing is free
+    if (limit === "max" && radial < 0) return; // rope: closing is free
     if (limit === "min" && radial > 0) return; // strut: separating is free
 
+    // A dragged end is moved by the pointer: its velocity is already current.
+    const dragged = this._a.body?.isDragged || this._b.body?.isDragged;
+    const { x: vx, y: vy } = this._relativeVelocity();
+    let speed = vy * nx - vx * ny;
+    if (!dragged && this._middle) {
+      const { dx, dy, v } = this._middle;
+      speed =
+        this._speed +
+        ((vy - v.y) * dx - (vx - v.x) * dy) /
+          Math.max(1e-9, Math.hypot(dx, dy));
+    }
+    // A rope or a strut at its limit can bounce; a rod can't.
+    const bounce = limit === "both" ? 0 : -radial * (options.restitution ?? 0);
+    const changeX = nx * bounce - ny * speed - vx;
+    const changeY = ny * bounce + nx * speed - vy;
+
+    // Shared by inverse mass, so momentum is conserved.
     if (inverseMassA > 0) {
-      va.x += nx * radial * (inverseMassA / total);
-      va.y += ny * radial * (inverseMassA / total);
+      va.x -= changeX * (inverseMassA / total);
+      va.y -= changeY * (inverseMassA / total);
     }
     if (inverseMassB > 0) {
-      vb.x -= nx * radial * (inverseMassB / total);
-      vb.y -= ny * radial * (inverseMassB / total);
+      vb.x += changeX * (inverseMassB / total);
+      vb.y += changeY * (inverseMassB / total);
     }
 
     if (options.recordTension !== false) {
@@ -242,7 +303,10 @@ export const Strut = (a, b, length, options = {}) =>
  * @param {object} [options]
  * @param {number|Function} [options.k=50] - Stiffness, N/m.
  * @param {number|Function} [options.damping=0] - Dashpot coefficient, N·s/m.
+ * @param {"push"|"pull"|Function} [options.oneWay] - Drop the force on the half of
+ *   the cycle the connector cannot sustain.
  * @param {"coil"|"line"|"none"} [options.render="coil"]
+ * @param {string|Function} [options.anchorColor]
  */
 export const Spring = (a, b, restLength, options = {}) => ({
   type: "constraint",
@@ -291,8 +355,9 @@ export const Spring = (a, b, restLength, options = {}) => ({
     // A real coil spring that is not attached at both ends can only push, and a
     // rubber band can only pull. `oneWay` models that: the force is dropped on
     // the half of the cycle the connector cannot sustain.
-    if (options.oneWay === "push" && extension > 0) return;
-    if (options.oneWay === "pull" && extension < 0) return;
+    const oneWay = resolve(options.oneWay, ctx);
+    if (oneWay === "push" && extension > 0) return;
+    if (oneWay === "pull" && extension < 0) return;
 
     const magnitude = resolveNumber(options.k, 50, ctx) * extension;
     const nx = dx / distance;
@@ -331,7 +396,7 @@ export const Spring = (a, b, restLength, options = {}) => ({
       });
     }
     if (options.showAnchor !== false && this._b.inverseMass() === 0) {
-      drawAnchor(ctx.p, pb);
+      drawAnchor(ctx.p, pb, { color: resolve(options.anchorColor, ctx) });
     }
   },
 });
@@ -340,11 +405,17 @@ export const Spring = (a, b, restLength, options = {}) => ({
 // Boundaries
 // -----------------------------------------------------------------------------
 
+/** Below this vertical speed (m/s) a body on the floor is lying on it, not bouncing. */
+export const RESTING_SPEED = 0.15;
+
 /**
  * Keep bodies inside a rectangle, bouncing off the walls.
  * Defaults to the canvas extent, so `world.add(Bounds())` is usually enough.
  *
- * Emits `"bounce"` with `{ body, side, speed }` on each wall contact — useful
+ * A body lying on the bottom side gets a "normal" entry in its recorded forces, so
+ * its force diagram balances.
+ *
+ * Emits `"bounce"` with `{ body, side, speed, time }` on each wall contact — useful
  * for sound, counters, or highlighting.
  *
  * @param {object} [options]
@@ -398,27 +469,33 @@ export const Bounds = (options = {}) => ({
           return;
         }
 
-        // The step overshot the wall, and during that overshoot the field
-        // (gravity) kept doing work. Undo it, or a "perfectly elastic" ball
-        // visibly loses height every bounce:
-        //   v_surface² = v² − 2·a·s·d
-        // with s the travel direction and d the penetration depth.
-        const acceleration = body.state.acceleration[axis];
-        const contactSpeedSq = Math.max(
-          0,
-          velocity[axis] ** 2 - 2 * acceleration * sign * penetration
+        // The step ended past the wall. Go back to the instant of contact, bounce
+        // there, and live the rest of the step on the way out: anything less and a
+        // "perfectly elastic" ball loses or gains height at every bounce.
+        //   v_contact² = v² − 2·a·d,   time since contact = 2d / (v + v_contact)
+        // with speeds and a towards the wall, and d the penetration depth.
+        const pull = body.state.acceleration[axis] * sign;
+        const contactSpeed = Math.sqrt(
+          Math.max(0, velocity[axis] ** 2 - 2 * pull * penetration)
         );
-        const contactSpeed = Math.sqrt(contactSpeedSq);
-
-        velocity[axis] = -sign * contactSpeed * restitution;
-        // Mirror the overshoot back out so the trajectory keeps its shape.
-        position[axis] = surface - sign * penetration * restitution;
+        const late = Math.min(
+          ctx.dt,
+          (2 * penetration) / (Math.abs(velocity[axis]) + contactSpeed)
+        );
+        const away = contactSpeed * restitution;
+        const height = away * late - 0.5 * pull * late * late;
+        // Too slow to leave the wall again before the step ends: it lies on it.
+        const resting = pull > 0 && height <= 0;
+        velocity[axis] = resting ? 0 : -sign * (away - pull * late);
+        position[axis] = resting ? surface : surface - sign * height;
 
         if (friction > 0) {
           const other = axis === "x" ? "y" : "x";
+          position[other] -= friction * velocity[other] * late;
           velocity[other] *= 1 - friction;
         }
-        ctx.world.emit("bounce", { body, side, speed: contactSpeed });
+        const time = ctx.time + ctx.dt - late;
+        ctx.world.emit("bounce", { body, side, speed: contactSpeed, time });
       };
 
       if (sides.includes("left") && position.x - r < left)
@@ -430,6 +507,16 @@ export const Bounds = (options = {}) => ({
         hit("bottom", "y", bottom + r, -1, bottom - (position.y - r));
       else if (sides.includes("top") && position.y + r > top)
         hit("top", "y", top - r, 1, position.y + r - top);
+
+      if (
+        sides.includes("bottom") &&
+        position.y - r <= bottom + 0.005 &&
+        Math.abs(velocity.y) < RESTING_SPEED
+      ) {
+        let load = 0;
+        for (const force of body.appliedForces.values()) load -= force.y;
+        if (load > 0) body.appliedForces.set("normal", { x: 0, y: load });
+      }
     }
   },
 });
@@ -471,12 +558,15 @@ export function isOnSurface(body, surfaceY = 0, tolerance = 0.02) {
 }
 
 /**
- * Kinetic friction from a horizontal surface: F = −μ·N·v̂, applied only while
- * the body is in contact. Registered as a force but grouped here because it is
- * meaningless without the surface it belongs to.
+ * Coulomb friction from a horizontal surface, applied only while the body is in
+ * contact: whatever stops the sliding, up to μ·N. So a body slows down, stops and
+ * stays still, instead of being pushed back and forth at every step. Registered as
+ * a force but grouped here because it is meaningless without its surface.
+ *
+ * **Add this after the forces it opposes** (wind, a push).
  *
  * @param {object} options
- * @param {number|Function} options.mu - Coefficient of kinetic friction.
+ * @param {number|Function} options.mu - Coefficient of friction.
  * @param {number|Function} [options.surfaceY=0]
  * @param {number|Function} [options.g=9.81]
  */
@@ -493,11 +583,15 @@ export const SurfaceFriction = (options = {}) => ({
     const surfaceY = resolveNumber(options.surfaceY, 0, ctx);
     if (!isOnSurface(body, surfaceY)) return null;
 
-    const vx = body.state.velocity.x;
-    if (Math.abs(vx) < 1e-3) return null;
-
-    const normal = body.params.mass * resolveNumber(options.g, 9.81, ctx);
-    return { x: -Math.sign(vx) * mu * normal, y: 0 };
+    const { mass } = body.params;
+    const limit = mu * mass * resolveNumber(options.g, 9.81, ctx);
+    // The force that would bring the body to rest within this step.
+    const hold = -(
+      body.state.force.x +
+      (mass * body.state.velocity.x) / ctx.dt
+    );
+    if (Math.abs(hold) < 1e-9) return null;
+    return { x: Math.max(-limit, Math.min(limit, hold)), y: 0 };
   },
 
   applyForces(ctx) {
@@ -533,7 +627,11 @@ export const Pin = (body, point, options = {}) => ({
  * @param {number|Function} radius - Metres.
  * @param {object} options
  * @param {number|Function} options.omega - Angular velocity, rad/s.
- * @param {number} [options.angle=0] - Starting angle, radians.
+ * @param {boolean|Function} [options.enabled=true] - Off, nothing holds the body: it
+ *   leaves along the tangent.
+ * @param {number} [options.angle=0] - Starting angle, used only if the body starts
+ *   at the centre. Otherwise the angle is read from where the body is, so a drag or
+ *   a step back moves it along the circle.
  */
 export const CircularPath = (body, center, radius, options = {}) => ({
   type: "constraint",
@@ -543,11 +641,17 @@ export const CircularPath = (body, center, radius, options = {}) => ({
   options,
 
   beforeStep(ctx) {
+    if (resolve(options.enabled, ctx) === false) return;
+    const c = this._center.position();
+    const dx = body.state.position.x - c.x;
+    const dy = body.state.position.y - c.y;
+    if (Math.hypot(dx, dy) > 1e-9) this.angle = Math.atan2(dy, dx);
     if (body.isDragged) return;
     this.angle += resolveNumber(options.omega, 0, ctx) * ctx.dt;
   },
 
   solve(ctx) {
+    if (resolve(options.enabled, ctx) === false) return;
     const c = this._center.position();
     const r = resolveNumber(radius, 1, ctx);
     const omega = resolveNumber(options.omega, 0, ctx);
@@ -569,6 +673,7 @@ export const CircularPath = (body, center, radius, options = {}) => ({
    * produce it is real, so it belongs in the force diagram.
    */
   afterStep(ctx) {
+    if (resolve(options.enabled, ctx) === false) return;
     const r = resolveNumber(radius, 1, ctx);
     const omega = resolveNumber(options.omega, 0, ctx);
     const magnitude = body.params.mass * omega * omega * r;
@@ -694,8 +799,12 @@ export const Incline = (bodies, options = {}) => ({
 
   applyForces(ctx) {
     const { tangent, normal } = this.basis(ctx);
-    const muStatic = resolveNumber(options.muStatic, 0, ctx);
     const muKinetic = resolveNumber(options.muKinetic, 0, ctx);
+    // Starting to slide never takes less than keeping on sliding.
+    const muStatic = Math.max(
+      muKinetic,
+      resolveNumber(options.muStatic, 0, ctx)
+    );
 
     for (const body of [].concat(bodies)) {
       if (body.params.fixed || body.isDragged) continue;
@@ -716,16 +825,15 @@ export const Incline = (bodies, options = {}) => ({
       }
 
       const speed = this.speedAlong(body, ctx);
-      let friction;
-      if (Math.abs(speed) < 1e-3) {
-        // At rest: static friction holds if it can, otherwise the body breaks away.
-        friction =
-          Math.abs(alongTangent) <= muStatic * N
-            ? -alongTangent
-            : -Math.sign(alongTangent) * muKinetic * N;
-      } else {
-        friction = -Math.sign(speed) * muKinetic * N;
-      }
+      const atRest = Math.abs(speed) < 1e-3;
+      // The force that leaves the body at rest at the end of this step. If the
+      // surface can supply it, it does; a constant μₖN on a nearly still body
+      // would overshoot and make it tremble instead of stopping.
+      const hold = -(alongTangent + (body.params.mass * speed) / ctx.dt);
+      const friction =
+        Math.abs(hold) <= (atRest ? muStatic : muKinetic) * N
+          ? hold
+          : -Math.sign(atRest ? alongTangent : speed) * muKinetic * N;
 
       if (friction !== 0) {
         body.applyForce(

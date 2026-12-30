@@ -3,6 +3,8 @@ export const INITIAL_INPUTS = {
   speed: 2,
   mass: 1,
   size: 0.2,
+  forceOn: true,
+  showVectors: true,
   trailEnabled: true,
   color: "#3b82f6",
 };
@@ -15,7 +17,7 @@ export const INPUT_FIELDS = [
     symbol: "r",
     unit: "m",
     min: 0.1,
-    max: 5,
+    max: 3,
     step: 0.1,
   },
   {
@@ -48,6 +50,8 @@ export const INPUT_FIELDS = [
     max: 2,
     step: 0.1,
   },
+  { name: "forceOn", label: "Centripetal force", type: "checkbox" },
+  { name: "showVectors", label: "Show vectors", type: "checkbox" },
   { name: "trailEnabled", label: "Enable trail", type: "checkbox" },
   {
     type: "color",
@@ -57,23 +61,27 @@ export const INPUT_FIELDS = [
 ];
 
 export const SimInfoMapper = (state) => {
-  const { position, velocity, radius, speed } = state;
+  const { angle, distance, speed, radius, mass, forceOn } = state;
+  if (!forceOn)
+    return {
+      Motion: "straight line along the tangent",
+      "Distance from the centre": `${distance.toFixed(2)} m`,
+      "v (speed)": `${speed.toFixed(2)} m/s`,
+      "F (centripetal force)": "0 N",
+    };
 
-  const acc = radius > 0 ? (speed * speed) / radius : 0;
   const omega = radius > 0 ? speed / radius : 0;
-  const period = omega > 0 ? (2 * Math.PI) / omega : 0;
+  const acceleration = omega * speed; // v²/r
+  const turning = omega > 1e-9;
 
   return {
-    "s(x, y) (position)": position
-      ? `(${position.x.toFixed(2)}, ${position.y.toFixed(2)}) m`
-      : "-",
-
-    "v (speed)": velocity ? velocity.mag().toFixed(2) + " m/s" : "-",
-
-    "aₙ (centripetal acc)": acc.toFixed(3) + " m/s²",
-
-    "ω (angular velocity)": omega.toFixed(3) + " rad/s",
-
-    "T (period)": period.toFixed(3) + " s",
+    Motion: turning ? "uniform circular" : "at rest",
+    "θ (angle)": `${((angle * 180) / Math.PI).toFixed(0)}°`,
+    "v (speed)": `${speed.toFixed(2)} m/s`,
+    "ω (angular velocity)": `${omega.toFixed(3)} rad/s`,
+    "a (centripetal acceleration)": `${acceleration.toFixed(2)} m/s²`,
+    "F (centripetal force)": `${(mass * acceleration).toFixed(2)} N`,
+    "T (period)": turning ? `${((2 * Math.PI) / omega).toFixed(3)} s` : "–",
+    "f (frequency)": `${(omega / (2 * Math.PI)).toFixed(3)} Hz`,
   };
 };

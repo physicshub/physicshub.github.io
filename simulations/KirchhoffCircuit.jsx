@@ -24,10 +24,10 @@ import {
   createSimulation,
   Dragging,
   drawSegment,
-  drawCoil,
   toScreen,
+  FORCE_COLORS,
+  SCENE_COLORS,
 } from "../app/(core)/engine/index.js";
-import { toMeters } from "../app/(core)/constants/Utils.js";
 import {
   CIRCUIT_PRESETS,
   INITIAL_INPUTS,
@@ -43,25 +43,23 @@ const FLOW_METRES_PER_AMP = 0.5;
 const MAX_FLOW_SPEED = 2.5;
 /** Power (W) at which a resistor's glow is roughly saturated. */
 const GLOW_REFERENCE_POWER = 2;
-/**
- * Width of the sim-info panel overlaying the canvas (15rem + its inset), and the
- * viewport below which it stops sitting beside the circuit. Both mirror
- * `.sim-info-panel` in styles/components/simulation.css — keep them in step.
- */
-const INFO_PANEL_PX = 260;
-const INFO_PANEL_DOCKS_BELOW_PX = 768;
-
+/** Components and meters in ink, what flows in cyan, the heat in orange. */
 const COLORS = {
-  node: "#e2e8f0",
-  resistor: "#f59e0b",
-  battery: "#22d3ee",
-  charge: "#facc15",
-  arrow: "#38bdf8",
-  text: "#e2e8f0",
-  muted: "#94a3b8",
-  probePlus: "#ef4444",
-  probeMinus: "#e2e8f0",
-  ammeter: "#a855f7",
+  get part() {
+    return SCENE_COLORS.ink;
+  },
+  get current() {
+    return SCENE_COLORS.marker;
+  },
+  get heat() {
+    return FORCE_COLORS.applied;
+  },
+  get muted() {
+    return SCENE_COLORS.guide;
+  },
+  get paper() {
+    return SCENE_COLORS.paper;
+  },
 };
 
 const num = (v, fallback = 0) =>
@@ -330,24 +328,13 @@ const presetFor = (inputs) =>
 
 /**
  * Map a preset's normalised coordinates into metres inside the canvas.
- *
- * The left inset also has to clear the sim-info panel, which is absolutely
- * positioned over the top-left of the canvas and matters more here than in most
- * simulations: this readout is the KVL/KCL proof, so it is worth keeping open,
- * and a circuit hidden behind it would be useless. On a narrow viewport the
- * panel docks to the bottom edge instead, so there the circuit keeps the full
- * width — which is where it is scarcest.
  */
-function layout(preset, bounds, viewportWidth) {
-  const padRight = bounds.width * 0.08;
-  const padLeft =
-    viewportWidth >= INFO_PANEL_DOCKS_BELOW_PX
-      ? clamp(toMeters(INFO_PANEL_PX), bounds.width * 0.12, bounds.width * 0.38)
-      : padRight;
+function layout(preset, bounds) {
+  const padX = bounds.width * 0.08;
   const padY = bounds.height * 0.16;
-  const w = Math.max(0.1, bounds.width - padLeft - padRight);
+  const w = Math.max(0.1, bounds.width - 2 * padX);
   const h = Math.max(0.1, bounds.height - 2 * padY);
-  const place = ([x, y]) => ({ x: padLeft + x * w, y: padY + y * h });
+  const place = ([x, y]) => ({ x: padX + x * w, y: padY + y * h });
 
   const nodes = preset.nodes.map((node) => ({ ...node, pos: place(node.at) }));
   const byId = new Map(nodes.map((node) => [node.id, node]));
@@ -407,10 +394,10 @@ function pointOn(branch, t) {
 function drawLabel(p, x, y, text, options = {}) {
   p.push();
   p.noStroke();
-  p.textFont("Poppins");
+  p.textFont("sans-serif");
   p.textSize(options.size ?? (p.width < 640 ? 11 : 13));
   p.textAlign(options.alignX ?? p.CENTER, options.alignY ?? p.BOTTOM);
-  p.fill(options.color ?? COLORS.text);
+  p.fill(options.color ?? COLORS.part);
   p.text(text, x, y);
   p.pop();
 }
@@ -612,19 +599,24 @@ function chargeClock(circuit, refs) {
 
 /** Wires, resistors, cells and node dots. */
 function circuitRenderer(circuit, refs) {
+  // The IEC box: on this site a zigzag is a spring.
   const drawResistor = (p, point, glow) => {
-    const half = 0.22;
-    const a = { x: point.x - point.dx * half, y: point.y - point.dy * half };
-    const b = { x: point.x + point.dx * half, y: point.y + point.dy * half };
+    const screen = toScreen(point);
+    p.push();
+    p.translate(screen.x, screen.y);
+    p.rotate(Math.atan2(-point.dy, point.dx));
+    p.rectMode(p.CENTER);
+    p.stroke(COLORS.part);
+    p.strokeWeight(2.5);
+    p.fill(COLORS.paper);
     p.drawingContext.shadowBlur = glow * 26;
-    p.drawingContext.shadowColor = COLORS.resistor;
-    drawCoil(p, a, b, {
-      coils: 10,
-      width: 7,
-      color: COLORS.resistor,
-      weight: 3,
-    });
+    p.drawingContext.shadowColor = COLORS.heat;
+    p.rect(0, 0, 44, 16);
     p.drawingContext.shadowBlur = 0;
+    const heat = Math.round(glow * 200);
+    p.fill(COLORS.heat + heat.toString(16).padStart(2, "0"));
+    p.rect(0, 0, 44, 16);
+    p.pop();
   };
 
   // The long plate is the + terminal, and it faces `to` — which is the end the
@@ -639,7 +631,7 @@ function circuitRenderer(circuit, refs) {
         p,
         { x: cx - nx * halfHeight, y: cy - ny * halfHeight },
         { x: cx + nx * halfHeight, y: cy + ny * halfHeight },
-        { color: COLORS.battery, weight }
+        { color: COLORS.part, weight }
       );
     };
     plate(0.05, 0.15, 3); // long plate, towards `to`  → positive terminal
@@ -712,7 +704,7 @@ function circuitRenderer(circuit, refs) {
         const potential = solution?.potentials.get(node.id);
         p.push();
         p.noStroke();
-        p.fill(COLORS.node);
+        p.fill(COLORS.part);
         p.circle(screen.x, screen.y, 12);
         p.pop();
 
@@ -750,7 +742,7 @@ function currentArrows(circuit, refs) {
         p.translate(screen.x, screen.y);
         p.rotate(angle);
         p.noStroke();
-        p.fill(COLORS.arrow);
+        p.fill(COLORS.current);
         p.triangle(-7, -6, -7, 6, 10, 0);
         p.pop();
       }
@@ -774,7 +766,9 @@ function chargeFlow(circuit, refs) {
         if (Math.abs(solved.I) < 1e-6) continue;
         const phase = refs.phases?.[solved.ref.id] ?? 0;
         const alpha = clamp(60 + Math.abs(solved.I) * 90, 60, 255);
-        p.fill(COLORS.charge + Math.round(alpha).toString(16).padStart(2, "0"));
+        p.fill(
+          COLORS.current + Math.round(alpha).toString(16).padStart(2, "0")
+        );
         for (let k = 0; k < DOTS_PER_BRANCH; k++) {
           let t = phase + k / DOTS_PER_BRANCH;
           t -= Math.floor(t);
@@ -817,19 +811,31 @@ function probes(circuit, refs, bodies) {
     return best;
   };
 
-  /** A meter reading in a dark pill, so it stays legible over a wire. */
-  const readingBox = (p, screen, text, color) => {
+  /** A meter reading in a pill, so it stays legible over a wire. */
+  const readingBox = (p, screen, text) => {
     p.push();
-    p.textFont("Poppins");
+    p.textFont("sans-serif");
     p.textSize(p.width < 640 ? 11 : 13);
     p.rectMode(p.CENTER);
-    p.noStroke();
-    p.fill(15, 23, 42, 225);
+    p.stroke(COLORS.muted);
+    p.strokeWeight(1);
+    p.fill(COLORS.paper);
     p.rect(screen.x, screen.y - 26, p.textWidth(text) + 16, 22, 6);
     p.pop();
-    drawLabel(p, screen.x, screen.y - 26, text, {
-      color,
+    drawLabel(p, screen.x, screen.y - 26, text, { alignY: p.CENTER });
+  };
+
+  /** A round terminal with its letter: "+", "−" or "A". */
+  const terminal = (p, screen, letter) => {
+    p.push();
+    p.stroke(COLORS.part);
+    p.strokeWeight(2.5);
+    p.fill(COLORS.paper);
+    p.circle(screen.x, screen.y, 24);
+    p.pop();
+    drawLabel(p, screen.x, screen.y + 1, letter, {
       alignY: p.CENTER,
+      size: 14,
     });
   };
 
@@ -863,13 +869,8 @@ function probes(circuit, refs, bodies) {
 
       const plusScreen = toScreen(plusNode.pos);
       const minusScreen = toScreen(minusNode.pos);
-      p.push();
-      p.noStroke();
-      p.fill(COLORS.probePlus);
-      p.circle(plusScreen.x, plusScreen.y, 16);
-      p.fill(COLORS.probeMinus);
-      p.circle(minusScreen.x, minusScreen.y, 16);
-      p.pop();
+      terminal(p, minusScreen, "−");
+      terminal(p, plusScreen, "+");
 
       const reading =
         solution?.ok && plusNode.id !== minusNode.id
@@ -887,8 +888,7 @@ function probes(circuit, refs, bodies) {
           x: (plusScreen.x + minusScreen.x) / 2,
           y: (plusScreen.y + minusScreen.y) / 2,
         },
-        `V ${reading.toFixed(2)} V`,
-        COLORS.probePlus
+        `${reading.toFixed(2)} V`
       );
 
       // --- Ammeter: clamps onto whichever branch is nearest the pointer.
@@ -904,18 +904,8 @@ function probes(circuit, refs, bodies) {
         refs.ammeter = { label: hit.branch.label, reading: current };
 
         const screen = toScreen(hit.point);
-        p.push();
-        p.noFill();
-        p.stroke(COLORS.ammeter);
-        p.strokeWeight(3);
-        p.circle(screen.x, screen.y, 26);
-        p.pop();
-        drawLabel(p, screen.x, screen.y + 1, "A", {
-          color: COLORS.ammeter,
-          alignY: p.CENTER,
-          size: 13,
-        });
-        readingBox(p, screen, `${current.toFixed(3)} A`, COLORS.ammeter);
+        terminal(p, screen, "A");
+        readingBox(p, screen, `${current.toFixed(3)} A`);
       }
     },
   };
@@ -926,13 +916,12 @@ function probes(circuit, refs, bodies) {
 export default createSimulation({
   config: { INITIAL_INPUTS, INPUT_FIELDS, SimInfoMapper },
 
-  build({ p, world, inputs, bounds, refs }) {
+  build({ world, inputs, bounds, refs }) {
     const presetId = presetFor(inputs);
-    const circuit = layout(
-      PRESETS[presetId],
-      { width: bounds.width, height: bounds.height },
-      p.windowWidth
-    );
+    const circuit = layout(PRESETS[presetId], {
+      width: bounds.width,
+      height: bounds.height,
+    });
 
     refs.preset = presetId;
     refs.circuit = circuit;
@@ -940,10 +929,9 @@ export default createSimulation({
 
     // Probes are the only bodies here: kinematic so the World never integrates
     // them, invisible because this simulation draws them as meters.
-    const probeBody = (label, color, at) =>
+    const probeBody = (label, at) =>
       world.addBody({
         label,
-        color,
         at,
         size: 0.26,
         kinematic: true,
@@ -954,9 +942,9 @@ export default createSimulation({
     const last = circuit.nodes[circuit.nodes.length - 1].pos;
     const clampStart = pointOnRun(circuit.branches[0], 0.85);
     const bodies = {
-      probePlus: probeBody("V+", COLORS.probePlus, [first.x, first.y]),
-      probeMinus: probeBody("V−", COLORS.probeMinus, [last.x, last.y]),
-      ammeter: probeBody("A", COLORS.ammeter, [clampStart.x, clampStart.y]),
+      probePlus: probeBody("V+", [first.x, first.y]),
+      probeMinus: probeBody("V−", [last.x, last.y]),
+      ammeter: probeBody("A", [clampStart.x, clampStart.y]),
     };
 
     world.add(

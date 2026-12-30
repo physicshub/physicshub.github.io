@@ -26,6 +26,8 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import useTranslation from "@/app/(core)/hooks/useTranslation";
 import useAuth, { openSignIn } from "@/app/(core)/hooks/useAuth";
+import { MemberLink } from "@/app/(core)/components/community/PresetList";
+import { track } from "@/app/(core)/utils/track";
 import { isCommunityEnabled } from "@/app/(core)/lib/supabase";
 import {
   deletePreset,
@@ -50,9 +52,13 @@ import {
   buildSimulationUrl,
   sanitizeInputs,
 } from "@/app/(core)/utils/simulationUrl.js";
-import PresetChanges from "./PresetChanges";
+import PresetChanges from "@/app/(core)/components/community/PresetChanges";
 import PublishPresetDialog from "./PublishPresetDialog";
-import { describeChanges, type PresetField } from "./presetFormat";
+import PublishInvitation from "./PublishInvitation";
+import {
+  describeChanges,
+  type PresetField,
+} from "@/app/(core)/components/community/presetFormat";
 
 // Must match the .community-presets__grid breakpoints in community.css.
 const TWO_COLUMNS = "(min-width: 720px)";
@@ -140,6 +146,9 @@ function CommunityPresetsSection({
 
   const [publishOpen, setPublishOpen] = useState(false);
   const [publishInputs, setPublishInputs] = useState<PresetInputs | null>(null);
+  // The preset the reader started from: a new version of it credits it.
+  const [triedId, setTriedId] = useState<string | null>(null);
+  const [origin, setOrigin] = useState<Preset | null>(null);
 
   // One request per visit (cached in lib/community.ts). Top/New and "Show
   // more" are computed below from this list and never hit the network; only a
@@ -228,7 +237,7 @@ function CommunityPresetsSection({
     [userId, liked, simId]
   );
 
-  const openPublish = () => {
+  const openPublish = async () => {
     if (!userId) {
       openSignIn();
       return;
@@ -239,6 +248,13 @@ function CommunityPresetsSection({
         ? (sanitizeInputs(current, initialInputs, fields) as PresetInputs)
         : null
     );
+    // Tried here, or opened from a link to it (/community). The list is cached.
+    const id =
+      triedId ?? new URLSearchParams(window.location.search).get("preset");
+    const from = id
+      ? (await listPresets(simId)).data.find((preset) => preset.id === id)
+      : undefined;
+    setOrigin(from && from.author_id !== userId ? from : null);
     setPublishOpen(true);
   };
 
@@ -248,6 +264,20 @@ function CommunityPresetsSection({
         ? describeChanges(publishInputs, initialInputs, fields)
         : [],
     [publishInputs, initialInputs, fields]
+  );
+
+  const sameAsOrigin = useMemo(
+    () =>
+      Boolean(publishInputs && origin) &&
+      describeChanges(
+        publishInputs!,
+        {
+          ...initialInputs,
+          ...sanitizeInputs(origin!.inputs, initialInputs, fields),
+        },
+        fields
+      ).length === 0,
+    [publishInputs, origin, initialInputs, fields]
   );
 
   return (
@@ -261,7 +291,7 @@ function CommunityPresetsSection({
           <h2 id="community-presets-title">{t("Community presets")}</h2>
           <p className="community-presets__intro">
             {t("Setups other learners found interesting in")} {t(simName)}.{" "}
-            {t("Try one, then tweak it.")}
+            {t("Try one, tweak it and share your version.")}
           </p>
         </div>
         <div className="community-presets__actions">
@@ -288,7 +318,7 @@ function CommunityPresetsSection({
           </div>
           <button
             type="button"
-            className="ph-btn ph-btn--primary"
+            className="ph-btn ph-btn--ghost"
             onClick={openPublish}
           >
             <FontAwesomeIcon icon={faPlus} /> {t("Share your setup")}
@@ -326,8 +356,15 @@ function CommunityPresetsSection({
               )}
               liked={liked.has(preset.id)}
               mine={userId === preset.author_id}
+              remixOf={
+                preset.remix_of
+                  ? presets.find(({ id }) => id === preset.remix_of)?.title
+                  : undefined
+              }
               onTry={() => {
                 applyInputs(preset.inputs);
+                setTriedId(preset.id);
+                track("preset_try", { simulation: simId });
                 document
                   .querySelector(".simulation-stage")
                   ?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -405,7 +442,10 @@ function CommunityPresetsSection({
         simId={simId}
         inputs={publishInputs}
         changes={publishChanges}
+        origin={origin}
+        sameAsOrigin={sameAsOrigin}
       />
+      <PublishInvitation onAccept={openPublish} />
     </section>
   );
 }
@@ -415,6 +455,8 @@ type CardProps = {
   changes: ReturnType<typeof describeChanges>;
   liked: boolean;
   mine: boolean;
+  /** Title of the preset this one was made from, when it is in the list. */
+  remixOf?: string;
   onTry: () => void;
   onLike: () => void;
   shareUrl: () => string;
@@ -428,6 +470,7 @@ function PresetCard({
   changes,
   liked,
   mine,
+  remixOf,
   onTry,
   onLike,
   shareUrl,
@@ -471,10 +514,17 @@ function PresetCard({
         )}
       </div>
       <p className="preset-card__meta">
-        <span className="notranslate">
-          {preset.author?.display_name ?? t("Anonymous")}
-        </span>{" "}
-        · <time dateTime={preset.created_at}>{date}</time>
+        <MemberLink name={preset.author?.display_name} /> ·{" "}
+        <time dateTime={preset.created_at}>{date}</time>
+        {preset.remix_of ? (
+          <>
+            {" "}
+            · {t("Remix")}
+            {remixOf ? (
+              <span className="notranslate">: “{remixOf}”</span>
+            ) : null}
+          </>
+        ) : null}
       </p>
 
       {preset.description && (
@@ -497,6 +547,7 @@ function PresetCard({
           type="button"
           className={`preset-card__icon-btn ${liked ? "is-liked" : ""}`}
           onClick={onLike}
+          disabled={mine}
           aria-pressed={liked}
           aria-label={liked ? t("Unlike") : t("Like")}
           title={liked ? t("Unlike") : t("Like")}
@@ -556,7 +607,11 @@ function PresetCard({
             </button>
             <button
               type="button"
-              className="ph-btn ph-btn--primary"
+              className={`ph-btn ${
+                confirm === "delete"
+                  ? "ph-btn--ghost ph-btn--danger"
+                  : "ph-btn--primary"
+              }`}
               onClick={async () => {
                 if (confirm === "delete") {
                   await onDelete();

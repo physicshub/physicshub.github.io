@@ -91,10 +91,13 @@ function createP5Instance(P5Constructor, sketchFn, container) {
   });
 }
 
+/** Share of the space the resized picture must fill to be kept as it is. */
+const MIN_FILL = 0.6;
+
 // --------------------------------------------------------------------------
 // Component
 // --------------------------------------------------------------------------
-export default function P5Wrapper({ sketch, simInfos }) {
+export default function P5Wrapper({ sketch }) {
   const containerRef = useRef(null);
   const p5InstanceRef = useRef(null);
 
@@ -106,21 +109,43 @@ export default function P5Wrapper({ sketch, simInfos }) {
     } catch {}
   };
 
-  // Centralised resize logic
+  // A new size (full screen, a rotated phone, a browser bar that hides) must not
+  // restart the run: the sketch keeps its own size in metres and is only shown
+  // larger or smaller, redrawn at that sharpness. Outside full screen, when the
+  // new space has such another shape that the picture would leave most of it
+  // empty, the sketch is rebuilt to fill it. p5 reads the pointer through the
+  // displayed size, so nothing else needs to know.
   useEffect(() => {
-    const handleResize = () => {
-      if (!containerRef.current || !p5InstanceRef.current) return;
-      const { clientWidth, clientHeight } = containerRef.current;
-      setCanvasHeight(clientHeight);
-      p5InstanceRef.current.resizeCanvas(clientWidth, clientHeight);
-      if (p5InstanceRef.current.onResize) {
-        p5InstanceRef.current.onResize(clientWidth, clientHeight);
-      }
-    };
+    const container = containerRef.current;
+    let shown = 1;
 
-    window.addEventListener("resize", handleResize);
-    handleResize();
-    return () => window.removeEventListener("resize", handleResize);
+    const observer = new ResizeObserver(() => {
+      const p = p5InstanceRef.current;
+      const { clientWidth, clientHeight } = container;
+      if (!p?.width || !clientWidth || !clientHeight) return;
+
+      const scale = Math.min(clientWidth / p.width, clientHeight / p.height);
+      const filled =
+        (p.width * p.height * scale * scale) / (clientWidth * clientHeight);
+
+      if (document.fullscreenElement || filled >= MIN_FILL) {
+        if (scale === shown) return;
+        shown = scale;
+        p.pixelDensity(window.devicePixelRatio * scale);
+        const { style } = container.querySelector("canvas");
+        style.width = `${p.width * scale}px`;
+        style.height = `${p.height * scale}px`;
+      } else {
+        shown = 1;
+        p.pixelDensity(window.devicePixelRatio);
+        setCanvasHeight(clientHeight);
+        p.resizeCanvas(clientWidth, clientHeight);
+        p.onResize?.();
+      }
+    });
+
+    observer.observe(container);
+    return () => observer.disconnect();
   }, [sketch]);
 
   // p5 instance lifecycle
@@ -168,7 +193,7 @@ export default function P5Wrapper({ sketch, simInfos }) {
                 setCanvasHeight(finalH);
                 // Let the simulation re-clamp or re-position bodies now that
                 // the canvas has its definitive size.
-                if (typeof p.windowResized === "function") p.windowResized();
+                p.onResize?.();
               }
             })(p.setup);
           },
@@ -202,9 +227,7 @@ export default function P5Wrapper({ sketch, simInfos }) {
         className="screen"
         id="Screen"
         style={{ width: "100%", height: "100%" }}
-      >
-        {simInfos ?? ""}
-      </div>
+      />
     </div>
   );
 }

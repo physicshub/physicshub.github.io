@@ -1,129 +1,111 @@
-import React, { useState, useEffect, useRef } from "react";
+"use client";
+// The live values of a simulation: beside the canvas, under the parameters, from
+// 1080px; over the canvas, closed at first, on narrower screens and in full screen
+// (all CSS, see simulation.css). "Edit" picks which values to show.
+import { useState, useEffect, useRef } from "react";
 import useTranslation from "../hooks/useTranslation.ts";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import {
-  faGear,
-  faChevronDown,
-  faChevronUp,
-  faEye,
-  faEyeSlash,
-  faCheck,
-} from "@fortawesome/free-solid-svg-icons";
+import { faChevronDown } from "@fortawesome/free-solid-svg-icons";
 
 export default function SimInfoPanel({ data, cooldown = 100 }) {
-  const [displayData, setDisplayData] = useState(data || {});
-  const [isPanelVisible, setIsPanelVisible] = useState(true);
-  const [settingsMode, setSettingsMode] = useState(false);
-  const [hiddenKeys, setHiddenKeys] = useState(new Set());
   const { t, meta } = useTranslation();
-  const isCompleted = meta?.completed || false;
+  const [displayData, setDisplayData] = useState({});
+  // Client-only component. Over the canvas the open panel would cover the sketch.
+  const [open, setOpen] = useState(() => window.innerWidth >= 1080);
+  const [choosing, setChoosing] = useState(false);
+  const [hiddenKeys, setHiddenKeys] = useState(new Set());
 
-  const lastUpdateRef = useRef(0);
+  useEffect(() => {
+    const onChange = () =>
+      setOpen(!document.fullscreenElement && window.innerWidth >= 1080);
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
+
   const dataRef = useRef(data);
-
-  // Update dataRef whenever data changes
   useEffect(() => {
     dataRef.current = data || {};
   }, [data]);
 
-  // Update displayData at most once every `cooldown` milliseconds
+  // At most one update every `cooldown` ms. A reset empties the data for a
+  // moment: keep the rows, so the panel doesn't jump.
   useEffect(() => {
     const interval = setInterval(() => {
-      const now = Date.now();
-      if (now - lastUpdateRef.current >= cooldown) {
-        setDisplayData(dataRef.current);
-        lastUpdateRef.current = now;
-      }
+      const next = dataRef.current;
+      setDisplayData((shown) =>
+        Object.keys(next).length
+          ? next
+          : Object.fromEntries(Object.keys(shown).map((key) => [key, "–"]))
+      );
     }, cooldown);
-
     return () => clearInterval(interval);
   }, [cooldown]);
 
-  // Toggle single key visibility
-  const toggleKey = (key) => {
+  const toggleKey = (key) =>
     setHiddenKeys((prev) => {
-      const newSet = new Set(prev);
-      if (newSet.has(key)) {
-        newSet.delete(key);
-      } else {
-        newSet.add(key);
-      }
-      return newSet;
+      const next = new Set(prev);
+      if (!next.delete(key)) next.add(key);
+      return next;
     });
-  };
+
+  const entries = Object.entries(displayData);
+  if (!entries.length) return null;
 
   return (
-    <div
-      className={`sim-info-panel ${!isPanelVisible ? "collapsed" : ""} ${
-        isCompleted ? "notranslate" : ""
-      }`}
+    <section
+      className={`sim-info ${meta?.completed ? "notranslate" : ""}`}
+      data-open={open}
+      aria-label={t("Live values")}
     >
-      <div className="sim-info-header">
-        {/* Button collapse/expand */}
+      <div className="sim-info__head">
         <button
-          className="sim-info-btn"
-          onClick={() => setIsPanelVisible((v) => !v)}
-          title={isPanelVisible ? t("Hide panel") : t("Show panel")}
+          type="button"
+          className="sim-info__title"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
         >
-          <FontAwesomeIcon
-            icon={isPanelVisible ? faChevronDown : faChevronUp}
-          />
+          {t("Live values")}
+          <FontAwesomeIcon icon={faChevronDown} aria-hidden="true" />
         </button>
-
-        {/* Button settings */}
-        {isPanelVisible && (
+        {open ? (
           <button
-            className="sim-info-btn"
-            onClick={() => setSettingsMode((m) => !m)}
-            title={t("Toggle show/hide mode")}
+            type="button"
+            className="sim-info__edit"
+            title={t("Choose which values to show")}
+            onClick={() => setChoosing(!choosing)}
           >
-            <FontAwesomeIcon icon={settingsMode ? faCheck : faGear} />
+            {choosing ? t("Done") : t("Edit")}
           </button>
-        )}
+        ) : null}
       </div>
 
-      {isPanelVisible && (
-        <div className="sim-info-body">
-          {Object.entries(displayData).map(([key, value]) => {
-            const isHidden = hiddenKeys.has(key);
-            if (settingsMode) {
-              // Settings mode: show all entries with toggle buttons
+      {open ? (
+        <dl className="sim-info__rows">
+          {entries
+            .filter(([key]) => choosing || !hiddenKeys.has(key))
+            .map(([key, value]) => {
+              const hidden = hiddenKeys.has(key);
               return (
-                <div key={key} className="sim-info-row">
-                  <span className="sim-info-label">{t(key)}:</span>
-                  {isHidden ? (
-                    <button
-                      className="sim-info-toggle"
-                      onClick={() => toggleKey(key)}
-                    >
-                      <FontAwesomeIcon icon={faEyeSlash} />
-                    </button>
-                  ) : (
-                    <>
-                      <span className="sim-info-value">{value}</span>
+                <div key={key} className={hidden ? undefined : "is-on"}>
+                  <dt>{t(key)}</dt>
+                  <dd>
+                    {value}
+                    {choosing ? (
                       <button
-                        className="sim-info-toggle"
+                        type="button"
+                        aria-pressed={!hidden}
+                        aria-label={`${t("Show")} ${t(key)}`}
                         onClick={() => toggleKey(key)}
                       >
-                        <FontAwesomeIcon icon={faEye} />
+                        <span className="sim-field__lamp" aria-hidden="true" />
                       </button>
-                    </>
-                  )}
+                    ) : null}
+                  </dd>
                 </div>
               );
-            } else {
-              // Normal mode: show only non-hidden entries
-              if (isHidden) return null;
-              return (
-                <div key={key} className="sim-info-row">
-                  <span className="sim-info-label">{t(key)}:</span>
-                  <span className="sim-info-value">{value}</span>
-                </div>
-              );
-            }
-          })}
-        </div>
-      )}
-    </div>
+            })}
+        </dl>
+      ) : null}
+    </section>
   );
 }

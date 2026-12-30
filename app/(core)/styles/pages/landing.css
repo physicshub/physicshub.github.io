@@ -1,872 +1,1727 @@
 /* ============================================================================
-   LANDING PAGE  (components/FullLandingPage.tsx, Hero.jsx, HeroPreview.tsx,
-   Comets.jsx, ScrollDown.tsx)
-   Hero: copy on the left and, on the right, live physics previews rotating
-   on a blueprint plate. Shape rule for the whole page: surfaces and cards are
-   16px, buttons and small labels are pills.
+   LANDING (components/landing/Landing.tsx)
+   Six full-width sections. The copy is in normal flow, so the page reads the same with JavaScript off.
    ============================================================================ */
 
-.ph-hero {
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  align-items: center;
-  /* Owns most of the first screen but lets the next section peek in. */
-  min-height: min(88svh, 780px);
-  padding: clamp(4.5rem, 8vw, 6rem) 0 clamp(1.5rem, 3vw, 2.5rem);
-  background: radial-gradient(
-    38rem 30rem at 74% 48%,
-    color-mix(in oklab, var(--accent-color), transparent 88%),
-    transparent 70%
-  );
+.ld {
+  --ld-pad: max(1.25rem, calc((100vw - var(--max-content-width)) / 2));
+  overflow-x: clip;
 }
 
-/* --- Fixed background layers (GradientBackground.jsx) ---------------------- */
-
-.ph-bg {
-  position: fixed;
-  inset: 0;
-  z-index: -10;
-  border: none;
-  outline: none;
+.ld-wrap {
+  padding-inline: var(--ld-pad);
 }
 
-.ph-background {
-  position: fixed;
-  inset: 0;
+.ld canvas {
+  display: block;
   width: 100%;
   height: 100%;
-  background-color: rgb(11, 15, 25, 0.6);
-  opacity: 0.95;
-  z-index: -10;
-  border: none;
-  outline: none;
 }
 
-[data-theme="light"] .ph-background {
-  background-color: rgba(255, 255, 255, 0.85);
-}
-
-.ph-radial {
-  position: absolute;
-  inset: -13.5rem -12rem auto -12rem;
-  height: 90rem;
-  background: radial-gradient(
-    80% 60% at 50% 40%,
-    color-mix(in oklab, var(--accent-color), transparent 45%),
-    transparent 70%
-  );
-  filter: blur(2rem);
-  opacity: 0.95;
+/* The neon lines behind every section (backdrop.js). */
+.ld .ld-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  color: var(--accent-color);
   pointer-events: none;
 }
 
-/* --- Copy column (shared with LandingPart) --------------------------------- */
-
-.ph-hero__container {
-  position: relative;
-  width: min(1180px, calc(100% - 2rem));
-  max-width: 1180px;
-  padding: clamp(2rem, 4vw, 3rem);
-  margin: clamp(3rem, 7vw, 5.5rem) auto;
-  text-align: left;
-  color: var(--ph-fg);
-  pointer-events: none;
-}
-
-.ph-hero__container--landing {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
-  gap: clamp(2rem, 5vw, 4.5rem);
-  align-items: center;
-  margin: 0 auto;
-  padding: 0;
-  pointer-events: auto;
-}
-
-.ph-hero__copy {
-  max-width: 640px;
-}
-
-/* LandingPart still renders an eyebrow when explicitly passed one. */
-.ph-hero__eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.85rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: color-mix(in oklab, var(--accent-color), var(--ph-fg) 30%);
-}
-
-.ph-hero__title {
-  margin: 0 0 1.25rem;
-  font-size: clamp(2.2rem, 3.4vw, 2.75rem);
-  line-height: 1.1;
-  letter-spacing: -0.035em;
+.ld h1,
+.ld h2,
+.ld h3 {
+  margin: 0;
+  letter-spacing: -0.03em;
   text-wrap: balance;
 }
 
-/* One sentence per line on the landing hero. */
-.ph-hero__title-line {
-  display: block;
+.ld-title {
+  font-size: clamp(1.75rem, 1.2rem + 2.2vw, 3rem);
+  line-height: 1.08;
 }
 
-.ph-hero__title-accent {
-  color: var(--accent-color);
+.ld-title--xl {
+  font-size: clamp(2.25rem, 1.4rem + 3.8vw, 4.75rem);
+  line-height: 1.02;
 }
 
-.ph-hero__subtitle {
-  margin: 0;
-  color: color-mix(in oklab, var(--ph-fg), transparent 24%);
-  font-size: clamp(1.02rem, 1.4vw, 1.15rem);
-  line-height: 1.6;
-  max-width: 52ch;
+.ld-lead {
+  max-width: 34rem;
+  margin-top: 1rem;
+  color: var(--text-muted);
+  font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
+  line-height: 1.5;
 }
 
-.ph-hero__info {
-  color: color-mix(in oklab, var(--ph-fg), transparent 34%);
-}
-
-/* LandingPart's container disables pointer events; interactive bits opt back in. */
-.ph-hero__ctas {
+.ld-actions {
   display: flex;
-  gap: 0.75rem;
   flex-wrap: wrap;
-  margin-top: 2rem;
-  pointer-events: auto;
-}
-
-.ph-hero__ctas .ph-btn {
-  white-space: nowrap;
-}
-
-.ph-hero__ctas .ph-btn:active {
-  transform: translateY(1px) scale(0.98);
-}
-
-.ph-hero__stats {
-  margin-top: 1.25rem;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 0.75rem;
-  pointer-events: auto;
+  margin-top: 1.75rem;
 }
 
-.ph-stat {
+.ld-links {
   display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  background: color-mix(in oklab, var(--accent-color), transparent 94%);
-  border: 1px solid color-mix(in oklab, var(--accent-color), transparent 75%);
-  border-radius: 12px;
-  padding: 0.85rem 1rem;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin-top: 1rem;
 }
 
-.ph-stat__value {
-  display: block;
-  color: var(--ph-fg-muted);
-  font-size: 0.9rem;
+.ld-links a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
-.ph-stat__label {
-  display: block;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  min-width: 2ch;
-}
+/* --- Hero: a box of toys (toybox.js) ------------------------------------------ */
 
-/* --- Live preview (HeroPreview.tsx, heroScenes.ts) ------------------------ */
-
-.ph-hero__visual {
-  min-width: 0;
-}
-
-.ph-preview {
-  margin: 0;
-}
-
-/* The plate has a fixed aspect ratio and the controls and caption have fixed
-   heights, so neither the canvas mounting nor a scene change moves anything
-   (CLS). */
-.ph-preview__plate {
+/* The canvas lies over the text: the toys land on the letters, are kept off the
+   paragraph and the buttons, and stand on .ld-floor. */
+.ld-hero {
   position: relative;
-  aspect-ratio: 1 / 1;
-  max-height: min(50svh, 440px);
-  width: 100%;
-  border-radius: 16px;
-  border: 1px solid color-mix(in oklab, var(--ph-fg), transparent 88%);
-  background-color: color-mix(in oklab, var(--bg-color), transparent 30%);
-  background-image:
-    linear-gradient(var(--ph-grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--ph-grid) 1px, transparent 1px);
-  background-size: 28px 28px;
-  background-position: center;
-  overflow: hidden;
-  box-shadow: 0 24px 60px color-mix(in oklab, var(--bg-color), transparent 40%);
-}
-
-.ph-preview__canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  cursor: pointer;
-  transition: opacity 0.22s ease;
-}
-
-.ph-preview__canvas.is-fading {
-  opacity: 0;
-}
-
-.ph-preview__readout {
-  position: absolute;
-  left: 1rem;
-  bottom: 0.85rem;
   display: flex;
-  gap: 1.25rem;
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  font-variant-numeric: tabular-nums;
-  color: var(--ph-fg-muted);
+  flex-direction: column;
+  min-height: max(100svh, 42rem);
+  padding-top: var(--header-height);
+}
+
+.ld-hero__canvas {
+  position: absolute;
+  inset: var(--header-height) 0 0;
+  height: calc(100% - var(--header-height)) !important;
   pointer-events: none;
 }
 
-.ph-preview__readout div {
+.ld-hero__copy {
   display: flex;
-  gap: 0.4rem;
-}
-
-.ph-preview__readout dd {
-  min-width: 8ch;
-  margin: 0;
-  color: var(--ph-fg);
-}
-
-/* Scene tabs: plain labels with an accent underline; the active one carries
-   the rotation's progress bar. */
-.ph-preview__controls {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-top: 0.75rem;
-}
-
-.ph-preview__tabs {
-  display: flex;
-  flex: 1 1 auto;
-  min-width: 0;
-  gap: 0.25rem;
-}
-
-.ph-preview__tab {
-  position: relative;
-  flex: 1 1 auto;
-  min-width: 0;
-  height: 2.5rem;
-  padding: 0 0.5rem;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--ph-fg-muted);
-  font: inherit;
-  font-size: 0.88rem;
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  cursor: pointer;
-  transition:
-    color 0.2s ease,
-    background 0.2s ease;
-}
-
-.ph-preview__tab:hover {
-  color: var(--ph-fg);
-}
-
-.ph-preview__tab[aria-selected="true"] {
-  color: var(--ph-fg);
-  background: color-mix(in oklab, var(--ph-fg), transparent 93%);
-}
-
-.ph-preview__tab:focus-visible,
-.ph-preview__pause:focus-visible {
-  outline: 2px solid var(--accent-color);
-  outline-offset: 2px;
-}
-
-.ph-preview__progress {
-  position: absolute;
-  left: 1rem;
-  right: 1rem;
-  bottom: 0.3rem;
-  height: 2px;
-  border-radius: 999px;
-  background: var(--accent-color);
-  transform-origin: left center;
-  animation-name: ph-preview-progress;
-  animation-timing-function: linear;
-  animation-fill-mode: forwards;
-}
-
-.ph-preview[data-paused] .ph-preview__progress {
-  animation-play-state: paused;
-}
-
-@keyframes ph-preview-progress {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
-.ph-preview__pause {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  border: 1px solid color-mix(in oklab, var(--ph-fg), transparent 88%);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--ph-fg-muted);
-  font-size: 0.8rem;
-  cursor: pointer;
-  transition:
-    color 0.2s ease,
-    border-color 0.2s ease;
-}
-
-.ph-preview__pause:hover {
-  color: var(--ph-fg);
-  border-color: color-mix(in oklab, var(--ph-fg), transparent 70%);
-}
-
-/* Two lines reserved so captions of different lengths never shift the hero. */
-.ph-preview__caption {
-  display: flex;
+  flex: 1;
+  flex-direction: column;
   align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.35rem 1rem;
-  min-height: calc(2 * 1.45em);
-  margin-top: 0.6rem;
-  font-size: 0.9rem;
-  line-height: 1.45;
-  color: var(--ph-fg-muted);
+  justify-content: flex-end;
+  /* The room above the headline is where the toys fall. */
+  padding: 11rem var(--ld-pad) 2.5rem;
 }
 
-.ph-preview__caption a {
-  flex: none;
+.ld-hero__block {
+  max-width: 34rem;
+  padding-top: 1.75rem;
+}
+
+.ld-hero__pitch {
+  font-size: clamp(1.0625rem, 1rem + 0.25vw, 1.25rem);
+  font-weight: 500;
+  line-height: 2.2;
+}
+
+.ld-hero__free {
+  margin-top: 0.375rem;
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+}
+
+/* A word you can press: raised like the buttons, and it pops when pointed at. */
+.ld-key {
+  --key-rest: var(--raised);
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35em;
+  padding: 0.2em 0.6em 0.3em;
+  color: var(--text-color);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.ld-key:hover {
+  text-decoration: none;
+}
+
+.ld-key:not(:hover, :active) {
+  box-shadow:
+    inset 0 0 0 1px var(--line-strong),
+    inset 0 -3px 0 var(--border-color);
+}
+
+.ld-key .glyph {
+  align-self: center;
+  width: 1.15em;
+  height: 1.15em;
+  color: var(--accent-color);
+}
+
+.ld-key b {
   color: var(--accent-color);
   font-weight: 600;
-  text-decoration: none;
+}
+
+.ld-hero__title {
+  --side: 0.085em;
+  letter-spacing: 0;
+  font-family: var(--font-display), var(--font-sans);
+  font-size: clamp(2.75rem, 0.9rem + 8.4vw, 9rem);
+  font-weight: 800;
+  line-height: 0.98;
+  user-select: none;
+  cursor: default;
+}
+
+.ld-hero__line {
+  display: block;
+}
+
+.ld-hero__line:last-child {
+  --face: var(--accent-color);
+}
+
+.ld-hero__word {
+  display: inline-block;
   white-space: nowrap;
 }
 
-.ph-preview__caption a:hover,
-.ph-preview__caption a:focus-visible {
-  text-decoration: underline;
+/* Each letter is a key: --y is how far it is down (toybox.js), and the side
+   under it shortens by as much, so the foot stays where it is. */
+[data-letter] {
+  --y: 0px;
+  --step: max(0px, calc((var(--side) - var(--y)) / 5));
+  --edge: color-mix(
+    in oklab,
+    var(--face, var(--text-color)),
+    var(--bg-color) 55%
+  );
+  display: inline-block;
+  color: var(--face, var(--text-color));
+  text-shadow:
+    0 var(--step) 0 var(--edge),
+    0 calc(var(--step) * 2) 0 var(--edge),
+    0 calc(var(--step) * 3) 0 var(--edge),
+    0 calc(var(--step) * 4) 0 var(--edge),
+    0 calc(var(--step) * 5) 0 var(--edge);
+  transform: translateY(var(--y));
 }
 
-/* The light theme's accent (#00b8b8) is only ~2.4:1 on white, too faint for
-   text. Accent-coloured text on the landing page is darkened there to pass
-   WCAG AA; fills and the canvas keep the brand teal. */
-[data-theme="light"] .ph-hero__title-accent,
-[data-theme="light"] .ph-preview__caption a,
-[data-theme="light"] .lp-featured__all,
-[data-theme="light"] .lp-featured__open {
-  color: color-mix(in oklab, var(--accent-color), #000 38%);
+/* The ground, and what you can do standing on it. */
+.ld-floor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  padding: 1rem var(--ld-pad) 1.25rem;
+  border-top: 4px solid var(--line-strong);
+  background: var(--card-bg);
 }
 
-/* --- Responsive ------------------------------------------------------------ */
+.ld-worlds {
+  display: flex;
+  gap: 0.375rem;
+}
 
-@media (max-width: 960px) {
-  .ph-hero {
-    min-height: auto;
-  }
+.ld-world {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  column-gap: 0.75rem;
+  padding: 0.75rem 1.125rem 0.75rem 0.875rem;
+  border: 0;
+  color: var(--text-color);
+  font: inherit;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+}
 
-  .ph-hero__container--landing {
-    grid-template-columns: 1fr;
-  }
+.ld-world svg {
+  grid-row: span 2;
+  width: 2.75rem;
+  height: 2.75rem;
+  transition: transform 0.5s var(--spring);
+}
 
-  .ph-preview__plate {
-    aspect-ratio: 4 / 3;
-    max-height: none;
+.ld-world:hover svg {
+  transform: scale(1.12) rotate(-14deg);
+}
+
+.ld-world[aria-pressed="true"] b {
+  color: var(--accent-color);
+}
+
+.ld-world b {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.ld-world small {
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+  white-space: nowrap;
+}
+
+.ld-world abbr {
+  text-decoration: none;
+}
+
+.ld-floor .ph-btn {
+  width: auto;
+  min-height: 3.5rem;
+  padding-inline: 1.5rem;
+  font-size: 1.125rem;
+}
+
+/* A tip, faint in the sky where the toys come from: read once, then gone. */
+.ld-hero__hint {
+  position: absolute;
+  top: calc(var(--header-height) + 1.5rem);
+  right: var(--ld-pad);
+  max-width: 17rem;
+  color: var(--text-muted);
+  text-align: right;
+  text-wrap: balance;
+  opacity: 0.45;
+  pointer-events: none;
+  animation: ld-tip 1s ease-out 6s forwards;
+}
+
+@keyframes ld-tip {
+  to {
+    opacity: 0;
+    visibility: hidden;
   }
 }
 
-@media (max-width: 768px) {
-  .ph-hero__container {
-    margin: 0;
-    padding-top: 2rem;
-    padding-bottom: 3.5rem;
-  }
-
-  .ph-hero__container--landing {
-    width: calc(100% - 2rem);
-    padding: 0 0 1rem;
-    margin: 0 auto;
-  }
-}
-
-@media (max-width: 640px) {
-  .ph-hero {
-    padding-top: 5.5rem;
-  }
-
-  .ph-hero__title {
-    font-size: clamp(2.1rem, 9.5vw, 2.6rem);
-  }
-
-  .ph-hero__ctas > * {
-    flex: 1 1 100%;
+@media (max-width: 1099px) {
+  .ld-floor {
     justify-content: center;
   }
 }
 
-/* ============================================================================
-   SCROLL INDICATOR  (components/ScrollDown.tsx)
-   Fixed to the first viewport; hidden on phones where the hero is short.
-   ============================================================================ */
+/* --- How it works (launch.js): the scroll moves the inputs --------------------- */
 
-.ph-scrolldown {
-  position: fixed;
-  left: 50%;
-  bottom: 32px;
-  transform: translateX(-50%);
-  z-index: 900;
+.ld-story {
+  height: 640vh;
 }
 
-.ph-scrolldown__btn {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  background: transparent;
-  border: none;
-  cursor: pointer;
-}
-
-.ph-scrolldown__mouse {
-  position: relative;
-  width: 28px;
-  height: 44px;
-  border-radius: 16px;
-  border: 2px solid var(--accent-color);
-  box-shadow: 0 0 14px color-mix(in oklab, var(--accent-color), transparent 45%);
-}
-
-.ph-scrolldown__dot {
-  position: absolute;
-  top: 8px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--accent-color);
-  box-shadow: 0 0 8px color-mix(in oklab, var(--accent-color), transparent 20%);
-}
-
-.ph-scrolldown__label {
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.18em;
-  color: var(--accent-color);
-}
-
-@media (max-width: 640px) {
-  .ph-scrolldown {
-    display: none;
-  }
-}
-
-/* ============================================================================
-   LANDING SECTIONS  (HowItWorks, FeaturedSimulations, TrustStrip, community)
-   ============================================================================ */
-
-.lp-section {
-  width: min(1180px, calc(100% - 2rem));
-  margin: clamp(2.75rem, 6vw, 4.75rem) auto;
-  scroll-margin-top: 5rem;
-  color: var(--ph-fg);
-}
-
-/* The first section after the hero sits closer — the hero's own bottom
-   padding already supplies the breathing room. */
-.ph-hero + .lp-section {
-  margin-top: clamp(1.5rem, 3.5vw, 2.75rem);
-}
-
-.lp-section__head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
-  margin-bottom: clamp(1.5rem, 4vw, 2.5rem);
-}
-
-.lp-section__title {
-  margin: 0;
-  font-size: clamp(1.8rem, 3.4vw, 2.7rem);
-  line-height: 1.08;
-  letter-spacing: -0.03em;
-  max-width: 22ch;
-  text-wrap: balance;
-}
-
-/* --- How it works -------------------------------------------------------- */
-
-.lp-how__steps {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+/* Left: the text and the inputs. Right: the stage, set differently for each step:
+   the drawing alone, the data under it, the formula over it, a second plot. */
+.ld-story__pin {
+  position: sticky;
+  top: 0;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: clamp(1rem, 2.4vw, 1.5rem);
+  grid-template:
+    "text stage" auto
+    "inputs stage" 1fr
+    "links stage" auto / 25rem minmax(0, 1fr);
+  gap: 1rem 4rem;
+  height: 100svh;
+  min-height: 40rem;
+  padding: calc(var(--header-height) + 2rem) var(--ld-pad) 2rem;
+  overflow: clip;
 }
 
-/* Each step is a card; the number badge sits on the top edge and a hairline
-   connects the badges across the row, so the three read as one sequence. */
-.lp-how__step {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 1.1rem;
-  padding: clamp(1.25rem, 2.4vw, 1.75rem);
-  border-radius: 16px;
-  border: 1px solid color-mix(in oklab, var(--ph-fg), transparent 90%);
-  background: color-mix(in oklab, var(--ph-fg), transparent 96%);
+.ld-story__text {
+  grid-area: text;
+}
+
+/* One segment per step, filled by the scroll (--p). */
+.ld-story__bar {
+  --p: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.375rem;
+  margin-bottom: 1.5rem;
+}
+
+.ld-story__bar i {
+  --i: 0;
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(var(--accent-color) 0 0) no-repeat
+    var(--border-color);
+  background-size: clamp(0%, calc((var(--p) * 4 - var(--i)) * 100%), 100%) 100%;
+}
+
+.ld-story__bar i:nth-child(2) {
+  --i: 1;
+}
+
+.ld-story__bar i:nth-child(3) {
+  --i: 2;
+}
+
+.ld-story__bar i:nth-child(4) {
+  --i: 3;
+}
+
+/* All steps share one cell, so the tallest sizes it and nothing jumps. */
+.ld-story__steps {
+  display: grid;
+  list-style: none;
+}
+
+.ld-story__steps li {
+  grid-area: 1 / 1;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(1rem);
   transition:
-    border-color 0.25s ease,
-    background 0.25s ease;
+    opacity 0.3s ease,
+    transform 0.5s cubic-bezier(0.16, 1, 0.3, 1),
+    visibility 0.3s;
 }
 
-.lp-how__step:hover {
-  border-color: color-mix(in oklab, var(--accent-color), transparent 55%);
-  background: color-mix(in oklab, var(--accent-color), transparent 94%);
+.ld-story__steps li.is-on {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
 }
 
-/* Connector: from this badge to the next card. */
-.lp-how__step:not(:last-child)::after {
-  content: "";
-  position: absolute;
-  top: calc(clamp(1.25rem, 2.4vw, 1.75rem) + 1.25rem);
-  left: calc(100% - 0.5rem);
-  width: calc(clamp(1rem, 2.4vw, 1.5rem) + 1rem);
-  height: 1px;
+.ld-story__steps .ld-lead {
+  margin-top: 0.875rem;
+  font-size: 1.125rem;
+}
+
+.ld-story__inputs {
+  display: grid;
+  grid-area: inputs;
+  align-content: end;
+  gap: 0.5rem;
+}
+
+/* An input has one colour everywhere: slider, symbol in the formula, arrow. */
+.ld-input {
+  --key-colour: var(--text-color);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  padding: 0.625rem 1rem 0.25rem;
+  border-radius: 0.75rem;
+  background: var(--card-bg);
+  box-shadow: inset 0 0 0 1px transparent;
+  transition:
+    box-shadow 0.35s var(--spring),
+    transform 0.35s var(--spring);
+}
+
+.ld-input[data-key="speed"] {
+  --key-colour: var(--dg-motion);
+}
+
+.ld-input[data-key="g"] {
+  --key-colour: var(--dg-cause);
+}
+
+/* The one being changed comes out, like .ph-key. */
+.ld-input[data-on] {
+  background: var(--raised);
+  box-shadow:
+    inset 0 0 0 1px var(--line-strong),
+    0 4px 0 var(--line-strong);
+  transform: translateY(-4px);
+}
+
+.ld-input label {
+  color: var(--text-muted);
+}
+
+.ld-input label i {
+  color: var(--key-colour);
+  font-family: KaTeX_Math, serif;
+  font-size: 1.2em;
+}
+
+.ld-input sub {
+  font-family: KaTeX_Main, serif;
+  font-size: 0.7em;
+  font-style: normal;
+}
+
+.ld-input output {
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.ld-input small {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.ld-input input {
+  grid-column: 1 / -1;
+  appearance: none;
+  height: 2.75rem;
+  margin: 0;
+  background: none;
+  cursor: grab;
+}
+
+.ld-input input::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 4px;
   background: linear-gradient(
     90deg,
-    color-mix(in oklab, var(--accent-color), transparent 40%),
-    color-mix(in oklab, var(--accent-color), transparent 85%)
+    var(--key-colour) var(--fill),
+    var(--line-strong) var(--fill)
   );
-  pointer-events: none;
 }
 
-.lp-how__num {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: 999px;
-  border: 1px solid color-mix(in oklab, var(--accent-color), transparent 55%);
-  background: color-mix(in oklab, var(--accent-color), transparent 88%);
-  color: var(--accent-color);
+.ld-input input::-moz-range-track {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--line-strong);
+}
+
+.ld-input input::-moz-range-progress {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--key-colour);
+}
+
+.ld-input input::-webkit-slider-thumb {
+  appearance: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-top: -11px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--text-color);
+}
+
+.ld-input input::-moz-range-thumb {
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--text-color);
+}
+
+.ld-story__formula {
+  /* See-through, or it would hide the fraction bar. */
+  --mark: color-mix(in srgb, var(--accent-color) 20%, transparent);
+  position: absolute;
+  inset: 0 0 auto;
+  display: grid;
+  place-items: center;
+  height: 40%;
+  font-size: clamp(1.25rem, 0.5rem + 1.5vw, 2.125rem);
+}
+
+.ld-story__formula .katex-display {
+  margin: 0;
+}
+
+.ld-story__formula :is(.ld-s-speed, .ld-n-speed) {
+  color: var(--dg-motion);
+}
+
+.ld-story__formula :is(.ld-s-g, .ld-n-g) {
+  color: var(--dg-cause);
+}
+
+.ld-story__formula .ld-n-range {
   font-weight: 700;
-  font-size: 1.05rem;
-  line-height: 1;
+}
+
+.ld-story__formula .ld-n {
   font-variant-numeric: tabular-nums;
 }
 
-.lp-how__text {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  min-width: 0;
+/* The symbol being changed is marked where it sits. */
+.ld-story__formula[data-on="speed"] :is(.ld-s-speed, .ld-n-speed),
+.ld-story__formula[data-on="angle"] :is(.ld-s-angle, .ld-n-angle),
+.ld-story__formula[data-on="g"] :is(.ld-s-g, .ld-n-g) {
+  border-radius: 4px;
+  outline: 3px solid var(--mark);
+  background: var(--mark);
 }
 
-.lp-how__step-title {
-  margin: 0;
-  font-size: 1.15rem;
-  line-height: 1.25;
-  letter-spacing: -0.01em;
-}
-
-.lp-how__step-body {
-  margin: 0;
-  line-height: 1.6;
-  color: var(--ph-fg-muted);
-}
-
-@media (max-width: 760px) {
-  .lp-how__steps {
-    grid-template-columns: 1fr;
-  }
-
-  /* Stacked: number on the left, text on the right; the connector becomes a
-     short vertical line between cards' badges. */
-  .lp-how__step {
-    flex-direction: row;
-    align-items: flex-start;
-    gap: 1rem;
-  }
-
-  .lp-how__step:not(:last-child)::after {
-    top: calc(100% - 0.5rem);
-    left: calc(clamp(1.25rem, 2.4vw, 1.75rem) + 1.25rem);
-    width: 1px;
-    height: calc(clamp(1rem, 2.4vw, 1.5rem) + 1rem);
-    background: linear-gradient(
-      180deg,
-      color-mix(in oklab, var(--accent-color), transparent 40%),
-      color-mix(in oklab, var(--accent-color), transparent 85%)
-    );
-  }
-}
-
-/* --- Featured simulations (FeaturedSimulations.jsx) ------------------------
-   Six tiles, nine cells: the lead tile takes a 2×2 block, two tiles stack
-   beside it, three run along the bottom. At two columns the lead and the last
-   tile span the full row so no cell is left empty. */
-
-.lp-featured__all {
-  flex: none;
-  color: var(--accent-color);
-  font-weight: 600;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.lp-featured__all:hover,
-.lp-featured__all:focus-visible {
-  text-decoration: underline;
-}
-
-.lp-featured__grid {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(0.9rem, 2vw, 1.25rem);
-}
-
-.lp-featured__item {
-  display: flex;
-  min-width: 0;
-}
-
-.lp-featured__item--lead {
-  grid-column: span 2;
-  grid-row: span 2;
-}
-
-.lp-featured__card {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  border-radius: 16px;
-  overflow: hidden;
-  text-decoration: none;
-  color: inherit;
-  background: color-mix(in oklab, var(--ph-fg), transparent 96%);
-  border: 1px solid color-mix(in oklab, var(--ph-fg), transparent 90%);
+/* A value still to come is an empty box. */
+.ld-story__formula .ld-n {
+  border-radius: 4px;
   transition:
-    border-color 0.3s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    color 0.3s,
+    background-color 0.3s;
 }
 
-.lp-featured__card:hover,
-.lp-featured__card:focus-visible {
-  border-color: color-mix(in oklab, var(--accent-color), transparent 45%);
+.ld-story__formula[data-filled="0"] .ld-n,
+.ld-story__formula[data-filled="1"] .ld-n:not(.ld-n-speed),
+.ld-story__formula[data-filled="2"] :is(.ld-n-g, .ld-n-range),
+.ld-story__formula[data-filled="3"] .ld-n-range {
+  outline: 0;
+  background: var(--line-strong);
+  color: transparent;
 }
 
-.lp-featured__card:active {
-  transform: scale(0.99);
-}
-
-.lp-featured__thumb {
+.ld-story__stage {
   position: relative;
-  display: block;
-  aspect-ratio: 16 / 10;
-  overflow: hidden;
-  background: color-mix(in oklab, var(--accent-color), transparent 92%);
+  grid-area: stage;
+  min-height: 0;
 }
 
-/* The lead image fills whatever height the two stacked tiles beside it set. */
-.lp-featured__item--lead .lp-featured__thumb {
-  flex: 1 1 auto;
-  aspect-ratio: auto;
-  min-height: 16rem;
-}
-
-.lp-featured__thumb img {
+.ld-story__stage canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  display: block;
-  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.lp-featured__card:hover .lp-featured__thumb img,
-.lp-featured__card:focus-visible .lp-featured__thumb img {
-  transform: scale(1.04);
+.ld-story__formula,
+.ld-story__data {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.35s ease,
+    visibility 0.35s;
 }
 
-.lp-featured__body {
+.ld-story__pin[data-step="1"] .ld-story__data,
+.ld-story__pin[data-step="2"] .ld-story__formula {
+  opacity: 1;
+  visibility: visible;
+}
+
+.ld-story__data {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / repeat(3, minmax(0, 1fr));
+  gap: 0.5rem 1.5rem;
+  height: 42%;
+  margin: 0;
+}
+
+.ld-story__data > div {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  gap: 0.125rem;
+}
+
+/* The time, shared by the three graphs. */
+.ld-story__data > div:first-child {
   display: flex;
-  align-items: center;
+  grid-column: 1 / -1;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+
+.ld-story__data svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 6px;
+  overflow: visible;
+  fill: none;
+}
+
+.ld-story__data path {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.ld-graph__axes {
+  stroke: var(--dg-reference);
+  stroke-width: 2;
+}
+
+.ld-graph__line {
+  stroke: var(--dg-motion);
+  stroke-width: 3;
+}
+
+.ld-graph__now {
+  stroke: var(--dg-ink);
+  stroke-width: 12;
+}
+
+.ld-story__data dt {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.ld-story__data dd {
+  margin: 0;
+  white-space: nowrap;
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.ld-story__data small {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.ld-story__links {
+  grid-area: links;
+  align-self: center;
+}
+
+@media (max-width: 1023px) {
+  .ld-story__pin {
+    grid-template:
+      "text" auto
+      "stage" 1fr
+      "inputs" auto
+      "links" auto / minmax(0, 1fr);
+    gap: 0.75rem;
+    min-height: 0;
+    padding: calc(var(--header-height) + 0.75rem) var(--ld-pad) 1rem;
+  }
+
+  .ld-story__bar {
+    margin-bottom: 0.875rem;
+  }
+
+  .ld-story__steps .ld-lead {
+    max-width: 44rem;
+    margin-top: 0.5rem;
+    font-size: 1rem;
+    line-height: 1.4;
+  }
+
+  .ld-story__inputs {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .ld-story__links {
+    justify-content: center;
+    margin-top: 0;
+  }
+}
+
+/* --- Wall: the covers, moving (useLiveCovers) ------------------------------------ */
+
+/* A full-width band, like the finale: it parts the two pinned explanations.
+   See-through, for the backdrop. */
+.ld-wall {
+  padding-block: clamp(5rem, 12vh, 9rem);
+  background: color-mix(in srgb, var(--card-bg) 45%, transparent);
+}
+
+.ld-wall__head {
+  display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 0.75rem;
-  padding: 0.9rem 1rem 1rem;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1.5rem;
+  margin-bottom: 2.5rem;
 }
 
-.lp-featured__name {
-  flex: 1 1 auto;
-  min-width: 0;
+.ld-wall__head h2 {
+  max-width: 14em;
+}
+
+/* The rows come out of the page and go back into it. */
+.ld-wall__row {
+  display: flex;
+  gap: 1rem;
+  padding: 0.5rem 1.25rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  list-style: none;
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 6vw,
+    #000 94vw,
+    transparent
+  );
+}
+
+.ld-wall__row::-webkit-scrollbar {
+  display: none;
+}
+
+/* A key like the header's: flat, and it pops out when pointed at. */
+.ld-tile {
+  --key-rest: var(--bg-color);
+  display: grid;
+  width: clamp(15rem, 24vw, 21.5rem);
+  padding: 0.5rem 0.5rem 0.875rem;
+  border-radius: 1rem;
+  color: var(--text-color);
+}
+
+.ld-tile:hover {
+  text-decoration: none;
+}
+
+.ld-tile > span {
+  overflow: hidden;
+  margin-bottom: 0.75rem;
+  border-radius: 0.625rem;
+  background: var(--bg-color);
+}
+
+.ld-tile b {
+  overflow: hidden;
+  padding-inline: 0.5rem;
   font-weight: 600;
-  font-size: 0.98rem;
-}
-
-.lp-featured__item--lead .lp-featured__body {
-  padding: 1.15rem 1.35rem 1.25rem;
-}
-
-.lp-featured__item--lead .lp-featured__name {
-  flex-basis: 100%;
-  font-size: clamp(1.25rem, 2vw, 1.55rem);
-  letter-spacing: -0.02em;
-}
-
-.lp-featured__level {
-  flex: none;
-  padding: 0.25rem 0.55rem;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: color-mix(in oklab, var(--accent-color), var(--ph-fg) 55%);
-  background: color-mix(in oklab, var(--accent-color), transparent 86%);
-}
-
-.lp-featured__open {
-  margin-left: auto;
-  color: var(--accent-color);
-  font-weight: 600;
-  font-size: 0.92rem;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-@media (max-width: 900px) {
-  .lp-featured__grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .lp-featured__item--lead,
-  .lp-featured__item:last-child {
-    grid-column: 1 / -1;
-    grid-row: auto;
-  }
-
-  .lp-featured__item--lead .lp-featured__thumb {
-    aspect-ratio: 16 / 9;
-    min-height: 0;
-  }
-
-  .lp-featured__item:last-child:not(.lp-featured__item--lead)
-    .lp-featured__thumb {
-    aspect-ratio: 21 / 9;
-  }
+.ld-tile small {
+  overflow: hidden;
+  padding-inline: 0.5rem;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-@media (max-width: 560px) {
-  .lp-featured__grid {
-    grid-template-columns: 1fr;
-  }
+/* --- Community: the repository as a tree ------------------------------------------ */
 
-  .lp-featured__item:last-child:not(.lp-featured__item--lead)
-    .lp-featured__thumb {
-    aspect-ratio: 16 / 10;
-  }
+.ld-community {
+  display: grid;
+  grid-template-columns: 26rem minmax(0, 1fr);
+  gap: 5rem;
+  align-items: start;
+  padding-block: clamp(5rem, 12vh, 9rem);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .lp-featured__card,
-  .lp-featured__thumb img {
-    transition: none;
-  }
-
-  .lp-featured__card:hover .lp-featured__thumb img,
-  .lp-featured__card:focus-visible .lp-featured__thumb img {
-    transform: none;
-  }
+.ld-community__copy {
+  position: sticky;
+  top: calc(3.25rem + 2.5rem);
 }
 
-/* --- Trust strip ----------------------------------------------------------- */
+/* Fits a laptop screen, so nothing is cut while it stays in place. */
+.ld-community .ld-title {
+  font-size: clamp(1.75rem, 1.2rem + 1.5vw, 2.375rem);
+}
 
-.lp-trust__list {
+.ld-community .ld-lead {
+  font-size: 1.0625rem;
+}
+
+/* The rows of the header's "Project" menu. */
+.ld-reasons {
+  display: grid;
+  gap: 0.25rem;
+  margin: 1.5rem -0.75rem 0;
   list-style: none;
-  margin: 0;
-  padding: clamp(1rem, 2.5vw, 1.5rem) clamp(1rem, 3vw, 2rem);
+}
+
+.ld-reasons a {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.75rem 1.75rem;
-  border-radius: 16px;
-  border: 1px solid color-mix(in oklab, var(--ph-fg), transparent 90%);
-  background: color-mix(in oklab, var(--ph-fg), transparent 97%);
-}
-
-.lp-trust__item {
-  display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  font-weight: 600;
-  font-size: 0.92rem;
+  gap: 1rem;
+  padding: 0.75rem;
+  border-radius: 0.75rem;
+  color: var(--text-color);
 }
 
-.lp-trust__item svg {
+.ld-reasons a:hover {
+  background: var(--accent-soft);
+  text-decoration: none;
+}
+
+.ld-reasons .glyph {
+  width: 2rem;
+  height: 2rem;
   color: var(--accent-color);
 }
 
-/* --- Community band ------------------------------------------------------ */
-
-.lp-community {
-  width: min(1180px, calc(100% - 2rem));
-  margin: clamp(2.75rem, 6vw, 4.75rem) auto clamp(3.5rem, 8vw, 5.5rem);
-  padding: clamp(1.75rem, 4vw, 3rem);
-  border-radius: 24px;
-  border: 1px solid color-mix(in oklab, var(--accent-color), transparent 72%);
-  background:
-    radial-gradient(
-      120% 140% at 100% 0%,
-      color-mix(in oklab, var(--accent-color), transparent 88%),
-      transparent 60%
-    ),
-    color-mix(in oklab, var(--ph-fg), transparent 97%);
+.ld-reasons span {
+  display: grid;
 }
 
-.lp-community .ph-hero__container {
-  width: 100%;
-  max-width: none;
-  margin-block: 0;
-  padding: 0;
+.ld-reasons b {
+  font-weight: 600;
 }
 
-.lp-community .ph-hero__title {
-  font-size: clamp(1.6rem, 3vw, 2.3rem);
+.ld-reasons small {
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+.ld-numbers {
+  display: flex;
+  gap: 2.5rem;
+  margin: 1.5rem 0 0;
+}
+
+.ld-numbers > div {
+  display: grid;
+}
+
+.ld-numbers dd {
+  margin: 0;
+  font-size: 2.25rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
   line-height: 1.1;
-  max-width: 24ch;
 }
 
-.lp-community .ph-hero__stats:empty {
+.ld-numbers dt {
+  color: var(--text-muted);
+}
+
+.ld-tree {
+  list-style: none;
+}
+
+/* 272px: the height one branch is drawn at. --p is how far it has come. */
+.ld-pr {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 272px;
+  padding-left: 6.5rem;
+}
+
+.ld-branch {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 80px;
+  height: 272px;
+  overflow: visible;
+  fill: none;
+  stroke-width: 3;
+}
+
+.ld-branch :is(.ld-branch__trunk, .ld-branch__path) {
+  stroke: var(--border-color);
+}
+
+.ld-branch .ld-branch__done {
+  stroke: var(--accent-color);
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: calc(1 - var(--p, 1));
+}
+
+/* An empty dash still paints its round end. */
+.ld-branch .ld-branch__fork {
+  stroke: var(--accent-color);
+  fill: var(--bg-color);
+}
+
+.ld-branch__who {
+  position: absolute;
+  top: calc(50% - 1.5rem);
+  left: calc(56px - 1.5rem);
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: var(--bg-color);
+}
+
+.ld-branch__who .atom {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.ld-pr__card {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 17rem minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: center;
+  padding: 0.625rem;
+  border: 1px solid var(--border-color);
+  border-radius: 1rem;
+  background: var(--card-bg);
+}
+
+.ld-pr__card h3 {
+  font-size: 1.25rem;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+.ld-pr__card h3 a {
+  color: inherit;
+}
+
+.ld-pr__card p {
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+}
+
+.ld-pr__art {
+  display: block;
+  overflow: hidden;
+  border-radius: 0.5rem;
+  background: var(--bg-color);
+  transition: opacity 0.6s;
+}
+
+.ld-pr__art--flag {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 480 / 300;
+}
+
+.ld-pr__art--flag .flag {
+  width: 6rem;
+  border-radius: 1rem;
+}
+
+/* A proposal is only an outline until it is merged. */
+.ld-pr:is([data-state="open"], [data-state="review"]) .ld-pr__card {
+  border-style: dashed;
+  border-color: var(--line-strong);
+  background: none;
+}
+
+.ld-pr:is([data-state="open"], [data-state="review"]) .ld-pr__art {
+  opacity: 0.35;
+}
+
+.ld-pr__state {
+  display: grid;
+  justify-items: start;
+  margin-top: 0.75rem;
+}
+
+.ld-pr__state span {
+  grid-area: 1 / 1;
+  padding: 0.125rem 0.625rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  color: var(--text-color);
+  font-size: 0.875rem;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.ld-pr[data-state="open"] [data-when="open"],
+.ld-pr[data-state="review"] [data-when="review"],
+.ld-pr[data-state="live"] [data-when="live"] {
+  opacity: 1;
+  visibility: visible;
+}
+
+.ld-pr__state [data-when="live"] {
+  border-color: transparent;
+  background: var(--accent-soft);
+  color: var(--accent-color);
+}
+
+.ld-pr[data-state="live"] [data-when="live"] {
+  animation: pop-in 0.4s var(--spring);
+}
+
+/* Not there yet: dotted, like every prediction in the drawings. */
+.ld-pr--next .ld-branch__path {
+  stroke: var(--line-strong);
+  stroke-dasharray: 0.1 9;
+  stroke-linecap: round;
+}
+
+.ld-pr--next .ld-branch__done:nth-of-type(4) {
   display: none;
+}
+
+.ld-pr--next .ld-pr__card {
+  display: block;
+  padding: 1.25rem 1.5rem;
+  border-style: dashed;
+  border-color: var(--line-strong);
+  background: none;
+}
+
+.ld-pr--next .ph-btn {
+  margin-top: 1rem;
+}
+
+/* --- School: one country after another --------------------------------------------- */
+
+.ld-school {
+  height: 460vh;
+}
+
+.ld-school__pin {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100svh;
+  min-height: 34rem;
+  padding-top: calc(var(--header-height) + 1.5rem);
+  padding-bottom: 1.5rem;
+  overflow: clip;
+}
+
+.ld-school__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 0.5rem 3rem;
+  margin-bottom: 1.25rem;
+}
+
+.ld-school__head .ld-lead {
+  margin: 0;
+  font-size: 1.0625rem;
+}
+
+.ld-school .setting {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ld-school legend {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+.ld-school .tiles {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+/* As wide as the simulations it holds, so every column is about as tall. */
+.ld-school__board {
+  --cell: 6.25rem;
+  display: flex;
+  flex: 1;
+  gap: 1.5rem;
+  min-height: 0;
+  margin-top: 1rem;
+}
+
+.ld-school__board > div {
+  flex: var(--n) 1 0;
+  /* Room for two drawings side by side, if there are two. */
+  min-width: clamp(8.5rem, calc(var(--n) * 6rem), 2 * var(--cell) + 0.75rem);
+}
+
+/* The coloured steps of the header's settings; colours are in header.css. */
+.ld-step {
+  display: block;
+  box-sizing: border-box;
+  padding: 0.1875rem 0.625rem;
+  border-radius: 0.375rem;
+  background: var(--step);
+  color: #06121c;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.ld-school__board h3 {
+  margin-top: 0.5rem;
+  font-size: 1.125rem;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+.ld-school__board p {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.ld-school__board ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--cell), 1fr));
+  gap: 0.75rem;
+  margin-top: 0.875rem;
+  list-style: none;
+}
+
+.ld-school__board a {
+  display: block;
+  color: var(--text-color);
+}
+
+.ld-school__board a:hover {
+  text-decoration: none;
+}
+
+.ld-school__board a > span {
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 480 / 300;
+  border-radius: 0.5rem;
+  background: var(--card-bg);
+  outline: 2px solid transparent;
+}
+
+.ld-school__board a[data-followed] > span {
+  background: var(--accent-soft);
+  outline-color: var(--accent-color);
+}
+
+/* Small drawings: heavier lines, as in the header's suggestions. */
+.ld-school__board .dg :is(path, line, circle, ellipse, polyline) {
+  stroke-width: 5;
+}
+
+.ld-school__board :is(.dg-field, .dg-hatch, .dg-label) {
+  display: none;
+}
+
+.ld-school__board b {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-top: 0.375rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.25;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* The one being followed, in words. */
+.ld-school__one {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.75rem;
+  margin-top: 1.25rem;
+  font-size: 1.25rem;
+}
+
+.ld-school__one b {
+  font-weight: 600;
+}
+
+.ld-school__one .ld-step {
+  font-size: 1rem;
+  white-space: normal;
+}
+
+/* --- Finale ------------------------------------------------------------------ */
+
+.ld-finale {
+  padding-top: clamp(5rem, 12vh, 9rem);
+  background: color-mix(in srgb, var(--card-bg) 45%, transparent);
+}
+
+.ld-finale__copy {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 17rem;
+  column-gap: 4rem;
+}
+
+.ld-finale__copy > * {
+  grid-column: 1;
+}
+
+.ld-finale__canvas {
+  height: clamp(15rem, 34vw, 30rem) !important;
+  margin-top: 1rem;
+}
+
+/* K and U share one bar whose length never changes. */
+.ld-energy {
+  --k: 0;
+  grid-column: 2;
+  grid-row: 1 / 3;
+  align-self: end;
+}
+
+/* The way in: three big keys, the first one the biggest. */
+.ld-finale__copy > .ld-ctas {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: 1.35fr 1fr 1fr;
+  gap: 1rem;
+  margin-top: 2.5rem;
+}
+
+.ld-ctas .ph-btn {
+  justify-content: start;
+  gap: 1rem;
+  min-height: 6.5rem;
+  padding: 1rem 1.5rem 1.25rem;
+  border-radius: 1rem;
+  text-align: left;
+}
+
+.ld-ctas .ph-btn--primary {
+  box-shadow: inset 0 -6px 0 var(--button-edge);
+}
+
+.ld-ctas .ph-btn--ghost {
+  box-shadow: inset 0 -6px 0 var(--border-color);
+}
+
+.ld-ctas .ph-btn:active {
+  transform: translateY(3px);
+  box-shadow: inset 0 0 0 transparent;
+}
+
+.ld-ctas span {
+  display: grid;
+  flex: 1;
+  gap: 0.125rem;
+}
+
+.ld-ctas b {
+  font-size: 1.1875rem;
+  font-weight: 600;
+}
+
+.ld-ctas small {
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+  font-weight: 400;
+}
+
+.ld-ctas .ph-btn--primary b {
+  font-size: 1.5rem;
+}
+
+.ld-ctas .ph-btn--primary small {
+  color: inherit;
+  font-size: 1rem;
+}
+
+.ld-ctas .ph-btn > svg {
+  width: 2rem;
+  height: 2rem;
+}
+
+.ld-ctas .ph-btn > .glyph {
+  width: 3rem;
+  height: 3rem;
+}
+
+.ld-ctas .ph-btn--primary > svg:last-child {
+  width: 1.375rem;
+  height: 1.375rem;
+  transition: transform 0.4s var(--spring);
+}
+
+.ld-ctas .ph-btn--primary:hover > svg:last-child {
+  transform: translateX(0.375rem);
+}
+
+.ld-energy i {
+  display: block;
+  height: 0.875rem;
+  margin-bottom: 0.75rem;
+  border-radius: 4px;
+  background: linear-gradient(
+    90deg,
+    var(--dg-motion) calc(var(--k) * 100%),
+    var(--line-strong) calc(var(--k) * 100%)
+  );
+}
+
+.ld-energy p {
+  color: var(--text-muted);
+}
+
+.ld-energy b {
+  display: inline-block;
+  min-width: 1.5rem;
+  color: var(--text-color);
+  font-family: KaTeX_Math, serif;
+  font-size: 1.125rem;
+  font-style: italic;
+  font-weight: 400;
+}
+
+.ld-energy p:first-of-type b {
+  color: var(--dg-motion);
+}
+
+@media (max-width: 1023px) {
+  .ld-community {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3rem;
+  }
+
+  .ld-community__copy {
+    position: static;
+  }
+
+  .ld-school .tiles {
+    grid-template-columns: none;
+    grid-auto-columns: 6.5rem;
+    grid-auto-flow: column;
+    margin-inline: calc(-1 * var(--ld-pad));
+    padding-inline: var(--ld-pad);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  /* Stages one under the other, drawings only: the name is in the line above. */
+  .ld-school__board {
+    --cell: 3.75rem;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .ld-school__board > div {
+    display: flex;
+    flex: none;
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.625rem;
+  }
+
+  .ld-school__board h3 {
+    margin-top: 0;
+    font-size: 1rem;
+  }
+
+  .ld-school__board ul {
+    flex: 1 0 100%;
+    grid-template-columns: repeat(auto-fill, minmax(var(--cell), 1fr));
+    gap: 0.5rem;
+    margin-top: 0.375rem;
+  }
+
+  .ld-school__board b {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .ld-school__one {
+    margin-top: 0.75rem;
+    font-size: 1rem;
+  }
+
+  .ld-finale__copy {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ld-finale__copy > .ld-ctas {
+    grid-template-columns: 1fr 1fr;
+    margin-top: 2rem;
+  }
+
+  .ld-ctas .ph-btn--primary {
+    grid-column: 1 / -1;
+  }
+
+  .ld-energy {
+    grid-column: 1;
+    grid-row: auto;
+    max-width: 17rem;
+    margin-top: 2rem;
+  }
+}
+
+@media (max-width: 699px) {
+  .ld-finale__copy > .ld-ctas {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+
+  .ld-ctas .ph-btn {
+    min-height: 5rem;
+    padding-inline: 1.25rem;
+  }
+
+  .ld-ctas .ph-btn--primary {
+    min-height: 6.5rem;
+  }
+
+  .ld-ctas .ph-btn--primary b {
+    font-size: 1.3125rem;
+  }
+
+  .ld-pr {
+    padding-left: 5.5rem;
+  }
+
+  .ld-pr__card {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+
+  .ld-pr__art {
+    height: 6rem;
+  }
+
+  .ld-pr__art svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  .ld-pr__art--flag {
+    aspect-ratio: auto;
+  }
+
+  .ld-pr__art--flag .flag {
+    width: 4rem;
+  }
+
+  .ld-pr__card h3 {
+    overflow: hidden;
+    font-size: 1rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ld-pr--next .ld-pr__card h3 {
+    white-space: normal;
+  }
+
+  .ld-pr__card p {
+    font-size: 0.875rem;
+  }
+
+  .ld-pr__state {
+    margin-top: 0.25rem;
+  }
+
+  .ld-pr--next .ld-pr__card {
+    padding: 0.875rem;
+  }
+}
+
+@media (max-height: 760px) {
+  .ld-school__head .ld-lead {
+    display: none;
+  }
+
+  .ld-school__pin {
+    min-height: 0;
+    padding-top: calc(var(--header-height) + 0.75rem);
+    padding-bottom: 0.75rem;
+  }
+}
+
+@media (min-width: 1024px) and (min-height: 840px) {
+  .ld-school__board {
+    --cell: 7rem;
+  }
+}
+
+@media (min-width: 1024px) and (max-height: 839px) {
+  .ld-school__one {
+    margin-top: 0.75rem;
+  }
+
+  .ld-school__board ul {
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+  }
+
+  .ld-school__board {
+    --cell: 5.25rem;
+  }
+}
+
+@media (min-width: 700px) and (max-width: 1023px) and (min-height: 900px) {
+  .ld-school__board {
+    --cell: 6.5rem;
+  }
+}
+
+/* Small phones: smaller drawings, and no line under the school's name. */
+@media (max-width: 699px) and (max-height: 760px) {
+  .ld-school__head {
+    margin-bottom: 0.5rem;
+  }
+
+  .ld-school .tile {
+    padding-block: 0.375rem 0.25rem;
+  }
+
+  .ld-school__one {
+    font-size: 0.875rem;
+  }
+
+  .ld-school__board {
+    --cell: 2.875rem;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+  }
+
+  .ld-school__board p {
+    display: none;
+  }
+
+  .ld-school__board h3 {
+    font-size: 0.875rem;
+  }
+
+  .ld-school .ld-step {
+    padding-block: 0;
+    font-size: 0.8125rem;
+  }
+
+  .ld-school__board ul {
+    gap: 0.375rem;
+    margin-top: 0.125rem;
+  }
+}
+
+/* --- Entrances: tied to the scroll itself, so no script and no hidden text ---- */
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .ld-wall__head,
+    .ld-finale__copy {
+      animation: ld-enter linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+  }
+}
+
+@keyframes ld-enter {
+  from {
+    opacity: 0.15;
+    transform: translateY(4rem);
+  }
+}
+
+/* --- Narrow screens ----------------------------------------------------------- */
+
+@media (max-width: 699px) {
+  .ld-hero__copy {
+    padding-block: 9.5rem 1.5rem;
+  }
+
+  .ld-hero__block {
+    padding-top: 1.25rem;
+  }
+
+  .ld-floor {
+    padding: 0.75rem 1rem 1rem;
+  }
+
+  .ld-worlds {
+    width: 100%;
+    gap: 0.25rem;
+  }
+
+  .ld-world {
+    flex: 1 1 0;
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: 0.125rem;
+    min-width: 0;
+    padding: 0.625rem 0;
+  }
+
+  .ld-world b {
+    font-size: 0.875rem;
+  }
+
+  .ld-world abbr {
+    display: none;
+  }
+
+  .ld-floor .ph-btn {
+    width: 100%;
+    min-height: 3rem;
+  }
+
+  .ld-hero__hint {
+    top: calc(var(--header-height) + 0.75rem);
+    left: var(--ld-pad);
+    max-width: none;
+    font-size: 0.875rem;
+    text-align: center;
+  }
+
+  /* Three narrow inputs in a row: the symbol stands for the name. */
+  .ld-input {
+    padding: 0.375rem 0.625rem 0;
+  }
+
+  .ld-input label span {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .ld-input output {
+    font-size: 1rem;
+  }
+
+  .ld-input small,
+  .ld-story__data small {
+    font-size: 0.8125rem;
+  }
+
+  .ld-story__data {
+    gap: 0.25rem 0.75rem;
+  }
+
+  .ld-story__data dt {
+    font-size: 0.8125rem;
+  }
+
+  .ld-story__data dd {
+    font-size: 1rem;
+  }
+
+  .ld-story__formula {
+    font-size: 0.9375rem;
+  }
+}
+
+/* Small phones: the drawing comes first. */
+@media (max-width: 699px) and (max-height: 760px) {
+  .ld-story__links,
+  .ld-input small {
+    display: none;
+  }
+
+  .ld-story__pin {
+    gap: 0.5rem;
+  }
+
+  .ld-story__steps .ld-title {
+    font-size: 1.5rem;
+  }
+
+  .ld-story__steps .ld-lead {
+    font-size: 0.875rem;
+  }
+
+  .ld-story__formula {
+    font-size: 0.8125rem;
+  }
+}
+
+/* --- Reduced motion: no pinning, every step in view ---------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .ld-story,
+  .ld-story__pin,
+  .ld-school,
+  .ld-school__pin {
+    height: auto;
+  }
+
+  .ld-story__pin,
+  .ld-school__pin {
+    position: relative;
+  }
+
+  .ld-story__steps {
+    gap: 1.5rem;
+  }
+
+  .ld-story__steps li {
+    grid-area: auto;
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+  }
+
+  .ld-story__stage canvas {
+    position: static;
+    height: 34rem;
+  }
+
+  .ld-story__formula,
+  .ld-story__data {
+    position: static;
+    height: auto;
+    margin-bottom: 1.5rem;
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .ld-story__data svg {
+    height: 8rem;
+  }
 }

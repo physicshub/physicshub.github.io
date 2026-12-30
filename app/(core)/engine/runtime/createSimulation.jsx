@@ -29,9 +29,9 @@ import { usePathname } from "next/navigation";
 
 import World from "../World.js";
 import { Backdrop } from "../render/Backdrop.js";
-import { INTEGRATORS } from "../integrators.js";
 import {
   computeSteps,
+  MANUAL_STEP,
   resetTime,
   isPaused,
   setPause,
@@ -39,6 +39,8 @@ import {
 import { toMeters } from "../../constants/Utils.js";
 
 import SimulationLayout from "../../components/SimulationLayout.jsx";
+import { createHistory } from "./history.js";
+import { createInputsProxy } from "./inputs.js";
 import P5Wrapper from "../../components/P5Wrapper.jsx";
 import DynamicInputs from "../../components/inputs/DynamicInputs";
 import SimInfoPanel from "../../components/SimInfoPanel.jsx";
@@ -46,27 +48,9 @@ import SimInfoPanel from "../../components/SimInfoPanel.jsx";
 import useSimulationState from "../../hooks/useSimulationState";
 import useSimInfo from "../../hooks/useSimInfo";
 import useExternalInputs from "../../hooks/useExternalInputs";
+import { notifyInputChanged } from "../../utils/simulationEvents.js";
+import { track } from "../../utils/track.ts";
 import { sanitizeInputs, simIdFromPath } from "../../utils/simulationUrl.js";
-
-/**
- * A live view over the current inputs. Elements capture it once at build time
- * and still read fresh values every frame, which is what lets a slider change
- * behaviour without rebuilding the world.
- */
-function createInputsProxy(inputsRef) {
-  return new Proxy(
-    {},
-    {
-      get: (_, key) => inputsRef.current[key],
-      has: (_, key) => key in inputsRef.current,
-      ownKeys: () => Reflect.ownKeys(inputsRef.current),
-      getOwnPropertyDescriptor: (_, key) => ({
-        ...Object.getOwnPropertyDescriptor(inputsRef.current, key),
-        configurable: true,
-      }),
-    }
-  );
-}
 
 /**
  * @param {object} spec
@@ -85,7 +69,11 @@ function createInputsProxy(inputsRef) {
  * @param {(ctx: object) => {state: object, context: object}} [spec.info] - Feeds
  *   `SimInfoMapper`, keeping the existing mapper signature untouched.
  * @param {(ctx: object) => React.ReactNode} [spec.overlay] - DOM drawn over the canvas.
- * @param {object} [spec.world] - `{ integrator, solverIterations, substeps, fade }`.
+ * @param {string[]} [spec.restartOn] - Inputs that say how the run *starts* (a launch
+ *   angle, a starting configuration). Changing one rebuilds the world, so the reader
+ *   sees the effect at once instead of having to press restart. Everything else is
+ *   read live and must not be listed.
+ * @param {object} [spec.world] - `{ solverIterations, substeps, maxStep, fade }`.
  * @param {object} [spec.simInfoRefs] - Refs forwarded to `SimInfoMapper`'s third argument.
  * @returns {React.ComponentType}
  */
@@ -97,6 +85,7 @@ export default function createSimulation(spec) {
     draw,
     info,
     overlay,
+    restartOn = [],
     world: worldOptions = {},
   } = spec;
 
@@ -120,10 +109,14 @@ export default function createSimulation(spec) {
     const [overlayState, setOverlayState] = useState(null);
 
     const worldRef = useRef(null);
+    const historyRef = useRef(null);
     const handlesRef = useRef({});
     /** Free-form per-simulation storage, handed to every hook as `refs`. */
     const refsRef = useRef({});
-    const liveInputs = useMemo(() => createInputsProxy(inputsRef), [inputsRef]);
+    const liveInputs = useMemo(
+      () => createInputsProxy(inputsRef, INITIAL_INPUTS, INPUT_FIELDS),
+      [inputsRef]
+    );
 
     // Some existing SimInfoMappers take a third `refs` argument holding values
     // that accumulate across frames (a running maximum, a launch timestamp).
@@ -144,12 +137,17 @@ export default function createSimulation(spec) {
       customRefs: simInfoRefs,
     });
 
+    const changedRef = useRef(false);
     const handleInputChange = useCallback(
       (name, value) => {
         setInputs((prev) => ({ ...prev, [name]: value }));
         refsRef.current.inputsChanged = true;
+        notifyInputChanged(name);
+        if (changedRef.current) return;
+        changedRef.current = true; // once per visit, not at every slider step
+        track("parameter_change", { simulation: simIdFromPath(location) });
       },
-      [setInputs]
+      [setInputs, location]
     );
 
     /**
@@ -167,16 +165,18 @@ export default function createSimulation(spec) {
 
     const sketch = useCallback(
       (p) => {
-        /** (Re)build the world from scratch — on setup and on every resize. */
+        const startingInputs = () =>
+          restartOn.map((name) => liveInputs[name]).join("|");
+        let builtFrom;
+
+        /** (Re)build the world from scratch. */
         const rebuild = () => {
+          builtFrom = startingInputs();
           const world = new World(p, {
-            integrator:
-              typeof worldOptions.integrator === "string"
-                ? INTEGRATORS[worldOptions.integrator]
-                : worldOptions.integrator,
             solverIterations: worldOptions.solverIterations,
             substeps: worldOptions.substeps,
-            inputs: inputsRef.current,
+            maxStep: worldOptions.maxStep,
+            inputs: liveInputs,
           });
 
           world.add(Backdrop({ fade: worldOptions.fade }));
@@ -193,6 +193,14 @@ export default function createSimulation(spec) {
               setOverlay: setOverlayState,
               setInput,
             }) ?? {};
+
+          const { refs, ...accumulators } = simInfoRefsRef.current;
+          historyRef.current = createHistory(
+            world,
+            [refs.current, ...Object.values(accumulators)],
+            MANUAL_STEP
+          );
+          historyRef.current.record();
         };
 
         /** The argument every user hook receives. */
@@ -216,23 +224,22 @@ export default function createSimulation(spec) {
           rebuild();
         };
 
-        p.windowResized = () => {
-          const { clientWidth, clientHeight } = p._userNode;
-          p.resizeCanvas(clientWidth, clientHeight);
-          rebuild();
-        };
+        // Called by P5Wrapper only when the new space has another shape;
+        // otherwise it scales the picture and the run goes on.
+        p.onResize = rebuild;
 
         p.draw = () => {
+          if (!worldRef.current) return;
+          if (startingInputs() !== builtFrom) rebuild();
           const world = worldRef.current;
-          if (!world) return;
 
-          // Keep the world's view of the inputs current for elements that read
-          // `ctx.inputs` rather than closing over the proxy.
-          world.inputs = inputsRef.current;
           world.bounds.width = toMeters(p.width);
           world.bounds.height = toMeters(p.height);
 
           const { dt, steps } = computeSteps(p);
+
+          // A step by hand: keep where it starts from, so a step back returns there.
+          if (steps && isPaused()) historyRef.current.record(true);
 
           update?.(hookContext({ dt, steps }));
           for (let i = 0; i < steps; i++) world.step(dt);
@@ -251,6 +258,8 @@ export default function createSimulation(spec) {
               );
             }
           }
+
+          if (steps) historyRef.current.record();
         };
 
         // --- Pointer events, dispatched to any element that wants them --------
@@ -264,12 +273,20 @@ export default function createSimulation(spec) {
           }
         };
 
-        p.mousePressed = () => dispatch("onPointerDown");
+        // p5 listens on the whole window: a press on the parameters, the bar, a
+        // dialog or the live values over the canvas is not a press on the scene.
+        const onScene = (event) =>
+          !event?.target || p._userNode.contains(event.target);
+        p.mousePressed = (event) => {
+          if (onScene(event)) dispatch("onPointerDown");
+        };
         p.mouseDragged = () => dispatch("onPointerMove");
         p.mouseReleased = () => dispatch("onPointerUp");
-        p.doubleClicked = () => dispatch("onDoubleClick");
+        p.doubleClicked = (event) => {
+          if (onScene(event)) dispatch("onDoubleClick");
+        };
       },
-      [inputsRef, liveInputs, updateSimInfo, setInput]
+      [liveInputs, updateSimInfo, setInput]
     );
 
     const handleReset = useCallback(() => {
@@ -280,6 +297,11 @@ export default function createSimulation(spec) {
       if (wasPaused) setPause(true);
       setResetVersion((v) => v + 1);
     }, [resetSimInfo]);
+
+    const handleStepBack = useCallback(
+      () => historyRef.current?.back() ?? false,
+      []
+    );
 
     // Every set of inputs from outside the controls — an uploaded JSON file, a
     // community preset, a cloud-saved config — is untrusted: sanitised against
@@ -309,6 +331,7 @@ export default function createSimulation(spec) {
     return (
       <SimulationLayout
         onReset={handleReset}
+        onStepBack={handleStepBack}
         inputs={inputs}
         initialInputs={INITIAL_INPUTS}
         simulation={location}
@@ -320,12 +343,9 @@ export default function createSimulation(spec) {
             onChange={handleInputChange}
           />
         }
+        liveValues={<SimInfoPanel data={simData} />}
       >
-        <P5Wrapper
-          sketch={sketch}
-          key={resetVersion}
-          simInfos={<SimInfoPanel data={simData} />}
-        />
+        <P5Wrapper sketch={sketch} key={resetVersion} />
         {overlay?.({ inputs, state: overlayState, refs: refsRef.current })}
       </SimulationLayout>
     );

@@ -32,7 +32,8 @@ export interface PopupButton {
   onClick?: () => void;
   /** Renders a real link instead of a button (opened in a new tab). */
   href?: string;
-  type?: "primary" | "secondary";
+  /** `danger`: what it does can't be undone. */
+  type?: "primary" | "secondary" | "danger";
   icon?: IconDefinition;
   disabled?: boolean;
   /** Submits the form with this id, so a form's action can live in the footer. */
@@ -47,7 +48,9 @@ export interface PopupContent {
 
 interface PopupProps {
   isOpen: boolean;
-  onClose: () => void;
+  /** Leave out for a question that must be answered: no close button, and
+   *  Escape and the backdrop do nothing. Give it a button that leads out. */
+  onClose?: () => void;
   popupContent?: PopupContent;
   /** Shown in an accent badge beside the title. */
   icon?: IconDefinition;
@@ -98,17 +101,11 @@ const Popup: React.FC<PopupProps> = ({
   const dialogRef = useRef<HTMLDivElement>(null);
   const pressedOnBackdrop = useRef(false);
 
-  // Stay mounted through the exit transition.
+  // Stay mounted through the exit transition. An open dialog never depends on
+  // this: set during render, it was lost at the next one and closed the dialog.
   const [mounted, setMounted] = useState(isOpen);
-  const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
-  if (isOpen !== prevIsOpen) {
-    setPrevIsOpen(isOpen);
-    if (isOpen) setMounted(true);
-  }
-
   useEffect(() => {
-    if (isOpen) return;
-    const timeout = setTimeout(() => setMounted(false), EXIT_MS);
+    const timeout = setTimeout(() => setMounted(isOpen), isOpen ? 0 : EXIT_MS);
     return () => clearTimeout(timeout);
   }, [isOpen]);
 
@@ -144,7 +141,7 @@ const Popup: React.FC<PopupProps> = ({
   useEffect(() => {
     if (!isOpen) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") onClose?.();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -172,7 +169,11 @@ const Popup: React.FC<PopupProps> = ({
     }
   };
 
-  if (!mounted || !popupContent || typeof document === "undefined") {
+  if (
+    (!isOpen && !mounted) ||
+    !popupContent ||
+    typeof document === "undefined"
+  ) {
     return null;
   }
 
@@ -191,7 +192,7 @@ const Popup: React.FC<PopupProps> = ({
       }}
       onClick={(e) => {
         if (pressedOnBackdrop.current && e.target === e.currentTarget) {
-          onClose();
+          onClose?.();
         }
         pressedOnBackdrop.current = false;
       }}
@@ -222,15 +223,17 @@ const Popup: React.FC<PopupProps> = ({
               </p>
             )}
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="popup__close"
-            aria-label={t("Close")}
-            title={t("Close")}
-          >
-            <FontAwesomeIcon icon={faXmark} />
-          </button>
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="popup__close"
+              aria-label={t("Close")}
+              title={t("Close")}
+            >
+              <FontAwesomeIcon icon={faXmark} />
+            </button>
+          )}
         </header>
 
         {children && <div className="popup__body">{children}</div>}
@@ -240,7 +243,7 @@ const Popup: React.FC<PopupProps> = ({
             {buttons.map((btn, idx) => {
               const className = `ph-btn ph-btn--${
                 btn.type === "primary" ? "primary" : "ghost"
-              } popup__action`;
+              } ${btn.type === "danger" ? "ph-btn--danger" : ""} popup__action`;
               const content = (
                 <>
                   {btn.icon && <FontAwesomeIcon icon={btn.icon} />}

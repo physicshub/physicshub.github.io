@@ -18,6 +18,10 @@ interface FieldConfig {
   max?: number;
   step?: number;
   options?: { value: string | number; label: string }[];
+  /** Hide the field while it has no effect on the simulation. */
+  showCondition?: (
+    values: Record<string, string | number | boolean>
+  ) => boolean;
 }
 
 interface Props {
@@ -74,6 +78,7 @@ export default function DynamicInputs({ config, values, onChange }: Props) {
   return (
     <div className={`inputs-container ${isCompleted ? "notranslate" : ""}`}>
       {config.map((field) => {
+        if (field.showCondition && !field.showCondition(values)) return null;
         const commonProps = {
           name: field.name,
           label: field.label,
@@ -183,7 +188,12 @@ export default function DynamicInputs({ config, values, onChange }: Props) {
               value={val as string | number}
               placeholder={field.placeholder}
               onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
-                onChange(field.name, e.target.value)
+                // The option's own value: the DOM only gives its text.
+                onChange(
+                  field.name,
+                  field.options?.find((o) => String(o.value) === e.target.value)
+                    ?.value ?? e.target.value
+                )
               }
             />
           );

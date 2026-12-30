@@ -5,18 +5,22 @@ import {
   Spring,
   Strut,
   LockAxis,
+  Bounds,
+  SurfaceFriction,
   Dragging,
   Damping,
   ForceVectors,
   toScreen,
   drawCoil,
   drawAnchor,
+  SCENE_COLORS,
 } from "../app/(core)/engine/index.js";
-import { toPixels, toMeters } from "../app/(core)/constants/Utils.js";
+import { toPixels } from "../app/(core)/constants/Utils.js";
 import {
   INITIAL_INPUTS,
   INPUT_FIELDS,
   SimInfoMapper,
+  G,
 } from "../app/(core)/data/configs/HorizontalSpring.js";
 
 /** Height of the floor the block slides on, in metres. */
@@ -25,155 +29,180 @@ const GROUND_Y = 0.5;
 const WALL_X = 0.2;
 
 /**
- * A block launched by a compressed spring.
+ * A block on a horizontal spring.
  *
- * The spring is bolted to the wall but not to the block, so it can only push:
- * once the block passes the rest length they separate and it coasts under
- * viscous damping alone. Elastic potential energy converts to kinetic energy,
- * while damping dissipates energy throughout the motion.
+ * Bolted to the block, the spring pulls and pushes: simple harmonic motion. Not
+ * bolted, it can only push, so the block is launched when it passes the rest
+ * length, coasts to the bumper on the right and comes back.
+ *
+ * Two different losses: a dashpot (F = −c·v, the swings shrink exponentially) and
+ * dry friction with the floor (F = μmg, they shrink by the same amount each time).
  */
 export default createSimulation({
   config: { INITIAL_INPUTS, INPUT_FIELDS, SimInfoMapper },
+  restartOn: ["initialDisplacement", "attached"],
+  // A light block on a stiff spring swings many times a second.
+  world: { substeps: 8 },
 
-  build({ world, inputs }) {
-    const anchor = world.addAnchor(WALL_X, GROUND_Y);
+  build({ world, inputs, bounds }) {
+    const shortest = () =>
+      Math.min(inputs.minCompressionLength, inputs.springRestLength);
+    /** Where the block's centre is when the spring is `length` long. */
+    const centreAt = (length) => WALL_X + length + block.radius;
 
     const block = world.addBody({
       label: "block",
       mass: () => inputs.bobMass,
       size: () => inputs.bobSize,
+      shape: "square",
       color: () => inputs.bobColor,
-      at: [WALL_X + inputs.springRestLength, GROUND_Y],
+    });
+    const start = Math.max(
+      shortest(),
+      inputs.springRestLength + inputs.initialDisplacement
+    );
+    block.setPosition(
+      Math.min(centreAt(start), bounds.width - block.radius),
+      GROUND_Y + block.radius
+    );
+
+    // The spring ends on the block's left face. Moving its fixed end by the same
+    // half side makes the distance between the two centres the spring's length.
+    const anchor = () => ({
+      x: WALL_X + block.radius,
+      y: GROUND_Y + block.radius,
     });
 
     const spring = world.add(
       Spring(block, anchor, () => inputs.springRestLength, {
         k: () => inputs.springK,
-        color: () => inputs.springColor,
-        oneWay: "push",
-        // Drawn by springVisual below, which retracts it once the block leaves.
+        oneWay: () => (inputs.attached ? undefined : "push"),
+        // Drawn by springVisual below, which leaves it at rest once the block is gone.
         render: "none",
       })
     );
 
     world.add(
-      // The control is a viscous coefficient in N·s/m: F = −c·v.
       Damping({ bodies: block, c: () => inputs.bobDamping }),
+      // After the forces it opposes.
+      SurfaceFriction({
+        mu: () => inputs.frictionMu,
+        surfaceY: GROUND_Y,
+        g: G,
+      }),
 
-      LockAxis(block, { y: GROUND_Y }),
+      LockAxis(block, { y: () => GROUND_Y + block.radius }),
 
       // The coil cannot be compressed past its solid length.
-      Strut(
-        block,
-        anchor,
-        () => Math.min(inputs.minCompressionLength, inputs.springRestLength),
-        {
-          render: "none",
-        }
-      ),
+      Strut(block, anchor, shortest, { render: "none", restitution: 1 }),
+      Bounds({ sides: ["right"], restitution: 1 }),
 
       Dragging({
         project: (body, ctx) => ({
-          x: Math.max(WALL_X + ctx.inputs.minCompressionLength, ctx.target.x),
-          y: GROUND_Y,
+          x: Math.min(
+            Math.max(centreAt(shortest()), ctx.target.x),
+            ctx.bounds.width - block.radius
+          ),
+          y: GROUND_Y + block.radius,
         }),
       }),
 
-      ForceVectors({ bodies: block, only: ["spring"], scale: 5 }),
+      ForceVectors({
+        bodies: block,
+        // Up to 150 px for the force at the start.
+        scale: () =>
+          Math.min(
+            5,
+            150 /
+              Math.max(1, inputs.springK * Math.abs(inputs.initialDisplacement))
+          ),
+      }),
 
       scenery(),
-      springVisual(block, anchor, inputs)
+      springVisual(block, spring, inputs)
     );
 
-    return { block, anchor, spring };
+    return { block, spring };
   },
 
-  info({ handles, inputs, p }) {
+  info({ handles, inputs }) {
     const { block, spring } = handles;
-    const currentLength = block.state.position.x - WALL_X;
-    const displacement = currentLength - inputs.springRestLength;
-    const compressed = displacement < 0;
+    const inContact = inputs.attached || spring.displacement() < 0;
 
     return {
       state: {
-        pos: block.state.position,
         vel: block.state.velocity,
         mass: block.params.mass,
         k: inputs.springK,
-        restLength: inputs.springRestLength,
+        damping: inputs.bobDamping,
+        attached: inputs.attached,
+        displacement: spring.displacement(),
         // Both are zero once the block has separated from the spring.
-        potentialEnergyElastic: compressed ? spring.potentialEnergy() : 0,
-        springForceMag: compressed ? spring.force() : 0,
-        currentLengthM: currentLength,
-        anchorX: WALL_X,
-      },
-      context: {
-        canvasHeight: p.height,
-        canvasHeightMeters: toMeters(p.height),
+        potentialEnergyElastic: inContact ? spring.potentialEnergy() : 0,
+        springForce: inContact ? spring.force() : 0,
+        friction: Math.abs(block.appliedForces.get("friction")?.x ?? 0),
+        length: spring.currentLength,
       },
     };
   },
 });
 
-/** Hatched wall and floor. */
+/** Hatched wall and floor, and the bumper on the right edge. */
 function scenery() {
   return {
     zIndex: -3,
-    render(ctx) {
-      const { p } = ctx;
+    render({ p }) {
       const groundY = toScreen({ x: 0, y: GROUND_Y }).y;
       const wallX = toPixels(WALL_X);
 
       p.push();
-
-      p.stroke(180, 180, 190, 230);
-      p.strokeWeight(2);
-      p.line(0, groundY, p.width, groundY);
-
-      p.stroke(140, 140, 150, 90);
+      p.stroke(SCENE_COLORS.ground);
       p.strokeWeight(1);
-      for (let x = 0; x < p.width + 18; x += 18) {
+      for (let x = 18; x < p.width + 18; x += 18)
         p.line(x, groundY, x - 14, groundY + 14);
-      }
+      for (let y = 0; y < groundY; y += 18) p.line(0, y + wallX, wallX, y);
 
-      p.noStroke();
-      p.fill(100, 100, 110, 180);
-      p.rect(0, 0, wallX, p.height);
-
-      p.stroke(140, 140, 150, 120);
-      p.strokeWeight(1);
-      for (let y = -p.height; y < p.height * 2; y += 18) {
-        p.line(0, y, wallX, y + wallX);
-      }
-
-      p.stroke(200, 200, 210, 220);
-      p.strokeWeight(2);
-      p.line(wallX, 0, wallX, p.height);
-
+      p.strokeWeight(3);
+      p.line(0, groundY, p.width, groundY);
+      p.line(wallX, 0, wallX, groundY);
+      p.line(p.width - 1, 0, p.width - 1, groundY);
       p.pop();
     },
   };
 }
 
 /**
- * The coil follows the block while in contact and snaps back to its rest length
- * once the block has separated — otherwise it would appear to stretch along with
- * a launch it is no longer part of.
+ * The coil follows the block while it touches it, and stays at its rest length
+ * once a block that isn't bolted to it has left.
  */
-function springVisual(block, anchor, inputs) {
+function springVisual(block, spring, inputs) {
   return {
     zIndex: -1,
-    render(ctx) {
+    render({ p }) {
+      const y = GROUND_Y + block.radius;
       const rest = inputs.springRestLength;
-      const inContact = block.state.position.x - WALL_X <= rest;
-      const tip = inContact
-        ? block.state.position
-        : { x: WALL_X + rest, y: GROUND_Y };
+      const length = inputs.attached
+        ? spring.currentLength
+        : Math.min(spring.currentLength, rest);
+      const wall = { x: WALL_X, y };
 
-      drawCoil(ctx.p, anchor.state.position, tip, {
-        color: inputs.springColor,
-      });
-      drawAnchor(ctx.p, anchor.state.position, { color: inputs.anchorColor });
+      // Where the force is zero.
+      p.push();
+      p.stroke(SCENE_COLORS.guide);
+      p.strokeWeight(1);
+      p.drawingContext.setLineDash([5, 5]);
+      const mark = toScreen({ x: WALL_X + rest, y: GROUND_Y });
+      p.line(mark.x, mark.y, mark.x, mark.y - toPixels(block.params.size) - 24);
+      p.drawingContext.setLineDash([]);
+      p.pop();
+
+      drawCoil(
+        p,
+        wall,
+        { x: WALL_X + length, y },
+        { color: inputs.springColor }
+      );
+      drawAnchor(p, wall, { color: inputs.anchorColor, bracket: false });
     },
   };
 }

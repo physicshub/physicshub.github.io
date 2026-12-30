@@ -86,7 +86,7 @@ export const INPUT_FIELDS = [
   },
   {
     name: "appliedAngle",
-    label: "Applied angle",
+    label: "Push angle, into the ramp",
     symbol: "α",
     unit: "°",
     type: "number",
@@ -102,47 +102,42 @@ export const INPUT_FIELDS = [
 ];
 
 export const SimInfoMapper = (state, context) => {
-  const { posAlongPlane, vel, acc, mass } = state;
-  const { gravity, angle, forces } = context;
+  const { posAlongPlane, vel, acc, mass, atEnd } = state;
+  const { gravity, angle, muStatic, forces } = context;
 
-  const angleRad = (angle * Math.PI) / 180;
-
-  // Kinetic energy
+  const height = posAlongPlane * Math.sin((angle * Math.PI) / 180);
   const kineticEnergy = 0.5 * mass * vel * vel;
+  const potentialEnergy = mass * gravity * height;
 
-  // Potential energy (height gained along the plane)
-  const heightGained = posAlongPlane * Math.sin(angleRad);
-  const potentialEnergy = mass * gravity * heightGained;
-
-  // Total mechanical energy
-  const totalEnergy = kineticEnergy + potentialEnergy;
-
-  // Determine motion state
-  const isMoving = Math.abs(vel) > 0.001;
-  const motionState = isMoving ? "Moving" : "Static";
-
-  // Net force
-  const netForce = forces?.netParallel ?? 0;
-
-  // Friction type
-  let frictionType = "None";
-  if (Math.abs(forces?.friction ?? 0) > 0.01) {
-    frictionType = isMoving ? "Kinetic" : "Static";
-  }
+  const moving = Math.abs(vel) > 1e-3;
+  const rubbing = forces.friction > 0.01;
+  const pressed = forces.normal > 0;
 
   return {
-    "s (position)": `${posAlongPlane.toFixed(2)} m`,
-    "v (velocity)": `${vel.toFixed(2)} m/s`,
+    State: moving
+      ? vel > 0
+        ? "sliding up"
+        : "sliding down"
+      : atEnd
+        ? "at the end of the ramp"
+        : pressed
+          ? "at rest"
+          : "not pressed on the ramp (N = 0)",
+    "mg sin θ (along the ramp)": `${forces.weight.parallel.toFixed(2)} N`,
+    "N (normal force)": `${forces.normal.toFixed(2)} N`,
+    "f (friction)": rubbing
+      ? `${forces.friction.toFixed(2)} N, ${moving ? "kinetic" : "static"}`
+      : "0.00 N",
+    "μₛN (most it can hold)": `${(muStatic * forces.normal).toFixed(2)} N`,
+    // Without a push, the block slips above this angle, whatever its mass.
+    "Angle of repose, arctan μₛ": `${((Math.atan(muStatic) * 180) / Math.PI).toFixed(1)}°`,
+    "Fₙₑₜ (along the ramp)": `${forces.netParallel.toFixed(2)} N`,
     "a (acceleration)": `${acc.toFixed(2)} m/s²`,
-    "h (height)": `${heightGained.toFixed(2)} m`,
-    State: motionState,
-    "Friction type": frictionType,
-    "Fₙₑₜ (net force)": `${netForce.toFixed(2)} N`,
-    "W (weight)": `${(mass * gravity).toFixed(2)} N`,
-    "N (normal)": `${(forces?.normal ?? 0).toFixed(2)} N`,
-    "f (friction)": `${Math.abs(forces?.friction ?? 0).toFixed(2)} N`,
+    "v (velocity)": `${vel.toFixed(2)} m/s`,
+    "s (from the foot)": `${posAlongPlane.toFixed(2)} m`,
+    "h (height)": `${height.toFixed(2)} m`,
     "Eₖ (kinetic)": `${kineticEnergy.toFixed(2)} J`,
     "Eₚ (potential)": `${potentialEnergy.toFixed(2)} J`,
-    "Eₜₒₜ (total)": `${totalEnergy.toFixed(2)} J`,
+    "Eₜₒₜ (total)": `${(kineticEnergy + potentialEnergy).toFixed(2)} J`,
   };
 };

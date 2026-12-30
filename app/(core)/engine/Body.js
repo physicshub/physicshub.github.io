@@ -55,10 +55,6 @@ export class Body {
       force: p.createVector(0, 0),
       /** Last integrated acceleration, kept for readouts and force rendering. */
       acceleration: p.createVector(0, 0),
-      /** Previous position, maintained for Verlet integration. */
-      previousPosition: (
-        options.position?.copy() ?? p.createVector(0, 0)
-      ).copy(),
       rotation: options.rotation ?? 0,
       angularVelocity: options.angularVelocity ?? 0,
       torque: 0,
@@ -278,7 +274,6 @@ export class Body {
 
   setPosition(x, y) {
     this.state.position.set(x, y);
-    this.state.previousPosition.set(x, y);
     return this;
   }
 
@@ -307,7 +302,6 @@ export class Body {
     const position = state.position ?? this.initial.position;
     const velocity = state.velocity ?? this.initial.velocity;
     this.state.position.set(position.x, position.y);
-    this.state.previousPosition.set(position.x, position.y);
     this.state.velocity.set(velocity.x, velocity.y);
     this.state.force.set(0, 0);
     this.state.acceleration.set(0, 0);

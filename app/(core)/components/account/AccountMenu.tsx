@@ -4,105 +4,199 @@
 // trigger is a fixed-size icon button in every state — signed out, loading,
 // signed in — so the header never moves when the session resolves.
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import {
-  faCircleUser,
-  faRightFromBracket,
-  faUserGear,
-} from "@fortawesome/free-solid-svg-icons";
 import useTranslation from "../../hooks/useTranslation";
 import useAuth, { openSignIn, signOut } from "../../hooks/useAuth";
+import useDismiss from "../../hooks/useDismiss";
+import { listSavedSimulations } from "../../lib/community";
+import { loadIndex } from "../HeaderSearch.jsx";
+import Streak from "../Streak";
+import AtomAvatar from "./AtomAvatar";
+import { MemberDetailsDialog } from "./MemberDetails";
+import NicknameDialog from "./NicknameDialog";
+import Notifications, { useNotifications } from "./Notifications";
 import SignInDialog from "./SignInDialog";
 
 export default function AccountMenu() {
   const { t, meta } = useTranslation();
   const isCompleted = meta?.completed || false;
-  const { enabled, ready, user, displayName } = useAuth();
+  const { enabled, ready, user, displayName, avatar } = useAuth();
   const [open, setOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const handleClickOutside = (event: MouseEvent) => {
-      if (!containerRef.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    document.addEventListener("keydown", handleEscape);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-      document.removeEventListener("keydown", handleEscape);
-    };
-  }, [open]);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const close = useCallback(() => setOpen(false), []);
+  const { items: news, unread, markRead } = useNotifications(user?.id);
+  useDismiss(open, close, panelRef, triggerRef);
 
   if (!enabled) return null;
 
-  const initial = (displayName ?? "").trim().charAt(0).toUpperCase();
   const label = user
-    ? `${t("Account")}: ${displayName ?? ""}`.trim()
+    ? `${t("Account")}: ${displayName ?? ""}${unread ? ` (${t("News")}: ${unread})` : ""}`.trim()
     : t("Sign in");
 
   return (
-    <div
-      ref={containerRef}
-      className={`account-menu ${isCompleted ? "notranslate" : ""}`.trim()}
-    >
+    <div className={`account-menu ${isCompleted ? "notranslate" : ""}`.trim()}>
       <button
+        ref={triggerRef}
         type="button"
-        className="account-menu__trigger"
+        className="ph-key account-menu__trigger"
         aria-label={label}
         title={label}
-        aria-haspopup={user ? "menu" : "dialog"}
+        aria-haspopup={user ? undefined : "dialog"}
         aria-expanded={user ? open : undefined}
         aria-busy={!ready}
-        onClick={() => (user ? setOpen((v) => !v) : openSignIn())}
+        data-unread={unread > 0 || undefined}
+        onClick={() => {
+          if (!user) return openSignIn();
+          if (!open) markRead();
+          setOpen(!open);
+        }}
       >
-        {user && initial ? (
-          <span className="account-menu__initial notranslate">{initial}</span>
-        ) : (
-          <FontAwesomeIcon icon={faCircleUser} />
-        )}
+        <AtomAvatar name={user ? displayName : null} image={avatar} />
       </button>
 
       {open && user ? (
         // data-clarity-mask: keep the email and nickname out of Microsoft
         // Clarity session recordings (app/layout.tsx loads Clarity).
         <div
-          className="account-menu__menu"
-          role="menu"
+          ref={panelRef}
+          className="account-menu__panel"
           data-clarity-mask="True"
         >
-          <p className="account-menu__name notranslate">{displayName}</p>
-          {user.email ? (
-            <p className="account-menu__email notranslate">{user.email}</p>
-          ) : null}
+          <div className="account-menu__head">
+            <AtomAvatar name={displayName} image={avatar} />
+            <div>
+              <p className="account-menu__name notranslate">{displayName}</p>
+              {user.email ? (
+                <p className="account-menu__email notranslate">{user.email}</p>
+              ) : null}
+              <Streak />
+            </div>
+          </div>
+
+          <Notifications items={news} onNavigate={close} />
+
           <Link
-            role="menuitem"
-            href="/account"
+            href="/account#presets"
             className="account-menu__item"
-            onClick={() => setOpen(false)}
+            onClick={close}
           >
-            <FontAwesomeIcon icon={faUserGear} /> {t("Your presets & account")}
+            <svg className="glyph" viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M3 6h14M3 14h14" />
+              <circle className="account-menu__knob" cx="7" cy="6" r="2.2" />
+              <circle className="account-menu__knob" cx="13" cy="14" r="2.2" />
+            </svg>
+            <span>
+              <b>{t("Your presets")}</b>
+              <small>{t("The setups you published")}</small>
+            </span>
+          </Link>
+          <Link href="/account" className="account-menu__item" onClick={close}>
+            <svg className="glyph" viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M2.5 4.5h15v11h-15z" />
+              <circle cx="7" cy="10" r="1.8" className="glyph-solid" />
+              <path pathLength="1" className="glyph-write" d="M11 8.5h4" />
+              <path pathLength="1" className="glyph-write" d="M11 11.5h3" />
+            </svg>
+            <span>
+              <b>{t("Nickname and data")}</b>
+              <small>{t("Change your name, download or delete")}</small>
+            </span>
           </Link>
           <button
-            role="menuitem"
             type="button"
-            className="account-menu__item"
+            className="account-menu__item account-menu__item--danger"
             onClick={() => {
-              setOpen(false);
+              close();
               signOut();
             }}
           >
-            <FontAwesomeIcon icon={faRightFromBracket} /> {t("Sign out")}
+            <svg className="glyph" viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M11 3H4v14h7" />
+              <path className="account-menu__exit" d="M8 10h9m-3-3 3 3-3 3" />
+            </svg>
+            <b>{t("Sign out")}</b>
           </button>
+
+          <SavedSetups userId={user.id} onNavigate={close} />
         </div>
       ) : null}
 
       <SignInDialog />
+      <NicknameDialog />
+      <MemberDetailsDialog />
     </div>
+  );
+}
+
+type Saved = { name: string; href: string; art: string };
+
+// The simulations saved with the Save button; opening one loads the saved
+// values. Last in the panel, so nothing moves when the list arrives.
+function SavedSetups({
+  userId,
+  onNavigate,
+}: {
+  userId: string;
+  onNavigate: () => void;
+}) {
+  const { t } = useTranslation();
+  const [saved, setSaved] = useState<Saved[] | "loading" | "failed">("loading");
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([listSavedSimulations(userId), loadIndex()]).then(
+      ([{ data, error }, index]) => {
+        if (cancelled) return;
+        const byHref = new Map<string, Saved>(
+          index.simulations.map((item: Saved) => [item.href, item])
+        );
+        setSaved(
+          error
+            ? "failed"
+            : data.flatMap((id) => byHref.get(`/simulations/${id}`) ?? [])
+        );
+      },
+      () => !cancelled && setSaved("failed")
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+
+  return (
+    <section className="account-menu__saved" aria-labelledby="saved-setups">
+      <h2 id="saved-setups" className="suggest__title">
+        {t("Saved setups")}
+      </h2>
+      {Array.isArray(saved) && saved.length ? (
+        <ul>
+          {saved.map(({ name, href, art }) => (
+            <li key={href}>
+              <Link href={href} className="suggest__item" onClick={onNavigate}>
+                {/* Our own build output: a cover from diagrams/. */}
+                <span
+                  className="suggest__art suggest__art--simulations"
+                  aria-hidden="true"
+                  dangerouslySetInnerHTML={{ __html: art }}
+                />
+                <span className="suggest__text">
+                  <b>{t(name)}</b>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p role="status">
+          {saved === "loading"
+            ? t("Loading…")
+            : saved === "failed"
+              ? t("Your saved setups couldn't be loaded.")
+              : t("Press Save under a simulation to find it here.")}
+        </p>
+      )}
+    </section>
   );
 }

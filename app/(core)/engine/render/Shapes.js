@@ -107,7 +107,7 @@ export function drawCoil(p, from, to, options = {}) {
 
   p.push();
   p.noFill();
-  p.stroke(options.color ?? "#ec4899");
+  p.stroke(options.color ?? SCENE_COLORS.rope);
   p.strokeWeight(options.weight ?? 2);
   p.beginShape();
   for (let i = 0; i <= coils; i++) {

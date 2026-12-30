@@ -4,7 +4,7 @@ import useTranslation from "../../../../../app/(core)/hooks/useTranslation.ts";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faPlus } from "@fortawesome/free-solid-svg-icons";
 import { EditableProps } from "../types.ts";
-import { parseBoldText, normalizeItems } from "../utils.tsx";
+import { parseBoldText, normalizeItems, readText } from "../utils.tsx";
 
 interface TheoryListProps extends EditableProps {
   items: string[] | string | null;
@@ -35,28 +35,17 @@ export const TheoryList: React.FC<TheoryListProps> = ({
   ) => {
     if (!isBlockEditable) return;
 
-    const newText = e.target.innerText;
+    const newText = readText(e.target);
     if (newText !== items[index]) {
       const newItems = [...items];
       newItems[index] = newText;
-      onContentUpdate(
-        sectionIndex,
-        blockIndex,
-        "items",
-        JSON.stringify(newItems)
-      );
+      onContentUpdate(sectionIndex, blockIndex, "items", newItems);
     }
   };
 
   const handleAddItem = () => {
     if (!isBlockEditable) return;
-    const newItems = [...items, t("New Item")];
-    onContentUpdate(
-      sectionIndex,
-      blockIndex,
-      "items",
-      JSON.stringify(newItems)
-    );
+    onContentUpdate(sectionIndex, blockIndex, "items", [...items, ""]);
   };
 
   const ListTag = ordered ? "ol" : "ul";
@@ -73,6 +62,7 @@ export const TheoryList: React.FC<TheoryListProps> = ({
             contentEditable={isBlockEditable}
             suppressContentEditableWarning={suppressWarning}
             onBlur={(e) => handleItemBlur(e, i)}
+            data-placeholder={t("List item")}
           >
             {isBlockEditable ? it : parseBoldText(t(it))}
           </li>
@@ -82,7 +72,7 @@ export const TheoryList: React.FC<TheoryListProps> = ({
         <button
           type="button"
           onClick={handleAddItem}
-          className="ph-btn ph-btn--small add-item-btn"
+          className="ph-btn ph-btn--quiet ph-btn--sm add-item-btn"
         >
           <FontAwesomeIcon icon={faPlus} /> {t("Add Item")}
         </button>

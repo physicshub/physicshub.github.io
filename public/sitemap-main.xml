@@ -1,44 +1,50 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://physicshub.app/</loc>
-    <lastmod>2026-12-26</lastmod>
+    <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1</priority>
   </url>
   <url>
     <loc>https://physicshub.app/contribute</loc>
-    <lastmod>2026-12-26</lastmod>
+    <lastmod>2026-12-29</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://physicshub.app/simulations</loc>
-    <lastmod>2026-12-26</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://physicshub.app/about</loc>
-    <lastmod>2026-12-26</lastmod>
+    <lastmod>2026-12-29</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://physicshub.app/privacy</loc>
-    <lastmod>2026-12-26</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
+    <loc>https://physicshub.app/community</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
     <loc>https://physicshub.app/blog</loc>
-    <lastmod>2026-12-26</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://physicshub.app/formulas</loc>
-    <lastmod>2026-12-26</lastmod>
+    <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -50,259 +56,301 @@
   </url>
   <url>
     <loc>https://physicshub.app/blog/class-12-physics-complete-guide</loc>
-    <lastmod>2026-09-24</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://physicshub.app/blog/why-is-the-sky-blue</loc>
+    <image:image><image:loc>https://physicshub.app/covers/why-is-the-sky-blue.webp</image:loc></image:image>
     <lastmod>2026-09-24</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://physicshub.app/blog/why-does-metal-feel-colder-than-wood</loc>
+    <image:image><image:loc>https://physicshub.app/covers/why-does-metal-feel-colder-than-wood.webp</image:loc></image:image>
     <lastmod>2026-09-24</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://physicshub.app/blog/physics-bouncing-ball-comprehensive-educational-guide</loc>
+    <image:image><image:loc>https://physicshub.app/covers/bouncing-ball.webp</image:loc></image:image>
     <lastmod>2026-09-23</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://physicshub.app/blog/coding-a-bouncing-ball-simulation</loc>
+    <image:image><image:loc>https://physicshub.app/covers/coding-a-bouncing-ball-simulation.webp</image:loc></image:image>
     <lastmod>2026-09-23</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://physicshub.app/blog/elastic-inelastic-collisions</loc>
+    <image:image><image:loc>https://physicshub.app/covers/collision-simulation.webp</image:loc></image:image>
     <lastmod>2026-09-24</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://physicshub.app/blog/comprehensive-guide-to-vector-operations</loc>
+    <image:image><image:loc>https://physicshub.app/covers/vectors-operations.webp</image:loc></image:image>
     <lastmod>2026-09-06</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://physicshub.app/blog/unit-circle-trigonometry</loc>
+    <image:image><image:loc>https://physicshub.app/covers/trigonometric-circle.webp</image:loc></image:image>
     <lastmod>2026-09-24</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://physicshub.app/blog/ball-uniformly-accelerated-motion</loc>
+    <image:image><image:loc>https://physicshub.app/covers/ball-acceleration.webp</image:loc></image:image>
     <lastmod>2026-09-06</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://physicshub.app/blog/why-do-we-see-lightning-before-thunder</loc>
+    <image:image><image:loc>https://physicshub.app/covers/why-do-we-see-lightning-before-thunder.webp</image:loc></image:image>
     <lastmod>2026-09-24</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://physicshub.app/blog/ball-free-fall-comprehensive-guide</loc>
-    <lastmod>2026-09-23</lastmod>
+    <image:image><image:loc>https://physicshub.app/covers/ball-gravity.webp</image:loc></image:image>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://physicshub.app/blog/simulating-air-resistance-in-code</loc>
+    <image:image><image:loc>https://physicshub.app/covers/simulating-air-resistance-in-code.webp</image:loc></image:image>
     <lastmod>2026-09-23</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://physicshub.app/blog/how-do-airplanes-fly</loc>
+    <image:image><image:loc>https://physicshub.app/covers/how-do-airplanes-fly.webp</image:loc></image:image>
     <lastmod>2026-09-24</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://physicshub.app/blog/inclined-plane-forces</loc>
+    <image:image><image:loc>https://physicshub.app/covers/inclined-plane.webp</image:loc></image:image>
     <lastmod>2026-09-24</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://physicshub.app/blog/circular-motion-centripetal-force</loc>
+    <image:image><image:loc>https://physicshub.app/covers/circular-motion.webp</image:loc></image:image>
     <lastmod>2026-09-24</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://physicshub.app/blog/why-do-astronauts-float-in-space</loc>
+    <image:image><image:loc>https://physicshub.app/covers/why-do-astronauts-float-in-space.webp</image:loc></image:image>
     <lastmod>2026-09-24</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://physicshub.app/blog/spring-connection</loc>
+    <image:image><image:loc>https://physicshub.app/covers/spring-connection.webp</image:loc></image:image>
     <lastmod>2026-09-06</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://physicshub.app/blog/physics-of-pendulum-explained</loc>
-    <lastmod>2026-09-23</lastmod>
+    <image:image><image:loc>https://physicshub.app/covers/simple-pendulum.webp</image:loc></image:image>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://physicshub.app/blog/simulating-a-pendulum-in-code</loc>
-    <lastmod>2026-09-23</lastmod>
+    <image:image><image:loc>https://physicshub.app/covers/simulating-a-pendulum-in-code.webp</image:loc></image:image>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://physicshub.app/blog/double-pendulum-chaos</loc>
+    <image:image><image:loc>https://physicshub.app/covers/double-pendulum.webp</image:loc></image:image>
     <lastmod>2026-09-24</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://physicshub.app/blog/projectile-parabolic-motion</loc>
+    <image:image><image:loc>https://physicshub.app/covers/parabolic-motion.webp</image:loc></image:image>
     <lastmod>2026-09-06</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://physicshub.app/blog/physics-behind-three-body-problem</loc>
-    <lastmod>2026-09-06</lastmod>
+    <image:image><image:loc>https://physicshub.app/covers/three-body.webp</image:loc></image:image>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://physicshub.app/blog/pi-from-block-collisions-explained</loc>
+    <image:image><image:loc>https://physicshub.app/covers/pi-collisions.webp</image:loc></image:image>
     <lastmod>2026-09-06</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://physicshub.app/blog/how-does-ray-tracing-work</loc>
+    <image:image><image:loc>https://physicshub.app/covers/ray-tracing.webp</image:loc></image:image>
     <lastmod>2026-09-23</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://physicshub.app/blog/kirchhoffs-circuit-laws-explained</loc>
-    <lastmod>2026-09-11</lastmod>
+    <image:image><image:loc>https://physicshub.app/covers/kirchhoff-circuit.webp</image:loc></image:image>
+    <lastmod>2026-12-29</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://physicshub.app/simulations/BouncingBall</loc>
-    <lastmod>2026-12-26</lastmod>
+    <image:image><image:loc>https://physicshub.app/covers/bouncing-ball.webp</image:loc></image:image>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://physicshub.app/simulations/VectorsOperations</loc>
-    <lastmod>2026-12-26</lastmod>
+    <image:image><image:loc>https://physicshub.app/covers/vectors-operations.webp</image:loc></image:image>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://physicshub.app/simulations/BallAcceleration</loc>
-    <lastmod>2026-12-26</lastmod>
+    <image:image><image:loc>https://physicshub.app/covers/ball-acceleration.webp</image:loc></image:image>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://physicshub.app/simulations/BallGravity</loc>
-    <lastmod>2026-12-26</lastmod>
+    <image:image><image:loc>https://physicshub.app/covers/ball-gravity.webp</image:loc></image:image>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://physicshub.app/simulations/SpringConnection</loc>
-    <lastmod>2026-12-26</lastmod>
+    <image:image><image:loc>https://physicshub.app/covers/spring-connection.webp</image:loc></image:image>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://physicshub.app/simulations/SimplePendulum</loc>
-    <lastmod>2026-12-26</lastmod>
+    <image:image><image:loc>https://physicshub.app/covers/simple-pendulum.webp</image:loc></image:image>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://physicshub.app/simulations/ParabolicMotion</loc>
-    <lastmod>2026-12-26</lastmod>
+    <image:image><image:loc>https://physicshub.app/covers/parabolic-motion.webp</image:loc></image:image>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://physicshub.app/simulations/InclinedPlane</loc>
-    <lastmod>2026-12-26</lastmod>
+    <image:image><image:loc>https://physicshub.app/covers/inclined-plane.webp</image:loc></image:image>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://physicshub.app/simulations/CircularMotion</loc>
-    <lastmod>2026-12-26</lastmod>
+    <image:image><image:loc>https://physicshub.app/covers/circular-motion.webp</image:loc></image:image>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://physicshub.app/simulations/ThreeBody</loc>
-    <lastmod>2026-12-26</lastmod>
+    <image:image><image:loc>https://physicshub.app/covers/three-body.webp</image:loc></image:image>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://physicshub.app/simulations/HorizontalSpring</loc>
-    <lastmod>2026-12-26</lastmod>
+    <image:image><image:loc>https://physicshub.app/covers/horizontal-spring.webp</image:loc></image:image>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://physicshub.app/simulations/DoublePendulum</loc>
-    <lastmod>2026-12-26</lastmod>
+    <image:image><image:loc>https://physicshub.app/covers/double-pendulum.webp</image:loc></image:image>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://physicshub.app/simulations/CollisionSimulation</loc>
-    <lastmod>2026-12-26</lastmod>
+    <image:image><image:loc>https://physicshub.app/covers/collision-simulation.webp</image:loc></image:image>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://physicshub.app/simulations/PiCollisions</loc>
-    <lastmod>2026-12-26</lastmod>
+    <image:image><image:loc>https://physicshub.app/covers/pi-collisions.webp</image:loc></image:image>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://physicshub.app/simulations/TrigonometricCircle</loc>
-    <lastmod>2026-12-26</lastmod>
+    <image:image><image:loc>https://physicshub.app/covers/trigonometric-circle.webp</image:loc></image:image>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://physicshub.app/simulations/RayTracing</loc>
-    <lastmod>2026-12-26</lastmod>
+    <image:image><image:loc>https://physicshub.app/covers/ray-tracing.webp</image:loc></image:image>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://physicshub.app/simulations/KirchhoffCircuit</loc>
-    <lastmod>2026-12-26</lastmod>
+    <image:image><image:loc>https://physicshub.app/covers/kirchhoff-circuit.webp</image:loc></image:image>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://physicshub.app/simulations/CartPulley</loc>
-    <lastmod>2026-12-26</lastmod>
+    <image:image><image:loc>https://physicshub.app/covers/cart-pulley.webp</image:loc></image:image>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>

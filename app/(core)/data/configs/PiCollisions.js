@@ -9,7 +9,6 @@ export const INITIAL_INPUTS = {
   largeBlockVelocityInitial: -1,
   smallBlockColor: "#ff0000",
   largeBlockColor: "#002fff",
-  trailEnabled: true,
   showVectors: true,
   wallGap: 1,
 };
@@ -22,8 +21,8 @@ export const INPUT_FIELDS = [
     unit: "kg",
     type: "number",
     min: 1,
-    max: 10000000,
-    step: 100,
+    max: 100,
+    step: 1,
   },
   {
     name: "largeBlockMass",
@@ -32,7 +31,8 @@ export const INPUT_FIELDS = [
     unit: "kg",
     type: "number",
     min: 100,
-    max: 1000000000,
+    // Type it for more: 1 kg against 1,000,000 kg gives 3141.
+    max: 10000,
     step: 100,
   },
   {
@@ -41,9 +41,9 @@ export const INPUT_FIELDS = [
     symbol: "v₁",
     unit: "m/s",
     type: "number",
-    min: -100,
-    max: 100,
-    step: 1,
+    min: -5,
+    max: 5,
+    step: 0.1,
   },
   {
     name: "largeBlockVelocityInitial",
@@ -51,9 +51,10 @@ export const INPUT_FIELDS = [
     symbol: "v₂",
     unit: "m/s",
     type: "number",
-    min: -100,
-    max: 100,
-    step: 1,
+    // Negative is towards the wall: otherwise the blocks never meet.
+    min: -5,
+    max: 0,
+    step: 0.1,
   },
   {
     name: "smallBlockSize",
@@ -62,7 +63,7 @@ export const INPUT_FIELDS = [
     unit: "m",
     type: "number",
     min: 0.1,
-    max: 5,
+    max: 2,
     step: 0.1,
   },
   {
@@ -72,7 +73,7 @@ export const INPUT_FIELDS = [
     unit: "m",
     type: "number",
     min: 0.1,
-    max: 5,
+    max: 3,
     step: 0.1,
   },
   {
@@ -82,13 +83,8 @@ export const INPUT_FIELDS = [
     unit: "m",
     type: "number",
     min: 0,
-    max: 10,
+    max: 4,
     step: 0.1,
-  },
-  {
-    name: "trailEnabled",
-    label: "Enable trail",
-    type: "checkbox",
   },
   {
     name: "showVectors",
@@ -97,26 +93,41 @@ export const INPUT_FIELDS = [
   },
   {
     name: "smallBlockColor",
-    label: "Small block",
+    label: "Small block color",
     type: "color",
   },
   {
     name: "largeBlockColor",
-    label: "Large block",
+    label: "Large block color",
     type: "color",
   },
 ];
 
-// Mapper specifico per benchmarking
-export const SimInfoMapper = (context) => {
-  const { smallBlock, largeBlock, totalCollisions = 0 } = context;
+/**
+ * How many collisions there will be. In the plane (√m₁·v₁, √m₂·v₂) every collision
+ * turns the state by 2θ with tan θ = √(m₁/m₂), so ⌈π/θ⌉ − 1 of them fit.
+ */
+const expectedCollisions = (m1, m2) =>
+  Math.ceil(Math.PI / Math.atan(Math.sqrt(m1 / m2)) - 1e-9) - 1;
 
-  const smallVelocity = smallBlock?.state?.velocity?.x ?? 0;
-  const largeVelocity = largeBlock?.state?.velocity?.x ?? 0;
+export const SimInfoMapper = ({ m1, m2, v1, v2, collisions, countsPi }) => {
+  const ratio = m2 / m1;
+  const digits = Math.log10(ratio) / 2;
+  const givesPi = digits >= 0 && Math.abs(digits - Math.round(digits)) < 1e-9;
+  // Both move away from the wall and the large one is not caught: it's over.
+  const over = v1 >= 0 && v2 >= v1;
 
   return {
-    "Total Collisions": `${totalCollisions} collisions`,
-    "Small Block Velocity": `${smallVelocity.toFixed(3)} m/s`,
-    "Large Block Velocity": `${largeVelocity.toFixed(3)} m/s`,
+    Collisions: `${collisions}`,
+    ...(countsPi && {
+      "Expected collisions": `${expectedCollisions(m1, m2)}`,
+    }),
+    "m₂ / m₁ (mass ratio)": givesPi
+      ? `${Math.round(ratio)} = 100^${Math.round(digits)}: digits of π, ${Math.round(digits) + 1} of them`
+      : `${ratio.toFixed(2)}: not a power of 100, no digits of π`,
+    Status: over ? "no more collisions" : "still colliding",
+    "v₁ (small block)": `${v1.toFixed(3)} m/s`,
+    "v₂ (large block)": `${v2.toFixed(3)} m/s`,
+    "Eₖ (total, constant)": `${(0.5 * (m1 * v1 * v1 + m2 * v2 * v2)).toFixed(2)} J`,
   };
 };

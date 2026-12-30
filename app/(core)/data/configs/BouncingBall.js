@@ -4,6 +4,7 @@ import { gravityTypes, EARTH_G_SI } from "../../constants/Config.js";
 export const INITIAL_INPUTS = {
   mass: 1,
   size: 0.5,
+  velocityX: 1.5,
   trailEnabled: true,
   ballColor: "#7f7f7f",
   restitution: 1,
@@ -34,6 +35,16 @@ export const INPUT_FIELDS = [
     step: 0.1,
   },
   {
+    name: "velocityX",
+    label: "Horizontal speed",
+    symbol: "vₓ",
+    unit: "m/s",
+    type: "number",
+    min: 0,
+    max: 10,
+    step: 0.1,
+  },
+  {
     name: "gravity",
     label: "Gravity",
     symbol: "g",
@@ -47,58 +58,34 @@ export const INPUT_FIELDS = [
     symbol: "e",
     type: "number",
     min: 0,
-    max: 2,
-    step: 0.1,
+    // Just above 1 on purpose: a ball that gains energy at every bounce.
+    max: 1.1,
+    step: 0.05,
   },
   { name: "trailEnabled", label: "Enable trail", type: "checkbox" },
   { name: "ballColor", label: "Ball color", type: "color" },
 ];
 
-/**
- * SimInfoMapper for the bouncing ball simulation.
- *
- * IMPORTANT coordinate notes:
- * - `pos` is already in meters (physics Y-up coords) — do NOT call toPixels/toMeters on it.
- * - Height above floor = pos.y - radius, because the floor constraint places
- *   the ball center at y = radius when resting.
- * - For display, we invert Y so height increases upward visually.
- */
-export const SimInfoMapper = (state, context, refs) => {
-  const { pos, vel, mass } = state;
-  const { gravity } = context;
-  const { maxHeightRef } = refs;
-
-  // FIX: pos is already in meters — no unit conversion needed.
-  // X is straightforward. For displayed Y, convert from physics Y-up to
-  // a "height from floor" value the user expects (0 = resting on floor).
-  const radius = state.size ? state.size / 2 : 0;
-  const posXM = pos.x;
-  // Height of ball center above its resting floor position
-  const heightAboveFloor = pos.y - radius;
-
-  const speedMs = vel.mag();
-
-  // Update maxHeight for this bounce
-  if (heightAboveFloor > maxHeightRef.current) {
-    maxHeightRef.current = heightAboveFloor;
-  }
-
-  // Ideal free-fall time from max height
-  let fallTime = 0;
-  if (gravity > 0) {
-    fallTime = Math.sqrt((2 * maxHeightRef.current) / gravity);
-  }
-
-  // Work done by gravity from max height down to current height
-  // W = m * g * Δh  (positive when falling)
-  const work = mass * gravity * (maxHeightRef.current - heightAboveFloor);
+export const SimInfoMapper = (state, { gravity }) => {
+  const { height, maxHeight, vel, acceleration, mass, kineticEnergy } = state;
+  const potentialEnergy = mass * gravity * height;
 
   return {
-    "v (velocity)": `${speedMs.toFixed(2)} m/s`,
-    "a (acceleration)": `${Number(gravity).toFixed(2)} m/s²`,
-    "s(x, y) (position)": `(${posXM.toFixed(2)}, ${heightAboveFloor.toFixed(2)}) m`,
-    "t (fall time)": `${fallTime.toFixed(2)} s`,
-    "hₘₐₓ (height max)": `${maxHeightRef.current.toFixed(2)} m`,
-    "W (work)": `${work.toFixed(2)} J`,
+    "h (height above the floor)": `${height.toFixed(2)} m`,
+    "hₘₐₓ (height max)": `${maxHeight.toFixed(2)} m`,
+    Bounces: `${state.bounces}`,
+    // Compared with hₘₐₓ or the previous bounce, it is e² times as high.
+    "Height of the last bounce":
+      state.rebound === null ? "–" : `${state.rebound.toFixed(2)} m`,
+    "v (speed)": `${vel.mag().toFixed(2)} m/s`,
+    "v(x, y)": `(${vel.x.toFixed(2)}, ${vel.y.toFixed(2)}) m/s`,
+    "a (acceleration)": `${acceleration.toFixed(2)} m/s²`,
+    "t (free fall from hₘₐₓ)":
+      gravity > 0
+        ? `${Math.sqrt((2 * Math.max(0, maxHeight)) / gravity).toFixed(2)} s`
+        : "–",
+    "Eₖ (kinetic energy)": `${kineticEnergy.toFixed(2)} J`,
+    "Eₚ (potential energy)": `${potentialEnergy.toFixed(2)} J`,
+    "Eₜₒₜ (total energy)": `${(kineticEnergy + potentialEnergy).toFixed(2)} J`,
   };
 };

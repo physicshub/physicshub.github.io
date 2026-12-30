@@ -25,9 +25,11 @@ import {
  */
 export default createSimulation({
   config: { INITIAL_INPUTS, INPUT_FIELDS, SimInfoMapper },
+  restartOn: ["initialAngle"],
+  world: { substeps: 4 },
 
   build({ world, inputs, bounds }) {
-    const pivot = world.addAnchor(bounds.width / 2, bounds.height * 0.9);
+    const pivot = world.addAnchor(bounds.width / 2, bounds.height - 0.4);
 
     const angle = (inputs.initialAngle * Math.PI) / 180;
     const length = inputs.length;
@@ -73,7 +75,7 @@ export default createSimulation({
 
       ForceVectors({
         bodies: bob,
-        scale: 10,
+        scale: () => forceScale(inputs),
         enabled: () => inputs.showForces,
         // Damping acts on the bob too, but the classic figure shows only
         // weight and tension.
@@ -98,11 +100,17 @@ export default createSimulation({
         velocity: bob.state.velocity,
         kineticEnergy: bob.getKineticEnergy(),
         potentialEnergy: bob.getPotentialEnergy(inputs.gravity, lowestY),
+        mass: inputs.mass,
+        length: inputs.length,
       },
       context: { gravity: inputs.gravity, tension: rod.tension },
     };
   },
 });
+
+/** 10 px/N, less when the weight would be longer than 120 px. */
+const forceScale = (inputs) =>
+  Math.min(10, 120 / Math.max(1e-6, inputs.mass * inputs.gravity));
 
 /**
  * Decompose the bob's weight into the components along and across the rod —
@@ -110,7 +118,7 @@ export default createSimulation({
  * overlay needs to be.
  */
 function weightComponents(bob, pivot, inputs) {
-  const renderer = new ForceRenderer({ scale: 10, showMagnitude: false });
+  const renderer = new ForceRenderer({ showMagnitude: false });
 
   return {
     zIndex: 11,
@@ -130,6 +138,7 @@ function weightComponents(bob, pivot, inputs) {
       renderer.decompose(ctx.p, screen.x, screen.y, weight, axis, {
         parallelLabel: "mg∥",
         perpendicularLabel: "mg⊥",
+        scale: forceScale(inputs),
       });
     },
   };

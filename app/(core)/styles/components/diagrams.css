@@ -1,0 +1,125 @@
+/* ============================================================================
+   DIAGRAMS
+   Colours and strokes for app/(core)/diagrams. A colour is a kind of quantity:
+   motion = what you watch happen, cause = forces and accelerations,
+   ink = matter, reference = construction. Standard and reasons:
+   .claude/skills/physics-diagram/STANDARD.md
+   ============================================================================ */
+
+:root {
+  --dg-ink: #e8eefb;
+  --dg-reference: #64718a;
+  --dg-fill: #0b0f19;
+  --dg-motion: #00e6e6;
+  --dg-cause: #ffb14a;
+  --dg-field: rgb(100 113 138 / 0.22);
+}
+
+[data-theme="light"] {
+  --dg-ink: #121a28;
+  --dg-reference: #7c879b;
+  --dg-fill: #ffffff;
+  --dg-motion: #00747a;
+  --dg-cause: #b45a00;
+  --dg-field: rgb(124 135 155 / 0.19);
+}
+
+.dg {
+  display: block;
+  width: 100%;
+  height: auto;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Matter */
+.dg-body,
+.dg-node {
+  fill: var(--dg-ink);
+}
+.dg-past {
+  fill: var(--dg-reference);
+}
+.dg-object,
+.dg-pivot {
+  fill: var(--dg-fill);
+  stroke: var(--dg-ink);
+  stroke-width: 2.5;
+}
+
+/* Constraints */
+.dg-edge,
+.dg-ink {
+  stroke: var(--dg-ink);
+  stroke-width: 2.5;
+}
+.dg-hatch {
+  stroke: var(--dg-reference);
+  stroke-width: 1.25;
+}
+.dg-rod {
+  stroke: var(--dg-ink);
+  stroke-width: 4;
+}
+.dg-rope {
+  stroke: var(--dg-ink);
+  stroke-width: 2;
+}
+
+/* Quantities */
+.dg-motion {
+  stroke: var(--dg-motion);
+  stroke-width: 2.5;
+}
+.dg-cause {
+  stroke: var(--dg-cause);
+  stroke-width: 2.5;
+}
+.dg-head--motion {
+  fill: var(--dg-motion);
+}
+.dg-head--cause {
+  fill: var(--dg-cause);
+}
+.dg-head--ink {
+  fill: var(--dg-ink);
+}
+
+/* Construction */
+.dg-reference {
+  stroke: var(--dg-reference);
+  stroke-width: 1.5;
+}
+.dg-predicted {
+  stroke: var(--dg-reference);
+  stroke-width: 2;
+  stroke-dasharray: 0.1 7;
+}
+.dg-field {
+  stroke: var(--dg-field);
+  stroke-width: 1;
+}
+.dg-field--dot {
+  stroke-width: 2.5;
+}
+
+/* Labels: KaTeX's own faces, so a symbol looks the same as in the formulas */
+.dg-label {
+  font:
+    italic 20px KaTeX_Math,
+    serif;
+  fill: var(--dg-ink);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.dg-digit {
+  font-family: KaTeX_Main, serif;
+  font-style: normal;
+}
+.dg-label--motion {
+  fill: var(--dg-motion);
+}
+.dg-label--cause {
+  fill: var(--dg-cause);
+}

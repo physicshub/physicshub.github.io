@@ -15,8 +15,9 @@
  * Element hooks, in the order World.step runs them:
  *   attach(world)            once, when added
  *   beforeStep(ctx)          sync parameters, read inputs
+ *   -- half a step at the current velocity --
  *   applyForces(ctx)         accumulate forces on bodies
- *   -- integration --
+ *   -- velocities change, then the other half of the step --
  *   solve(ctx)               positional constraints, repeated solverIterations times
  *   resolveCollisions(ctx)   impulse-based contact resolution
  *   afterStep(ctx)           bookkeeping, events, measurements
@@ -24,7 +25,7 @@
  */
 
 import Body from "./Body.js";
-import { semiImplicitEuler } from "./integrators.js";
+import { drift, kick } from "./integrators.js";
 import { drawBody } from "./render/Shapes.js";
 import { toMeters } from "../constants/Utils.js";
 
@@ -32,7 +33,6 @@ export class World {
   /**
    * @param {import("p5")} p
    * @param {object} [options]
-   * @param {(body: Body, dt: number) => void} [options.integrator=semiImplicitEuler]
    * @param {number} [options.solverIterations=4] - Constraint relaxation passes per step.
    * @param {object} [options.inputs] - The live simulation inputs, exposed on the step context.
    */
@@ -41,7 +41,6 @@ export class World {
     this.bodies = [];
     this.elements = [];
 
-    this.integrator = options.integrator ?? semiImplicitEuler;
     this.solverIterations = options.solverIterations ?? 4;
     /**
      * Physics sub-steps per call to `step`. Raise it for stiff or chaotic
@@ -49,6 +48,12 @@ export class World {
      * coarse to stay on the true trajectory.
      */
     this.substeps = options.substeps ?? 1;
+    /**
+     * Longest sub-step (s) the current state can bear, for systems that are calm
+     * most of the time and violent for an instant (a close encounter of masses).
+     * @type {((world: World) => number) | undefined}
+     */
+    this.maxStep = options.maxStep;
     this.inputs = options.inputs ?? {};
 
     /** Simulated time in seconds since the world was built. */
@@ -147,12 +152,21 @@ export class World {
     this.bounds.width = toMeters(this.p.width);
     this.bounds.height = toMeters(this.p.height);
 
-    if (this.substeps > 1) {
-      const sub = dt / this.substeps;
-      for (let i = 0; i < this.substeps; i++) this.substep(sub);
-      return;
+    const longest = dt / this.substeps;
+    // shortcut: at most 20000 sub-steps, so a singular state can't freeze the page;
+    // raise it if a simulation needs closer encounters.
+    const shortest = dt / 20000;
+    for (let left = dt; left > dt * 1e-9; ) {
+      const wanted = this.maxStep ? this.maxStep(this) : longest;
+      const sub = Math.min(left, longest, Math.max(shortest, wanted));
+      this.substep(sub);
+      left -= sub;
     }
-    this.substep(dt);
+
+    for (const body of this.bodies) {
+      body.isMoving = body.speed > 0.001;
+      body.recordTrailPoint();
+    }
   }
 
   /** One integration step. Use `step`, which applies `substeps`. */
@@ -163,19 +177,24 @@ export class World {
     this.syncBodies(ctx);
     for (const element of active) element.beforeStep?.(ctx);
 
+    // A dragged body is positioned by the pointer and a kinematic one by whichever
+    // element owns it — but forces stay recorded either way, so their free-body
+    // diagrams keep updating.
+    const free = this.bodies.filter(
+      (body) =>
+        !body.isDragged && !body.params.kinematic && body.inverseMass > 0
+    );
+
+    for (const body of free) drift(body, dt / 2);
+
     for (const body of this.bodies) body.clearForces();
     for (const element of active) element.applyForces?.(ctx);
 
-    for (const body of this.bodies) {
-      // A dragged body is positioned by the pointer and a kinematic one by
-      // whichever element owns it — but forces stay recorded either way, so
-      // their free-body diagrams keep updating.
-      if (body.isDragged || body.params.fixed || body.params.kinematic) {
-        body.state.force.set(0, 0);
-        continue;
-      }
-      this.integrator(body, dt);
+    for (const body of free) {
+      kick(body, dt);
+      drift(body, dt / 2);
     }
+    for (const body of this.bodies) body.state.force.set(0, 0);
 
     for (let iteration = 0; iteration < this.solverIterations; iteration++) {
       const solveCtx = { ...ctx, iteration, iterations: this.solverIterations };
@@ -183,11 +202,6 @@ export class World {
     }
 
     for (const element of active) element.resolveCollisions?.(ctx);
-
-    for (const body of this.bodies) {
-      body.isMoving = body.speed > 0.001;
-      body.recordTrailPoint();
-    }
 
     for (const element of active) element.afterStep?.(ctx);
 

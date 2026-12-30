@@ -1,16 +1,16 @@
 import useTranslation from "../../hooks/useTranslation.ts";
+import FieldSymbol from "./FieldSymbol.jsx";
 
 /**
  * The unified numeric parameter control.
  *
- * - When the field declares BOTH `min` and `max` it renders as a slider with a
- *   glowing accent fill, an editable value box and a min/max scale. The range
- *   bounds the slider only: a typed value may go beyond it (the thumb pins to
- *   the nearest end).
+ * - When the field declares BOTH `min` and `max` it renders as a slider with an
+ *   editable value box. The range bounds the slider only: a typed value may go
+ *   beyond it (the thumb pins to the nearest end).
  * - Otherwise it renders as a value box flanked by −/+ stepper buttons.
  *
- * The unit of measure is shown once, as the standardized chip in the head
- * (`unit` prop) — never inside the value box or the label.
+ * The unit of measure is shown once, right after the value (`unit` prop), never
+ * inside the value box or the label.
  */
 function NumberInput({
   label,
@@ -38,9 +38,9 @@ function NumberInput({
 
   const numeric = Number(val);
   const isNum = Number.isFinite(numeric);
-  const fillPct =
+  const fill =
     hasRange && max > min
-      ? Math.min(100, Math.max(0, ((numeric - min) / (max - min)) * 100))
+      ? Math.min(1, Math.max(0, (numeric - min) / (max - min)))
       : 0;
 
   const valueInput = (
@@ -64,61 +64,55 @@ function NumberInput({
         disabled ? "is-disabled" : ""
       } ${isCompleted ? "notranslate" : ""}`}
     >
-      <div className="sim-field__head">
-        {symbol && <span className="sim-field__symbol">{symbol}</span>}
-        <label className="sim-field__label" htmlFor={name}>
-          {t(label)}
-        </label>
-        {unit && <span className="sim-field__unit">{unit}</span>}
-      </div>
-
+      <FieldSymbol symbol={symbol} />
+      <label className="sim-field__label" htmlFor={name}>
+        {t(label)}
+      </label>
       {hasRange ? (
-        <>
-          <div className="sim-field__body">
-            <input
-              type="range"
-              className="sim-field__slider"
-              style={{ "--fill": `${fillPct}%` }}
-              min={min}
-              max={max}
-              step={step || 1}
-              value={isNum ? numeric : min}
-              onChange={(e) => onSlider?.(e.target.value)}
-              disabled={disabled}
-              aria-label={t(label)}
-            />
-            <div className="sim-field__valuebox">{valueInput}</div>
-          </div>
-          <div className="sim-field__scale" aria-hidden="true">
-            <span>{min}</span>
-            <span>{max}</span>
-          </div>
-        </>
-      ) : (
-        <div className="sim-field__body sim-field__body--stepper">
+        <input
+          type="range"
+          className="sim-field__slider"
+          style={{ "--fill": fill }}
+          min={min}
+          max={max}
+          step={step || 1}
+          value={isNum ? numeric : min}
+          onChange={(e) => onSlider?.(e.target.value)}
+          disabled={disabled}
+          aria-label={t(label)}
+        />
+      ) : null}
+      <div className="sim-field__reading">
+        {hasRange ? null : (
           <button
             type="button"
             className="sim-field__step"
             onClick={() => onStep?.(-1)}
             disabled={disabled}
-            aria-label="Decrease"
+            aria-label={t("Decrease")}
             tabIndex={-1}
           >
             −
           </button>
-          <div className="sim-field__valuebox">{valueInput}</div>
+        )}
+        {/* A press anywhere on the readout, unit included, edits the value. */}
+        <label className="sim-field__readout">
+          {valueInput}
+          {unit ? <span className="sim-field__unit">{unit}</span> : null}
+        </label>
+        {hasRange ? null : (
           <button
             type="button"
             className="sim-field__step"
             onClick={() => onStep?.(1)}
             disabled={disabled}
-            aria-label="Increase"
+            aria-label={t("Increase")}
             tabIndex={-1}
           >
             +
           </button>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

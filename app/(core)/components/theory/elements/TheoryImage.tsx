@@ -1,8 +1,14 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import useTranslation from "../../../../../app/(core)/hooks/useTranslation.ts";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faCopyright, faUpload } from "@fortawesome/free-solid-svg-icons";
+import {
+  faCopyright,
+  faImage,
+  faUpload,
+} from "@fortawesome/free-solid-svg-icons";
 import { EditableProps } from "../types";
+import { readText } from "../utils";
+import { imageDataUrl } from "../../../utils/imageDataUrl";
 
 type ImageSize = "xsmall" | "small" | "medium" | "large" | "full";
 
@@ -27,24 +33,44 @@ export const TheoryImage: React.FC<TheoryImageProps> = ({
 }) => {
   const { t, meta } = useTranslation();
   const isCompleted = meta?.completed || false;
-  const [currentSrc, setCurrentSrc] = useState(src);
+  const [failed, setFailed] = useState(false);
 
-  useEffect(() => {
-    setCurrentSrc(src);
-  }, [src]);
+  const update = (field: string, value: string) =>
+    onContentUpdate?.(sectionIndex!, blockIndex!, field, value);
 
-  const handleSizeChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    onContentUpdate?.(sectionIndex!, blockIndex!, "size", e.target.value);
+  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const input = e.target;
+    const file = input.files?.[0];
+    if (!file) return;
+    try {
+      update("src", await imageDataUrl(file));
+      setFailed(false);
+    } catch {
+      setFailed(true);
+    }
+    input.value = "";
   };
+
+  // Saved when the field is left, like the rest of the editor.
+  const field = (name: string, value: string, label: string) => (
+    <input
+      key={`${name}:${value.slice(0, 200)}`}
+      type="text"
+      defaultValue={value}
+      onBlur={(e) => {
+        if (e.target.value !== value) update(name, e.target.value.trim());
+      }}
+      placeholder={label}
+      aria-label={label}
+      className="popup-input"
+    />
+  );
 
   const handleImageClick = () => {
     if (!isEditing && href) {
       window.open(href, "_blank", "noopener,noreferrer");
     }
   };
-
-  const fallbackSrc = "https://via.placeholder.com/800x400?text=Image";
-  const imageSrc = currentSrc || fallbackSrc;
 
   const sourceHostname = (() => {
     if (!href) return "";
@@ -57,24 +83,24 @@ export const TheoryImage: React.FC<TheoryImageProps> = ({
 
   return (
     <figure
-      className={`theory-image-container size-${size} ${isCompleted ? "notranslate" : ""}`}
+      className={`theory-image-container size-${isEditing ? "full" : size} ${isCompleted ? "notranslate" : ""}`}
     >
       {isEditing && (
-        <div className="image-editor-toolbar">
-          <input
-            type="url"
-            value={currentSrc}
-            onChange={(e) => setCurrentSrc(e.target.value)}
-            onBlur={() =>
-              onContentUpdate?.(sectionIndex!, blockIndex!, "src", currentSrc)
-            }
-            placeholder={t("Image URL")}
-            className="url-input"
-          />
+        <div className="image-editor">
+          <label className="ph-btn ph-btn--ghost">
+            <FontAwesomeIcon icon={faUpload} /> {t("Upload an image")}
+            <input
+              type="file"
+              accept="image/*"
+              onChange={handleUpload}
+              className="visually-hidden"
+            />
+          </label>
           <select
             value={size}
-            onChange={handleSizeChange}
-            className="size-select"
+            onChange={(e) => update("size", e.target.value)}
+            aria-label={t("Image size")}
+            className="editor-select"
           >
             <option value="xsmall">{t("Extra Small")}</option>
             <option value="small">{t("Small")}</option>
@@ -82,28 +108,40 @@ export const TheoryImage: React.FC<TheoryImageProps> = ({
             <option value="large">{t("Large")}</option>
             <option value="full">{t("Full")}</option>
           </select>
-          <button className="upload-btn add-block-btn">
-            <FontAwesomeIcon icon={faUpload} />
-            <input type="file" accept="image/*" style={{ display: "none" }} />
-          </button>
+          {/* An uploaded picture is a data URL: nothing to read or edit. */}
+          {field(
+            "src",
+            src.startsWith("data:") ? "" : src,
+            t("or paste the address of an image")
+          )}
+          {field("alt", alt, t("Describe it for those who cannot see it"))}
+          {field(
+            "href",
+            href ?? "",
+            t("Link to the source, if it is not yours")
+          )}
+          {failed && (
+            <p className="popup-alert popup-alert--error" role="alert">
+              {t("This file could not be read. Try another image.")}
+            </p>
+          )}
         </div>
       )}
 
       <div
-        className={`image-wrapper ${!isEditing && href ? "is-link" : ""}`}
+        className={`image-wrapper ${isEditing ? `size-${size}` : href ? "is-link" : ""}`}
         onClick={handleImageClick}
       >
         {/* Blog articles use arbitrary external/redirecting sources, so render
             them directly instead of routing through next/image validation. */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={imageSrc}
-          alt={t(alt ?? "")}
-          className={isEditing ? "editing-border" : ""}
-          loading="lazy"
-          decoding="async"
-          onError={() => setCurrentSrc(fallbackSrc)}
-        />
+        {src ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={src} alt={t(alt ?? "")} loading="lazy" decoding="async" />
+        ) : (
+          <div className="image-empty">
+            <FontAwesomeIcon icon={faImage} />
+          </div>
+        )}
 
         {href && (
           <div className="copyright-badge">
@@ -117,17 +155,11 @@ export const TheoryImage: React.FC<TheoryImageProps> = ({
         <figcaption
           contentEditable={isEditing}
           suppressContentEditableWarning={true}
-          onBlur={(e) =>
-            onContentUpdate?.(
-              sectionIndex!,
-              blockIndex!,
-              "caption",
-              e.currentTarget.innerText
-            )
-          }
+          onBlur={(e) => update("caption", readText(e.currentTarget))}
+          data-placeholder={t("Write a caption...")}
           className="image-caption"
         >
-          {isEditing ? caption || t("Write a caption...") : t(caption ?? "")}
+          {isEditing ? caption : t(caption ?? "")}
         </figcaption>
       )}
     </figure>

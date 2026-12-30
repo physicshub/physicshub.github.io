@@ -176,7 +176,7 @@ export const unitCircleBlog = {
             type: "list",
             ordered: false,
             items: [
-              "Drag the angle and plot the wave in the [Trigonometric Circle simulation](/simulations/TrigonometricCircle).",
+              "Drag the angle and plot the wave in the [Unit Circle simulation](/simulations/TrigonometricCircle).",
               "Sine and cosine split a velocity into components: [How does projectile motion work?](/blog/projectile-parabolic-motion).",
               "The circle in motion: [What is centripetal force?](/blog/circular-motion-centripetal-force).",
               "The full toolkit for components: [Vectors: components, addition, dot and cross products](/blog/comprehensive-guide-to-vector-operations).",

@@ -136,9 +136,9 @@ export const astronautsFloatBlog = {
             type: "list",
             ordered: false,
             items: [
-              "Watch bodies move under gravity in the [Ball Gravity simulation](/simulations/BallGravity).",
+              "Watch bodies move under gravity in the [Free Fall simulation](/simulations/BallGravity).",
               "Send objects around a circle in the [Circular Motion simulation](/simulations/CircularMotion) and see the inward force at work.",
-              "Try Newton's cannonball idea with the [Projectile & Parabolic Motion simulation](/simulations/ParabolicMotion).",
+              "Try Newton's cannonball idea with the [Projectile Motion simulation](/simulations/ParabolicMotion).",
               "The force that bends every orbit: [What is centripetal force?](/blog/circular-motion-centripetal-force)",
               "Falling without air: [Free fall and air resistance](/blog/ball-free-fall-comprehensive-guide).",
             ],

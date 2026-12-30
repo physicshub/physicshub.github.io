@@ -18,11 +18,13 @@ import {
   publishPreset,
   PRESET_DESCRIPTION_MAX,
   PRESET_TITLE_MAX,
+  type Preset,
   type PresetInputs,
 } from "@/app/(core)/lib/community";
+import { track } from "@/app/(core)/utils/track";
 import { notifyPresetsChanged } from "@/app/(core)/utils/simulationEvents.js";
-import PresetChanges from "./PresetChanges";
-import type { PresetChange } from "./presetFormat";
+import PresetChanges from "@/app/(core)/components/community/PresetChanges";
+import type { PresetChange } from "@/app/(core)/components/community/presetFormat";
 
 const FORM_ID = "preset-publish-form";
 
@@ -33,6 +35,10 @@ type Props = {
   /** Sanitised current inputs, captured when the dialog was opened. */
   inputs: PresetInputs | null;
   changes: PresetChange[];
+  /** The preset the reader started from, if any: it gets the credit. */
+  origin: Preset | null;
+  /** Nothing differs from that preset yet. */
+  sameAsOrigin: boolean;
 };
 
 export default function PublishPresetDialog({
@@ -41,12 +47,17 @@ export default function PublishPresetDialog({
   simId,
   inputs,
   changes,
+  origin,
+  sameAsOrigin,
 }: Props) {
   const { t } = useTranslation();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [credit, setCredit] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const nothingChanged = !inputs || changes.length === 0 || sameAsOrigin;
 
   const close = () => {
     setError(null);
@@ -55,7 +66,7 @@ export default function PublishPresetDialog({
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!inputs || changes.length === 0) return;
+    if (!inputs || nothingChanged) return;
     setBusy(true);
     setError(null);
     const { error } = await publishPreset({
@@ -63,19 +74,19 @@ export default function PublishPresetDialog({
       title,
       description,
       inputs,
+      remixOf: origin && credit ? origin.id : null,
     });
     setBusy(false);
     if (error) {
       setError(error);
       return;
     }
+    track("preset_publish", { simulation: simId });
     setTitle("");
     setDescription("");
     notifyPresetsChanged(simId);
     onClose();
   };
-
-  const nothingChanged = !inputs || changes.length === 0;
 
   return (
     <Popup
@@ -95,7 +106,7 @@ export default function PublishPresetDialog({
                 icon: faPaperPlane,
                 type: "primary",
                 form: FORM_ID,
-                disabled: busy || title.trim().length < 3,
+                disabled: busy,
               },
             ],
       }}
@@ -104,11 +115,15 @@ export default function PublishPresetDialog({
         <p className="popup-alert popup-alert--info">
           <FontAwesomeIcon icon={faCircleInfo} />
           <span>
-            {inputs
+            {inputs && sameAsOrigin
               ? t(
-                  "These are the default parameters. Change at least one value on the simulation, then share it."
+                  "This preset is already published. Change at least one value to share your own version."
                 )
-              : t("The simulation is still loading — try again in a moment.")}
+              : inputs
+                ? t(
+                    "These are the default parameters. Change at least one value on the simulation, then share it."
+                  )
+                : t("The simulation is still loading — try again in a moment.")}
           </span>
         </p>
       ) : (
@@ -124,7 +139,10 @@ export default function PublishPresetDialog({
               className="popup-input"
               type="text"
               required
-              minLength={3}
+              // At least three characters, spaces around them not counted. The
+              // browser says it, in its language, when Publish is pressed.
+              pattern="\s*\S.+\S\s*"
+              title={t("At least 3 characters")}
               maxLength={PRESET_TITLE_MAX}
               placeholder={t("e.g. Resonance at the natural frequency")}
               value={title}
@@ -153,6 +171,22 @@ export default function PublishPresetDialog({
               onChange={(e) => setDescription(e.target.value)}
             />
           </label>
+
+          {origin ? (
+            <label className="popup-check">
+              <input
+                type="checkbox"
+                checked={credit}
+                onChange={(e) => setCredit(e.target.checked)}
+              />
+              <span>
+                {t("Credit the preset you started from:")}{" "}
+                <span className="notranslate">
+                  “{origin.title}”, {origin.author?.display_name}
+                </span>
+              </span>
+            </label>
+          ) : null}
 
           {error && (
             <p className="popup-alert popup-alert--error" role="alert">

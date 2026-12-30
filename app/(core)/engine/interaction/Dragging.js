@@ -95,7 +95,6 @@ export const Dragging = (options = {}) => ({
       };
     }
     this._lastPoint = { x: position.x, y: position.y };
-    this.target.state.previousPosition.set(position.x, position.y);
   },
 
   onPointerUp(ctx) {

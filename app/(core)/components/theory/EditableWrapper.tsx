@@ -8,6 +8,8 @@ interface EditableWrapperProps extends EditableProps, Children {
   as: ElementTag;
   className: string;
   id?: string;
+  /** Shown in the editor while the block is empty. */
+  placeholder?: string;
 }
 
 export const EditableWrapper: React.FC<EditableWrapperProps> = ({
@@ -16,6 +18,7 @@ export const EditableWrapper: React.FC<EditableWrapperProps> = ({
   className,
   id,
   fieldToUpdate = "text",
+  placeholder,
   ...props
 }) => {
   const { t, meta } = useTranslation();
@@ -40,6 +43,7 @@ export const EditableWrapper: React.FC<EditableWrapperProps> = ({
         id={id}
         className={`${className} editable-block ${isCompleted ? "notranslate" : ""}`}
         contentEditable="true"
+        data-placeholder={placeholder && t(placeholder)}
         suppressContentEditableWarning={suppressWarning}
         onBlur={handleEditEnd}
       >

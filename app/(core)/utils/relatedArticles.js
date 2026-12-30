@@ -1,19 +1,20 @@
-// Recommends articles for a simulation page. Ranking is deliberately simple and
+// Recommends articles for a simulation page or for another article. Ranking is deliberately simple and
 // explainable, highest weight first:
 //   1. the simulation's own article (`relatedBlogSlug`);
-//   2. a distinctive word of the simulation's name in the article's title
+//   2. a distinctive word of the item's name in the article's title
 //      ("Double Pendulum" → every pendulum article);
 //   3. shared topic tags, weighted by rarity — sharing "Oscillations" says more
 //      than sharing "Dynamics", which half the catalogue carries;
 //   4. school-level fit, then newest first.
-// Articles with no name word and no topic in common are never suggested.
+// Articles with no name word and no topic in common are never suggested on a
+// simulation page; at the end of an article they only fill the places left.
 
 import { getSimulationFacets, getBlogFacets } from "./catalogFilters.js";
 
 // Every article carries it, so sharing it says nothing about relatedness.
 const GENERIC_TOPICS = new Set(["Physics"]);
 
-// Words in simulation names that describe the format, not the subject.
+// Words in names that describe the format or ask the question, not the subject.
 const NAME_STOPWORDS = new Set([
   "simulation",
   "simulator",
@@ -24,6 +25,31 @@ const NAME_STOPWORDS = new Set([
   "from",
   "with",
   "test",
+  "circuit",
+  "code",
+  "coding",
+  "complete",
+  "difference",
+  "does",
+  "between",
+  "equation",
+  "examples",
+  "explained",
+  "feel",
+  "formulas",
+  "guide",
+  "introduction",
+  "laws",
+  "most",
+  "physics",
+  "simulate",
+  "than",
+  "that",
+  "toward",
+  "visual",
+  "what",
+  "when",
+  "work",
 ]);
 
 // Articles carry DD/MM/YYYY; anything unparsable sorts as oldest.
@@ -39,14 +65,17 @@ const words = (text) =>
     .match(/[a-z]{4,}/g) || [];
 
 /**
- * @param {{ name: string, tags?: {name: string}[], level?: string,
+ * @param {{ name: string, slug?: string, tags?: {name: string}[], level?: string,
  *           alsoFor?: string[], relatedBlogSlug?: string }} chapter
- *        catalogue entry of the simulation
+ *        catalogue entry of the simulation, or an article (it has a `slug`),
+ *        which is never recommended to itself
  * @param {{ slug: string, name: string, tags: object[], date?: string }[]} blogs
  * @param {number} [limit]
  */
 export function getRelatedArticles(chapter, blogs, limit = 3) {
-  const sim = getSimulationFacets(chapter);
+  const sim = chapter.slug
+    ? getBlogFacets(chapter)
+    : getSimulationFacets(chapter);
   const simTopics = new Set(sim.topics.filter((t) => !GENERIC_TOPICS.has(t)));
   const nameWords = words(chapter.name).filter((w) => !NAME_STOPWORDS.has(w));
 
@@ -60,16 +89,19 @@ export function getRelatedArticles(chapter, blogs, limit = 3) {
   return blogs
     .map((blog, index) => {
       const facets = blogFacets[index];
-      const title =
-        `${blog.slug.replaceAll("-", " ")} ${blog.name}`.toLowerCase();
+      const title = words(`${blog.slug} ${blog.name}`);
       const isOwn = blog.slug === chapter.relatedBlogSlug;
-      const nameHits = nameWords.filter((w) => title.includes(w)).length;
+      const nameHits = nameWords.filter((w) =>
+        title.some((t) => t.startsWith(w))
+      ).length;
       const sharedTopics = facets.topics.filter((t) => simTopics.has(t));
       const levelFit = facets.levels.some((id) => sim.levels.includes(id));
       return {
         blog,
         index,
-        eligible: isOwn || nameHits > 0 || sharedTopics.length > 0,
+        eligible: chapter.slug
+          ? blog.slug !== chapter.slug
+          : isOwn || nameHits > 0 || sharedTopics.length > 0,
         score:
           (isOwn ? 1000 : 0) +
           nameHits * 20 +

@@ -41,6 +41,9 @@ export const INITIAL_INPUTS = {
   wireColor: "#94a3b8",
 };
 
+const hasSecondCell = ({ preset }) => preset === "twoLoop";
+const hasThreeResistors = ({ preset }) => preset !== "single";
+
 export const INPUT_FIELDS = [
   {
     name: "preset",
@@ -78,6 +81,7 @@ export const INPUT_FIELDS = [
     min: 0,
     max: 24,
     step: 0.5,
+    showCondition: hasSecondCell,
   },
   {
     name: "internalR2",
@@ -88,6 +92,7 @@ export const INPUT_FIELDS = [
     min: 0.1,
     max: 5,
     step: 0.1,
+    showCondition: hasSecondCell,
   },
 
   {
@@ -109,6 +114,7 @@ export const INPUT_FIELDS = [
     min: 0.5,
     max: 40,
     step: 0.5,
+    showCondition: hasThreeResistors,
   },
   {
     name: "r3",
@@ -119,6 +125,7 @@ export const INPUT_FIELDS = [
     min: 0.5,
     max: 40,
     step: 0.5,
+    showCondition: hasThreeResistors,
   },
 
   { name: "showChargeFlow", label: "Animate charge flow", type: "checkbox" },

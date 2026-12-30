@@ -135,7 +135,7 @@ export const ballAcceleratingBlog = {
             type: "list",
             ordered: false,
             items: [
-              "Chase the cursor yourself in the [Ball Acceleration simulation](/simulations/BallAcceleration).",
+              "Chase the cursor yourself in the [Velocity and Acceleration simulation](/simulations/BallAcceleration).",
               "The same equations with gravity as the acceleration: [How projectile motion works](/blog/projectile-parabolic-motion).",
               "What happens when the only acceleration is gravity: [Free fall and air resistance](/blog/ball-free-fall-comprehensive-guide).",
               "Splitting motion into directions: [The guide to vector operations](/blog/comprehensive-guide-to-vector-operations).",

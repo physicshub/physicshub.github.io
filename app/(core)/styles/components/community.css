@@ -15,30 +15,28 @@
 }
 
 .account-menu__trigger {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  position: relative;
+  display: grid;
+  place-items: center;
   width: 2.75rem;
   height: 2.75rem;
   padding: 0;
-  border: 1px solid var(--border-color);
-  border-radius: 0.75rem;
-  background: var(--bg-color);
-  color: var(--accent-color);
-  font-size: 1.1rem;
+  border: 0;
+  color: var(--text-color);
   cursor: pointer;
-  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.12);
-  transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
 }
 
-.account-menu__trigger:hover:not(:disabled),
-.account-menu__trigger:focus-visible {
-  border-color: var(--accent-color);
-  box-shadow: 0 0 0 2px
-    color-mix(in oklab, var(--accent-color), transparent 75%);
-  outline: none;
+/* Unread news: a dot on the atom. */
+.account-menu__trigger[data-unread]::before {
+  content: "";
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  width: 0.625rem;
+  height: 0.625rem;
+  border: 2px solid var(--bg-color);
+  border-radius: 50%;
+  background: var(--error-color);
 }
 
 .account-menu__trigger:disabled {
@@ -46,72 +44,352 @@
   opacity: 0.6;
 }
 
-.account-menu__initial {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.7rem;
-  height: 1.7rem;
-  border-radius: 999px;
-  background: var(--accent-color);
-  color: var(--bg-color);
-  font-size: 0.85rem;
-  font-weight: 800;
-  line-height: 1;
+/* The atom avatar (components/account/AtomAvatar.tsx) */
+.atom {
+  width: 2.25rem;
+  height: 2.25rem;
 }
 
-.account-menu__menu {
+.atom--image {
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.atom__orbit {
+  fill: none;
+  stroke: var(--accent-color);
+  stroke-width: 1.2;
+}
+
+.atom__electron,
+.atom__nucleus {
+  fill: var(--accent-color);
+}
+
+.atom__nucleus {
+  transition: scale 0.4s var(--spring);
+}
+
+.atom__nucleus[data-empty] {
+  fill: var(--bg-color);
+  stroke: currentcolor;
+  stroke-width: 1.6;
+}
+
+.atom text {
+  fill: var(--on-accent);
+  font: 600 9.5px var(--font-sans);
+}
+
+.account-menu__trigger:hover .atom__nucleus {
+  scale: 1.12;
+}
+
+/* Electrons move while the atom is looked at (pointed, or in the open menu)
+   and while its pull request is in review on the homepage. */
+:is(
+    .account-menu__trigger:hover,
+    .account-menu__head,
+    .account-hero:hover,
+    .account-hero:focus-within,
+    .ld-pr[data-state="review"]
+  )
+  .atom__electron {
+  animation: atom-orbit 2.4s linear infinite;
+}
+
+.atom g:nth-of-type(2) .atom__electron {
+  animation-duration: 3.1s;
+}
+
+.atom g:nth-of-type(3) .atom__electron {
+  animation-duration: 3.7s;
+}
+
+@keyframes atom-orbit {
+  to {
+    offset-distance: 100%;
+  }
+}
+
+.account-menu__panel {
   position: absolute;
-  top: calc(100% + 0.4rem);
+  top: calc(100% + 0.5rem);
   right: 0;
-  z-index: 50;
-  width: min(16rem, calc(100vw - 2rem));
-  padding: 0.6rem;
+  width: min(21rem, calc(100vw - 2.5rem));
+  max-height: calc(100dvh - var(--header-height) - 1.5rem);
+  padding: 0.5rem;
+  overflow-y: auto;
   border: 1px solid var(--border-color);
-  border-radius: 0.75rem;
-  background: var(--bg-color);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
+  border-radius: 1rem;
+  background: var(--raised);
+  box-shadow: var(--shadow-pop);
+  transform-origin: 90% 0;
+  animation: pop-in 0.4s var(--spring);
 }
 
-.account-menu__name {
-  margin: 0.2rem 0.45rem 0;
-  font-weight: 700;
-  color: var(--title-color);
+.account-menu__head {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  margin-bottom: 0.5rem;
+  padding: 0.75rem;
+  border-radius: 0.625rem;
+  background: var(--bg-color);
+}
+
+.account-menu__head .atom {
+  flex: none;
+  width: 4.5rem;
+  height: 4.5rem;
+}
+
+.account-menu__head > div {
+  min-width: 0;
+}
+
+.account-menu__head p {
+  margin: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Keeps its line while the profile loads. */
+.account-menu__name {
+  min-height: 1.6em;
+  color: var(--title-color);
+  font-size: 1.125rem;
+  font-weight: 600;
 }
 
 .account-menu__email {
-  margin: 0.1rem 0.45rem 0.5rem;
-  font-size: 0.78rem;
-  color: var(--subtitle-color);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  color: var(--text-muted);
+  font-size: 0.875rem;
 }
 
 .account-menu__item {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: 0.875rem;
   width: 100%;
-  padding: 0.5rem 0.45rem;
-  border: none;
-  border-radius: 0.5rem;
-  background: transparent;
-  color: var(--ph-fg-muted, var(--text-color));
-  font-size: 0.88rem;
+  min-height: 2.75rem;
+  padding: 0.625rem 0.75rem;
+  border: 0;
+  border-radius: 0.625rem;
+  background: none;
+  color: var(--text-color);
+  font: inherit;
   text-align: left;
-  text-decoration: none;
   cursor: pointer;
 }
 
 .account-menu__item:hover,
-.account-menu__item:focus-visible {
-  background: var(--color-background-active);
+.account-menu__saved .suggest__item:hover {
+  background: var(--accent-soft);
+  text-decoration: none;
+}
+
+.account-menu__item .glyph {
+  width: 1.5rem;
+  height: 1.5rem;
   color: var(--accent-color);
-  outline: none;
+}
+
+.account-menu__item span {
+  display: grid;
+}
+
+.account-menu__item b {
+  font-weight: 600;
+}
+
+.account-menu__item small {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+/* Mixed with the text colour: the plain red is under AA on this panel. */
+.account-menu__item--danger,
+.account-menu__item--danger .glyph {
+  color: color-mix(in oklab, var(--error-color), var(--text-color) 28%);
+}
+
+.account-menu__item--danger:hover {
+  background: color-mix(in oklab, var(--error-color), transparent 88%);
+}
+
+/* The knobs slide, the card gets written, the arrow leaves. */
+.account-menu__knob {
+  fill: var(--raised);
+}
+
+.account-menu__knob,
+.account-menu__exit {
+  transition: transform 0.5s var(--spring);
+}
+
+.account-menu__item:is(:hover, :focus-visible) .account-menu__knob {
+  transform: translateX(6px);
+}
+
+.account-menu__item:is(:hover, :focus-visible)
+  .account-menu__knob:last-of-type {
+  transform: translateX(-6px);
+}
+
+.account-menu__item:is(:hover, :focus-visible) .account-menu__exit {
+  transform: translateX(2px);
+}
+
+.account-menu__item:is(:hover, :focus-visible) .glyph-write {
+  animation: glyph-write 0.35s backwards;
+}
+
+/* Three and a half rows: the cut one says there is more. */
+.account-menu__news ul {
+  max-height: 13rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.account-menu__news {
+  margin-bottom: 0.5rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.account-menu__news .suggest__title {
+  padding-inline: 0.75rem;
+  color: var(--text-color);
+  line-height: 1.6;
+}
+
+.account-menu__news .account-menu__item > svg {
+  flex: none;
+  color: var(--text-muted);
+}
+
+.account-menu__news .account-menu__item > span {
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+
+.account-menu__news .notranslate {
+  display: inline;
+}
+
+.account-menu__news b,
+.account-menu__news small > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-menu__news small {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.account-menu__news time {
+  flex: none;
+  margin-left: auto;
+}
+
+.account-menu__new {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--accent-color);
+}
+
+/* --- Streak (components/Streak.tsx) ---------------------------------------- */
+
+.streak {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Lit once today counts. */
+.streak[data-today] svg {
+  color: #f97316;
+}
+
+/* The last seven days; the ring is today, still open. */
+.streak__week {
+  display: inline-flex;
+  gap: 0.25rem;
+  margin-left: 0.25rem;
+}
+
+.streak__week i {
+  box-sizing: border-box;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--line-strong);
+}
+
+.streak__week i:last-child {
+  border: 2px solid #f97316;
+  background: none;
+}
+
+.streak__week i[data-active] {
+  background: #f97316;
+}
+
+/* Rows and covers are those of the search suggestions (header.css). */
+.account-menu__saved {
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.account-menu__saved .suggest__title {
+  padding-inline: 0.75rem;
+  color: var(--text-color);
+  line-height: 1.6;
+}
+
+/* Three and a half rows: the cut one says there is more. */
+.account-menu__saved ul {
+  max-height: 12rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.account-menu__saved li {
+  margin: 0;
+}
+
+.account-menu__saved > p {
+  margin: 0;
+  padding: 0 0.75rem 0.75rem;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+/* The hamburger sits on the trigger's right: hang from the bar instead. */
+@media (max-width: 1023px) {
+  .account-menu {
+    position: static;
+  }
+
+  .account-menu__panel {
+    right: 1.25rem;
+  }
 }
 
 /* --- Sign-in dialog (components/account/SignInDialog.tsx) -----------------
@@ -130,30 +408,13 @@
 .signin__privacy {
   padding-top: 1rem;
   border-top: 1px solid var(--border-color);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 
-.community-presets__error,
-.account-card__error {
+.community-presets__error {
   margin: 0;
   color: var(--error-color);
   font-size: 0.85rem;
-}
-
-.account-card__row input {
-  flex: 1;
-  min-width: 0;
-  padding: 0.6rem 0.75rem;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius);
-  background: var(--bg);
-  color: var(--text-color);
-  font: inherit;
-}
-
-.account-card__row input:focus-visible {
-  border-color: var(--accent-color);
-  outline: none;
 }
 
 /* --- Community presets (simulations/[id]/_components/CommunityPresets) -----
@@ -203,13 +464,13 @@
   display: inline-flex;
   padding: 0.2rem;
   border: 1px solid var(--border-color);
-  border-radius: 999px;
+  border-radius: var(--radius-xs);
 }
 
 .community-presets__sort button {
   padding: 0.35rem 0.9rem;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--radius-xs);
   background: transparent;
   color: var(--subtitle-color);
   font-size: 0.85rem;
@@ -281,13 +542,9 @@
   height: var(--preset-card-height);
   overflow: hidden;
   padding: 1rem;
-  border: 1px solid var(--border-color);
+  border: 1px solid transparent;
   border-radius: var(--ph-radius);
   background: var(--card-bg);
-}
-
-.preset-card.is-featured {
-  border-color: color-mix(in oklab, var(--accent-color), transparent 50%);
 }
 
 .preset-card--skeleton {
@@ -315,17 +572,17 @@
   align-items: center;
   gap: 0.3rem;
   padding: 0.15rem 0.5rem;
-  border-radius: 999px;
-  background: color-mix(in oklab, var(--accent-color), transparent 85%);
+  border-radius: var(--radius-xs);
+  background: var(--accent-soft);
   color: var(--accent-color);
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 
 .preset-card__meta {
   margin: -0.3rem 0 0;
   color: var(--subtitle-color);
-  font-size: 0.78rem;
+  font-size: 0.8125rem;
 }
 
 .preset-card__description {
@@ -386,9 +643,13 @@
   border-color: color-mix(in oklab, #f43f5e, transparent 60%);
 }
 
-.preset-card__icon-btn--danger:hover:not(:disabled) {
+.preset-card__icon-btn--danger,
+.preset-card__icon-btn--danger:is(:hover, :focus-visible):not(:disabled) {
+  color: color-mix(in oklab, var(--error-color) 78%, var(--text-color));
+}
+
+.preset-card__icon-btn--danger:is(:hover, :focus-visible):not(:disabled) {
   border-color: var(--error-color);
-  color: var(--error-color);
 }
 
 .preset-card__confirm {
@@ -422,7 +683,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.9rem;
-  border-style: dashed;
+  border: 1px dashed var(--line-strong);
   background: transparent;
   color: var(--subtitle-color);
   text-align: center;
@@ -450,6 +711,429 @@
   overflow: hidden;
 }
 
+/* The same card on /community, where it also says which simulation it is: the
+   whole of it opens the simulation, except the author and the heart. */
+.pj > .community-presets__sort {
+  margin-top: 1.5rem;
+}
+
+.community-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.community-grid > .preset-card {
+  height: auto;
+  min-height: 16.5rem;
+}
+
+.community-grid > .preset-card--skeleton {
+  min-height: 25rem;
+}
+
+.preset-card--cover {
+  height: 100%;
+}
+
+.preset-card--cover:is(:hover, :focus-within) {
+  border-color: var(--line-strong);
+}
+
+.preset-card--cover .cover {
+  flex: none;
+  margin: -1rem -1rem 0.25rem;
+}
+
+.preset-card--cover .preset-card__title {
+  flex: none;
+  font-size: 1.0625rem;
+}
+
+.preset-card--cover .preset-card__title a {
+  color: inherit;
+}
+
+.preset-card--cover .preset-card__title a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.preset-card--cover .preset-card__title a:focus-visible {
+  outline: none;
+}
+
+.preset-card--cover:has(.preset-card__title a:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+li:target > .preset-card--cover {
+  border-color: var(--accent-color);
+}
+
+.preset-card__author {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.preset-card__author .atom {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.preset-card__author .member-link {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Above the title's link, which covers the card. */
+.preset-card--cover .preset-card__icon-btn {
+  z-index: 1;
+  min-height: 2.75rem;
+  margin-left: auto;
+}
+
+/* --- A member's public page ------------------------------------------------- */
+
+.member-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.member-back:hover {
+  color: var(--text-color);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.member-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+}
+
+.member-head .atom {
+  flex: none;
+  width: clamp(4.5rem, 12vw, 7rem);
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.member-head > div {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.member-head h1 {
+  overflow-wrap: anywhere;
+}
+
+.member-head p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+  min-height: 1.6em;
+  color: var(--text-muted);
+}
+
+.member-head b {
+  color: var(--text-color);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Invitations (components/Invitation.tsx) ---------------------------------- */
+
+.invitation {
+  position: fixed;
+  right: 1rem;
+  bottom: 4.75rem; /* above the back-to-top button */
+  left: 1rem;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.625rem 0.5rem 0.625rem 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: 1rem;
+  background: var(--raised);
+  box-shadow: var(--shadow-pop);
+  animation: pop-in 0.4s var(--spring);
+}
+
+.invitation p {
+  flex: 1;
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.invitation p > * {
+  display: block;
+}
+
+.invitation p span {
+  color: var(--text-muted);
+}
+
+.invitation .ph-btn {
+  flex: none;
+  min-height: 2.75rem;
+}
+
+.invitation .ph-key {
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+@media (min-width: 640px) {
+  .invitation {
+    left: auto;
+  }
+}
+
+/* Beside the parameters and the live values, not over them. */
+@media (min-width: 1080px) {
+  .simulation-page .invitation {
+    right: calc(
+      max(0px, (100vw - var(--sim-max-width)) / 2) + var(--sim-gutter) +
+        var(--sim-panel-width) + 2rem
+    );
+  }
+}
+
+/* --- Questions about the member (components/account/MemberDetails) -----------
+   One question a step, answered with a tap. The body keeps one height, so the
+   answers stay under the finger from step to step. */
+
+.ask {
+  min-height: 20rem;
+  overflow-x: clip;
+  /* Room for the focus rings the clip would cut. */
+  margin-inline: -0.25rem;
+  padding-inline: 0.25rem;
+}
+
+/* An electron on its way: one stop for each answer. */
+.ask__track {
+  position: relative;
+  height: 0.25rem;
+  margin: 0.25rem 0.375rem 1.5rem;
+  border-radius: 999px;
+  background: var(--border-color);
+}
+
+.ask__track::before,
+.ask__track::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  border-radius: 999px;
+  background: var(--accent-color);
+}
+
+.ask__track::before {
+  left: 0;
+  width: 100%;
+  height: 100%;
+  transform: translateY(-50%) scaleX(var(--at));
+  transform-origin: 0 50%;
+  transition: transform 0.6s var(--spring);
+}
+
+.ask__track::after {
+  left: calc(var(--at) * 100%);
+  width: 0.875rem;
+  height: 0.875rem;
+  translate: -50% -50%;
+  transition: left 0.6s var(--spring);
+}
+
+.ask__question {
+  --from: 2.5rem;
+  outline: none;
+  animation: ask-in 0.45s var(--spring);
+}
+
+.ask__question[data-back] {
+  --from: -2.5rem;
+}
+
+@keyframes ask-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from));
+  }
+}
+
+.ask__options {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.625rem;
+}
+
+/* Rows of three; five answers end with a row of two. */
+.ask__option {
+  grid-column: span 2;
+}
+
+.ask__option:nth-child(n + 4) {
+  grid-column: span 3;
+}
+
+[data-question="country"] .ask__option,
+[data-question="level"] .ask__option {
+  grid-column: auto;
+}
+
+.ask__options[data-question="country"] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.ask__options[data-question="level"] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+/* Keys, like the tiles of the settings: they go down when pressed. */
+.ask__option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  min-width: 0;
+  min-height: 4rem;
+  padding: 0.875rem 0.5rem 0.75rem;
+  border: 2px solid var(--border-color);
+  border-bottom-width: 4px;
+  border-radius: 0.875rem;
+  background: none;
+  color: var(--text-color);
+  font: 600 0.9375rem / 1.25 var(--font-sans);
+  text-align: center;
+  hyphens: auto;
+  cursor: pointer;
+}
+
+.ask__options[data-question="age_band"] .ask__option {
+  font-size: 1.25rem;
+}
+
+@media (hover: hover) {
+  .ask__option:hover {
+    border-color: var(--accent-color);
+    background: var(--accent-soft);
+  }
+}
+
+.ask__option:active {
+  transform: translateY(2px);
+  border-bottom-width: 2px;
+  margin-bottom: 2px;
+}
+
+.ask__option[aria-pressed="true"] {
+  border-color: var(--accent-color);
+  background: var(--accent-soft);
+}
+
+.ask__option:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.ask__art {
+  display: grid;
+  place-items: center;
+  color: var(--accent-color);
+  font-size: 1.625rem;
+  line-height: 1;
+}
+
+.ask__art .flag {
+  width: 2.75rem;
+}
+
+.ask__options[data-question="level"] .ask__option {
+  justify-content: flex-start;
+  font-size: 0.875rem;
+}
+
+/* As tall as the highest step, so that all of them stand on one line. */
+.ask__options[data-question="level"] .ask__art {
+  align-items: end;
+  width: 100%;
+  height: 5.5rem;
+}
+
+.ask__step {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  width: 100%;
+  height: calc(1.75rem + var(--rise) * 1.25rem);
+  padding-top: 0.375rem;
+  border-radius: 0.375rem;
+  background: var(--step);
+  color: #06121c;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.ask__others {
+  margin-top: 0.75rem;
+}
+
+.ask__summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.ask__consent {
+  margin: 0 0 0.75rem;
+  line-height: 1.6;
+}
+
+@media (max-width: 479px) {
+  /* Rows of two; the fifth answer takes a whole one. */
+  .ask__options:is([data-question="age_band"], [data-question="role"])
+    .ask__option {
+    grid-column: span 3;
+  }
+
+  .ask__options:is([data-question="age_band"], [data-question="role"])
+    .ask__option:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .ask__options:is([data-question="level"], [data-question="country"])
+    .ask__option {
+    padding-inline: 0.125rem;
+    font-size: 0.8125rem;
+  }
+}
+
 /* --- Changed-parameter chips ------------------------------------------------ */
 
 .preset-changes {
@@ -467,9 +1151,9 @@
   gap: 0.35rem;
   padding: 0.2rem 0.55rem;
   border: 1px solid var(--border-color);
-  border-radius: 999px;
+  border-radius: var(--radius-xs);
   background: var(--bg);
-  font-size: 0.76rem;
+  font-size: 0.8125rem;
 }
 
 .preset-changes__label {
@@ -486,125 +1170,298 @@
   width: 0.85rem;
   height: 0.85rem;
   border: 1px solid var(--border-color);
-  border-radius: 999px;
+  border-radius: var(--radius-xs);
 }
 
 .preset-changes__none {
   margin: 0;
   color: var(--subtitle-color);
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
 }
 
-/* --- /account ------------------------------------------------------------------- */
+/* --- /account (app/(pages)/account/page.tsx) --------------------------------
+   Page frame, headings and rows are .pj (styles/pages/project.css). */
 
-.account-page {
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 48rem;
-  margin: 6rem auto 3rem;
-  padding: 0 clamp(1rem, 3vw, 2rem);
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
+/* Tall enough for the signed-in form, so the sections below stay put when the
+   session resolves. */
+.account-hero {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 1.5rem clamp(1.5rem, 5vw, 4rem);
+  min-height: 21rem;
 }
 
-.account-page h1 {
-  margin: 0;
-  color: var(--title-color);
-  font-size: clamp(1.8rem, 2vw + 1.2rem, 2.4rem);
-  line-height: 1.2;
+.account-hero .atom {
+  width: clamp(9rem, 20vw, 15rem);
+  height: auto;
+  aspect-ratio: 1;
 }
 
-.account-page__note {
-  color: var(--subtitle-color);
+.account-hero h1 {
+  overflow-wrap: anywhere;
 }
 
-.account-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  padding: 1.25rem;
-  border: 1px solid var(--border-color);
-  border-radius: var(--ph-radius);
-  background: var(--card-bg);
+:is(.account-email, .account-hint, .account-empty) {
+  margin-top: 0.5rem;
+  color: var(--text-muted);
 }
 
-.account-card h2 {
-  margin: 0;
-  color: var(--title-color);
-  font-size: 1.15rem;
+.account-email {
+  overflow-wrap: anywhere;
 }
 
-.account-card__hint,
-.account-card__status {
-  margin: 0;
-  color: var(--subtitle-color);
-  font-size: 0.88rem;
-  line-height: 1.5;
+.account-hint {
+  font-size: 0.875rem;
 }
 
-.account-card__row {
+.account-empty a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.account-error {
+  margin-top: 0.5rem;
+  color: color-mix(in oklab, var(--error-color) 78%, var(--text-color));
+}
+
+.account-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.5rem;
+  margin-top: 1.5rem;
 }
 
-.account-card__danger-title {
-  margin: 0.75rem 0 0;
-  color: var(--error-color);
-  font-size: 1rem;
+.account-actions label {
+  flex-basis: 100%;
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
-.account-card__danger:not(:disabled) {
-  border-color: var(--error-color);
-  color: var(--error-color);
+.account-actions .popup-input {
+  flex: 0 1 20rem;
 }
 
-.account-card--privacy ul {
-  margin: 0;
-  padding-left: 1.2rem;
-  list-style: disc;
-  color: var(--subtitle-color);
-  font-size: 0.88rem;
-  line-height: 1.6;
+.account .card-grid {
+  margin-top: 1.5rem;
 }
 
-.account-presets {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  margin: 0;
-  padding: 0;
+/* The card's own size, not that of the .pj headings. */
+.account .chapter-card-body h2 {
+  font-size: 1.0625rem;
+  line-height: 1.35;
+}
+
+.account-list {
+  margin-top: 1rem;
   list-style: none;
 }
 
-.account-presets__item {
+/* The title's link covers the row; the delete key sits above it. */
+.account-list article {
+  position: relative;
   display: flex;
   align-items: center;
+  gap: 1rem;
+  padding-block: 0.75rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.account-list .cover {
+  flex: none;
+  width: clamp(6rem, 18vw, 9rem);
+  border-radius: var(--radius);
+}
+
+.account-list article > div:not(.cover) {
+  flex: 1;
+  min-width: 0;
+}
+
+.account-list h3 {
+  overflow-wrap: anywhere;
+}
+
+.account-list h3 a {
+  color: var(--text-color);
+}
+
+.account-list h3 a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.account-list article:hover h3 a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.account-list p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+/* Above the title's link, which covers the row. */
+.member-link {
+  position: relative;
+  z-index: 1;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.account-details {
+  display: grid;
+  gap: 2rem;
+  max-width: 38rem;
+  margin-top: 1.5rem;
+}
+
+.account-details fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.account-details legend {
+  margin-bottom: 0.75rem;
+  padding: 0;
+  font-weight: 600;
+}
+
+.account-details .ask__summary {
+  margin-bottom: -0.75rem;
+}
+
+.account-details .account-actions {
+  margin-top: 0;
+}
+
+.account-list__hidden {
+  color: color-mix(in oklab, var(--warning-color) 60%, var(--text-color));
+}
+
+.account :is(.account-list, .account-saved) .ph-key {
+  z-index: 2;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  color: var(--key-color, var(--text-muted));
+  cursor: pointer;
+}
+
+.account .account-list .account-unlike {
+  color: #f43f5e;
+}
+
+/* A saved simulation: its card, with the delete key on a corner of the cover. */
+.account-saved {
+  position: relative;
+  min-width: 0;
+}
+
+.account-saved .account-delete {
+  --key-rest: var(--raised);
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+}
+
+.account section > h3 {
+  margin-top: 2.5rem;
+}
+
+.account-local {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.6rem 0;
-  border-bottom: 1px solid var(--border-color);
+  gap: 0.75rem 1.5rem;
+  margin-top: 1rem;
+  padding: 1rem;
+  border-radius: var(--radius);
+  background: var(--card-bg);
 }
 
-.account-presets__title {
-  color: var(--title-color);
-  font-weight: 700;
-  text-decoration: none;
+.account-picture {
+  max-width: 15rem;
 }
 
-.account-presets__title:hover {
-  color: var(--accent-color);
+.account-picture .account-actions {
+  margin-top: 0.75rem;
 }
 
-.account-presets__meta {
-  margin: 0.15rem 0 0;
-  color: var(--subtitle-color);
-  font-size: 0.78rem;
+/* The real field is off screen: its label shows the focus. */
+.account-picture label {
+  position: relative;
+  flex-basis: auto;
+  font-weight: 500;
 }
 
-.account-presets__hidden {
-  color: var(--warning-color);
+.account-picture label:focus-within {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* Named setups, in the simulation's "My setups" dialog */
+.setup-list {
+  list-style: none;
+}
+
+.setup-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-block: 0.375rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.setup-list li > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The cards are rows here: the key goes beside them, not over their text. */
+@media (max-width: 767px) {
+  .account-saved {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .account-saved .chapter-card {
+    flex: 1;
+  }
+
+  .account-saved .account-delete {
+    --key-rest: transparent;
+    position: relative;
+    inset: auto;
+  }
+}
+
+@media (max-width: 599px) {
+  .account-hero {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 33rem;
+    align-content: start;
+  }
+
+  .account-hero .atom {
+    width: 7rem;
+  }
+
+  .account-actions .popup-input {
+    flex-basis: 100%;
+  }
 }
 
 /* --- /privacy (app/(pages)/privacy/page.tsx) --------------------------------
@@ -614,7 +1471,7 @@
   box-sizing: border-box;
   width: 100%;
   max-width: 46rem;
-  margin: 6rem auto 3rem;
+  margin: calc(var(--header-height) + 2.5rem) auto 3rem;
   padding: 0 clamp(1rem, 3vw, 2rem);
   color: var(--text-color);
   line-height: 1.65;
@@ -698,7 +1555,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .preset-card--skeleton {
+  .preset-card--skeleton,
+  .invitation,
+  .ask__question {
     animation: none;
   }
 }

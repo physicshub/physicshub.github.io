@@ -121,6 +121,17 @@ export const elasticEnergy = (k, displacement) =>
 export const pendulumPeriod = (length, g = 9.81) =>
   2 * Math.PI * Math.sqrt(length / g);
 
+/**
+ * Pendulum period at any amplitude below 180°, by the arithmetic–geometric mean:
+ * T = T₀ / agm(1, cos(θₘₐₓ/2)). Exact, unlike 2π√(L/g).
+ */
+export function pendulumPeriodAt(length, g, amplitudeRad) {
+  let a = 1;
+  let b = Math.cos(amplitudeRad / 2);
+  for (let i = 0; i < 6; i++) [a, b] = [(a + b) / 2, Math.sqrt(a * b)];
+  return pendulumPeriod(length, g) / a;
+}
+
 /** Mass–spring period: T = 2π√(m/k). */
 export const springPeriod = (mass, k) => 2 * Math.PI * Math.sqrt(mass / k);
 
@@ -176,6 +187,7 @@ export default {
   potentialEnergy,
   elasticEnergy,
   pendulumPeriod,
+  pendulumPeriodAt,
   springPeriod,
   projectile,
   projectilePath,

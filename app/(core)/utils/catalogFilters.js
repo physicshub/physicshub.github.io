@@ -6,9 +6,11 @@
 import { LEVELS, DIFFICULTIES } from "../data/tags.js";
 import {
   DEFAULT_CURRICULUM,
+  getPlacement,
   getStageIds,
   getStages,
 } from "../data/curricula.js";
+import { searchItems } from "./siteSearch.js";
 
 // ─── Facets ──────────────────────────────────────────────────────────────────
 // Normalise a catalogue item to the three filterable axes. Simulations carry
@@ -66,6 +68,34 @@ export const facetMatches = (facets, filter) => {
   return levelOk && difficultyOk && topicOk;
 };
 
+/**
+ * Text search with the header's rules (utils/siteSearch.js), best match first.
+ * Also finds what a reader calls a level in their own curriculum: "a-level",
+ * "year 12", "class 11".
+ */
+export const searchCatalog = (items, text, { curriculumId, t }) => {
+  if (!text.trim()) return items;
+  const entries = items.map((item) => {
+    const placement = getPlacement(item, curriculumId);
+    return {
+      item,
+      name: item.shortName ?? item.name,
+      topics: item.tags.map((tag) => tag.name),
+      keys: [
+        item.name,
+        item.desc,
+        placement?.stage.name,
+        placement?.grades,
+        ...(placement?.alsoStages ?? []).map((stage) => stage.name),
+        DIFFICULTIES[item.difficulty]?.name,
+      ]
+        .filter(Boolean)
+        .join(" "),
+    };
+  });
+  return searchItems(entries, text, t).map(({ item }) => item);
+};
+
 export const hasActiveFacets = (filter) =>
   Boolean(
     filter?.text?.trim() ||
@@ -95,6 +125,14 @@ export const parseCatalogDate = (value) => {
 };
 
 export const DEFAULT_SORT = "recommended";
+
+export const EMPTY_FILTER = {
+  text: "",
+  tags: [],
+  levels: [],
+  difficulties: [],
+  sort: DEFAULT_SORT,
+};
 
 // `needs` lets a surface hide a sort it can't honour (e.g. a list with no dates
 // still can, we just fall back to the recommended order for those items).

@@ -6,6 +6,8 @@ import {
   Bounds,
   Dragging,
   ForceVectors,
+  RESTING_SPEED,
+  formulas,
 } from "../app/(core)/engine/index.js";
 import {
   INITIAL_INPUTS,
@@ -22,12 +24,15 @@ import {
  */
 export default createSimulation({
   config: { INITIAL_INPUTS, INPUT_FIELDS, SimInfoMapper },
-  simInfoRefs: () => ({
-    maxHeightRef: { current: 0 },
-    fallStartTimeRef: { current: 0 },
-  }),
+  simInfoRefs: () => ({ dropRef: { current: null } }),
+  restartOn: ["velocityX"],
 
-  build({ world, p, inputs, bounds, infoRefs }) {
+  build({ world, inputs, bounds, infoRefs }) {
+    /** What is measured since the ball was last let go. */
+    const newDrop = () =>
+      (infoRefs.dropRef.current = { maxHeight: 0, bounces: 0, rebound: null });
+    newDrop();
+
     const ball = world.addBody({
       label: "ball",
       mass: () => inputs.mass,
@@ -36,6 +41,7 @@ export default createSimulation({
       restitution: () => inputs.restitution,
       // Released just under the ceiling.
       at: [bounds.width / 2, bounds.height - (inputs.size / 2 + 0.3)],
+      velocity: [inputs.velocityX, 0],
       trail: () => inputs.trailEnabled,
       trailLength: 200,
     });
@@ -44,35 +50,49 @@ export default createSimulation({
       Gravity({ g: () => inputs.gravity }),
       Bounds(),
 
-      Dragging({
-        // Grabbing the ball starts a new drop, so the peak-height readout
-        // measures this fall and not a previous one.
-        onGrab: () => {
-          infoRefs.maxHeightRef.current = 0;
-        },
-        onRelease: () => {
-          infoRefs.fallStartTimeRef.current = p.millis();
-        },
-      }),
+      // Grabbing the ball starts a new drop.
+      Dragging({ onGrab: newDrop }),
 
-      ForceVectors({ bodies: ball, scale: 10 })
+      ForceVectors({
+        bodies: ball,
+        // Up to 150 px for the weight, so it stays on the canvas on any planet.
+        scale: () =>
+          Math.min(10, 150 / Math.max(1e-6, inputs.mass * inputs.gravity)),
+      })
     );
 
-    infoRefs.fallStartTimeRef.current = p.millis();
+    world.on("bounce", ({ side, speed }) => {
+      if (side !== "bottom" || speed < RESTING_SPEED) return;
+      const drop = infoRefs.dropRef.current;
+      drop.bounces += 1;
+      // It leaves at e·v, and rises until that speed is spent: h = (e·v)² / 2g.
+      drop.rebound =
+        inputs.gravity > 0
+          ? (ball.params.restitution * speed) ** 2 / (2 * inputs.gravity)
+          : null;
+    });
 
     return { ball };
   },
 
-  info({ handles, inputs, p }) {
+  info({ handles, inputs, infoRefs }) {
     const { ball } = handles;
+    const drop = infoRefs.dropRef.current;
+    const height = ball.state.position.y - ball.radius;
+    drop.maxHeight = Math.max(drop.maxHeight, height);
+    const net = formulas.netForce([...ball.appliedForces.values()]);
     return {
       state: {
-        pos: ball.state.position,
+        ...drop,
+        height,
         vel: ball.state.velocity,
+        acceleration: ball.isDragged
+          ? 0
+          : Math.hypot(net.x, net.y) / ball.params.mass,
         mass: ball.params.mass,
-        size: ball.params.size,
+        kineticEnergy: ball.getKineticEnergy(),
       },
-      context: { gravity: inputs.gravity, canvasHeight: p.height },
+      context: { gravity: inputs.gravity },
     };
   },
 });

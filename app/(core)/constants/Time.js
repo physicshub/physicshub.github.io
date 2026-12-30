@@ -5,6 +5,8 @@ let manualStepDelta = 0;
 let simulationInstances = new Map(); // Mappa per tenere traccia di ogni istanza
 let accumulators = new Map(); // Fixed timestep accumulators per instance
 const FIXED_DT = 1 / 120; // 120Hz fixed physics timestep
+/** One press of the step keys, in simulated seconds: the smallest visible move. */
+export const MANUAL_STEP = 1 / 30;
 
 /**
  * Fixed-timestep scheduling for one frame.

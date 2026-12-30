@@ -1,102 +1,123 @@
 "use client";
 
-import { createSimulation } from "../app/(core)/engine/index.js";
+import { createSimulation, SCENE_COLORS } from "../app/(core)/engine/index.js";
 import {
   INITIAL_INPUTS,
   INPUT_FIELDS,
   SimInfoMapper,
+  formatAngle,
+  formatValue,
 } from "../app/(core)/data/configs/TrigonometricCircle.js";
 
 /**
  * Trigonometric Circle — a pure-math laboratory, not a physics sim.
  *
- * Left panel: the unit circle with a draggable, auto-rotating point P at angle
- * θ. All six trigonometric functions appear as line segments (sin and cos are
- * the legs of the reference triangle; tan, cot, sec, csc are read where the ray
- * OP meets the tangent lines at x = 1 and y = 1, the classic construction).
+ * First panel: the unit circle with a draggable, turning point P at angle θ.
+ * The selected function is the cyan segment (sin and cos are the legs of the
+ * reference triangle; tan, cot, sec, csc are read where the line OP meets the
+ * tangents x = 1 and y = 1, the classic construction).
  *
- * Right panel: the graph of the selected function over the window [θ−2π, θ+2π],
- * phase-locked to the circle. sin/cos/tan/cot/sec/csc are drawn in the
- * generalized form A·f(ωθ + φ); the four inverses are drawn over their principal
- * domain and the marker traces the reflected curve (arcsin(sinθ) = θ).
+ * Second panel: its graph over one turn, A·f(ωθ + φ), or an inverse function
+ * over its principal branch. For a bounded function one unit is as long as the
+ * radius of the circle, so a plain sin θ is level with P: the wave is the
+ * height of the point.
  *
  * No physics runs here: there is no force to integrate, so the whole sim is
  * drawn in pixel space by the draw hook and the angle lives in refs, advanced
  * by the fixed dt the runtime provides (like VectorsOperations).
  */
+
+const TURN = 2 * Math.PI;
+const toRadians = (degrees) => (degrees * Math.PI) / 180;
+const wrap = (value, period) => ((value % period) + period) % period;
+
+/** An input as a number: while the reader is typing it can be "", "-" or "2.". */
+const number = (inputs, name) => {
+  const value = parseFloat(inputs[name]);
+  return Number.isFinite(value) ? value : INITIAL_INPUTS[name];
+};
+
 export default createSimulation({
   config: { INITIAL_INPUTS, INPUT_FIELDS, SimInfoMapper },
 
   build({ world, inputs, refs }) {
-    if (refs.theta === undefined) {
-      refs.theta = (inputs.initialAngle * Math.PI) / 180;
-    }
-    refs.dragging = false;
+    const degrees = number(inputs, "initialAngle");
+    refs.theta = wrap(toRadians(degrees), TURN);
+    refs.dragging = null;
 
-    // The point P is dragged by projecting the pointer back onto the circle —
-    // clipping a raw angle onto the ring, exactly like projecting onto an arc.
     world.add({
       onPointerDown(ctx) {
-        const p = ctx.p;
-        const { cx, cy, radius } = panelLayout(p);
-        const dx = p.mouseX - cx;
-        const dy = p.mouseY - cy;
-        const d = Math.hypot(dx, dy);
-        if (d < radius * 1.6) {
-          refs.dragging = true;
-          setAngleFromPointer(ctx, cx, cy);
-        }
+        refs.dragging = panelAt(ctx.p, inputs);
+        if (!refs.dragging) return;
+        ctx.handles.turning = false; // nothing left to stop, see update
+        // Whoever takes the point wants to look at an angle: let it stay there.
+        if (inputs.autoRotate) ctx.setInput("autoRotate", false);
+        followPointer(ctx);
       },
       onPointerMove(ctx) {
-        if (!refs.dragging) return;
-        const { cx, cy } = panelLayout(ctx.p);
-        setAngleFromPointer(ctx, cx, cy);
+        if (refs.dragging) followPointer(ctx);
       },
       onPointerUp() {
-        refs.dragging = false;
+        refs.dragging = null;
       },
     });
 
-    return {};
+    // The angle and rotation last read from the inputs, to notice when the
+    // reader changes them. Not in refs: stepping back never rewinds the inputs.
+    return { asked: degrees, turning: inputs.autoRotate };
   },
 
-  update({ inputs, refs, dt }) {
-    // The runtime hands us a fixed dt; this is the only clock the engine owns.
-    if (!refs.dragging && inputs.autoRotate) {
-      refs.theta += ((inputs.rotationSpeed * Math.PI) / 180) * dt;
+  update(ctx) {
+    const { inputs, refs, handles, setInput, dt, steps } = ctx;
+    const asked = parseFloat(inputs.initialAngle);
+
+    // While dragging, the inputs may still be a render behind the pointer.
+    if (refs.dragging) return;
+
+    if (Number.isFinite(asked) && asked !== handles.asked) {
+      handles.asked = asked;
+      refs.theta = wrap(toRadians(asked), TURN);
+      if (inputs.autoRotate) setInput("autoRotate", false);
+    } else if (handles.turning && !inputs.autoRotate) {
+      // Stopped: the slider, and so a shared link, takes the angle on screen.
+      setAngle(ctx, (refs.theta * 180) / Math.PI);
+    }
+    handles.turning = inputs.autoRotate;
+
+    if (inputs.autoRotate) {
+      const speed = toRadians(number(inputs, "rotationSpeed"));
+      refs.theta = wrap(refs.theta + speed * dt * steps, TURN);
     }
   },
 
   draw({ p, inputs, refs }) {
-    drawCirclePanel(p, inputs, refs);
-    drawGraphPanel(p, inputs, refs.theta);
+    const area = layout(p);
+    const scene = readScene(inputs, refs.theta);
+
+    p.push();
+    p.textFont("sans-serif");
+    drawCirclePanel(p, area, scene);
+    drawGraphPanel(p, area, scene);
+    p.pop();
+
+    p.cursor(
+      refs.dragging ? "grabbing" : panelAt(p, inputs) ? "grab" : "default"
+    );
   },
 
   info({ refs, inputs }) {
-    const theta = refs.theta;
-    const sin = Math.sin(theta);
-    const cos = Math.cos(theta);
-    const tan = Math.abs(cos) > 1e-9 ? Math.tan(theta) : null;
-    const cot = Math.abs(sin) > 1e-9 ? cos / sin : null;
-    const sec = Math.abs(cos) > 1e-9 ? 1 / cos : null;
-    const csc = Math.abs(sin) > 1e-9 ? 1 / sin : null;
-
-    const { value, deriv } = modelValue(inputs.model, theta, inputs);
-
+    const { theta } = refs;
+    const scene = readScene(inputs, theta);
+    const values = Object.fromEntries(
+      Object.entries(FUNCTIONS).map(([name, { f }]) => [name, f(theta)])
+    );
     return {
       state: {
-        thetaDeg: (theta * 180) / Math.PI,
-        thetaRad: theta,
-        sin,
-        cos,
-        tan,
-        cot,
-        sec,
-        csc,
-        sin2cos2: sin * sin + cos * cos,
-        model: inputs.model,
-        fvalue: value,
-        fderiv: deriv,
+        ...values,
+        ...scene.point,
+        theta,
+        exact: scene.exact,
+        inverse: Boolean(scene.inverse),
       },
       context: {},
     };
@@ -107,626 +128,568 @@ export default createSimulation({
 // Pointer interaction
 // -----------------------------------------------------------------------------
 
-/** Snap to the nearest 15° and write the angle back into refs. */
-function setAngleFromPointer(ctx, cx, cy) {
-  const p = ctx.p;
-  const dx = p.mouseX - cx;
-  // p5 y is down, the plan is y-up: negate dy before atan2.
-  const dy = -(p.mouseY - cy);
-  let angle = Math.atan2(dy, dx);
-  if (ctx.inputs.snapSpecial) {
-    const step = Math.PI / 12; // 15°
-    angle = Math.round(angle / step) * step;
+/** Which panel the pointer can move the angle from: "circle", "graph" or null. */
+function panelAt(p, inputs) {
+  const { cx, cy, R, graph } = layout(p);
+  const { mouseX: x, mouseY: y } = p;
+  if (Math.hypot(x - cx, y - cy) <= R * LABEL_RADIUS) return "circle";
+  const inGraph =
+    x >= graph.x0 && x <= graph.x1 && y >= graph.y0 && y <= graph.y1;
+  // The x axis of an inverse function is not an angle.
+  return inGraph && !INVERSES[inputs.model] ? "graph" : null;
+}
+
+function followPointer(ctx) {
+  const { p, inputs, refs } = ctx;
+  const { cx, cy, graph } = layout(p);
+  let degrees;
+  if (refs.dragging === "circle") {
+    // p5's y points down, the plane's points up.
+    degrees = (Math.atan2(cy - p.mouseY, p.mouseX - cx) * 180) / Math.PI;
+  } else {
+    const along = (p.mouseX - graph.x0) / (graph.x1 - graph.x0);
+    degrees = Math.min(1, Math.max(0, along)) * 360;
   }
-  ctx.refs.theta = angle;
+  if (inputs.snapSpecial) degrees = Math.round(degrees / 15) * 15;
+  setAngle(ctx, degrees);
+}
+
+/** Put P at an angle and write it to its slider, to a tenth of a degree. */
+function setAngle({ inputs, refs, handles, setInput }, degrees) {
+  const angle = wrap(Math.round(degrees * 10) / 10, 360);
+  refs.theta = toRadians(angle);
+  handles.asked = angle;
+  if (inputs.initialAngle !== angle) setInput("initialAngle", angle);
 }
 
 // -----------------------------------------------------------------------------
-// Function tables
+// Functions
 // -----------------------------------------------------------------------------
 
-/** Six functions of angle + the four principal inverses, with derivatives. */
-const FUNCS = {
-  sin: {
-    color: "#ef4444",
-    label: "sin θ",
-    paired: "arcsin",
-    f: Math.sin,
-    df: Math.cos,
-  },
-  cos: {
-    color: "#3b82f6",
-    label: "cos θ",
-    paired: "arccos",
-    f: Math.cos,
-    df: (t) => -Math.sin(t),
-  },
+const { sin, cos } = Math;
+/** a / b, or null where the function has no value. */
+const over = (a, b) => (Math.abs(b) < 1e-9 ? null : a / b);
+
+/** `pole`: where its first asymptote is; the others follow every π. */
+const FUNCTIONS = {
+  sin: { ratio: "opposite / hypotenuse", f: sin, df: cos },
+  cos: { ratio: "adjacent / hypotenuse", f: cos, df: (t) => -sin(t) },
   tan: {
-    color: "#f59e0b",
-    label: "tan θ",
-    paired: "arctan",
-    f: Math.tan,
-    df: (t) => 1 / Math.cos(t) ** 2,
+    ratio: "opposite / adjacent",
+    pole: Math.PI / 2,
+    f: (t) => over(sin(t), cos(t)),
+    df: (t) => 1 / cos(t) ** 2,
   },
   cot: {
-    color: "#10b981",
-    label: "cot θ",
-    paired: "arccot",
-    f: (t) => Math.cos(t) / Math.sin(t),
-    df: (t) => -1 / Math.sin(t) ** 2,
+    ratio: "adjacent / opposite",
+    pole: 0,
+    f: (t) => over(cos(t), sin(t)),
+    df: (t) => -1 / sin(t) ** 2,
   },
   sec: {
-    color: "#a855f7",
-    label: "sec θ",
-    paired: "arcsec",
-    f: (t) => 1 / Math.cos(t),
-    df: (t) => Math.sin(t) / Math.cos(t) ** 2,
+    ratio: "hypotenuse / adjacent",
+    pole: Math.PI / 2,
+    f: (t) => over(1, cos(t)),
+    df: (t) => sin(t) / cos(t) ** 2,
   },
   csc: {
-    color: "#06b6d4",
-    label: "csc θ",
-    paired: "arccsc",
-    f: (t) => 1 / Math.sin(t),
-    df: (t) => -Math.cos(t) / Math.sin(t) ** 2,
+    ratio: "hypotenuse / opposite",
+    pole: 0,
+    f: (t) => over(1, sin(t)),
+    df: (t) => -cos(t) / sin(t) ** 2,
   },
+};
+
+/** `branch`: the angles it can answer. `x` and `y`: the window of its graph. */
+const INVERSES = {
   arcsin: {
-    color: "#ef4444",
-    label: "arcsin x",
-    pair: "sin",
-    domain: [-1.2, 1.2],
-    range: [-1.9, 1.9],
+    of: "sin",
+    branch: [-Math.PI / 2, Math.PI / 2],
+    domain: [-1, 1],
+    x: [-1.2, 1.2],
+    y: [-1.9, 1.9],
     f: Math.asin,
-    df: (x) => 1 / Math.sqrt(Math.max(0, 1 - x * x)),
+    df: (x) => 1 / Math.sqrt(1 - x * x),
   },
   arccos: {
-    color: "#3b82f6",
-    label: "arccos x",
-    pair: "cos",
-    domain: [-1.2, 1.2],
-    range: [-0.4, 3.6],
+    of: "cos",
+    branch: [0, Math.PI],
+    domain: [-1, 1],
+    x: [-1.2, 1.2],
+    y: [-0.4, 3.5],
     f: Math.acos,
-    df: (x) => -1 / Math.sqrt(Math.max(0, 1 - x * x)),
+    df: (x) => -1 / Math.sqrt(1 - x * x),
   },
   arctan: {
-    color: "#f59e0b",
-    label: "arctan x",
-    pair: "tan",
+    of: "tan",
+    branch: [-Math.PI / 2, Math.PI / 2],
     domain: [-4, 4],
-    range: [-1.9, 1.9],
+    x: [-4, 4],
+    y: [-1.9, 1.9],
     f: Math.atan,
     df: (x) => 1 / (1 + x * x),
   },
   arccot: {
-    color: "#10b981",
-    label: "arccot x",
-    pair: "cot",
+    of: "cot",
+    branch: [0, Math.PI],
     domain: [-4, 4],
-    range: [-0.4, 3.6],
+    x: [-4, 4],
+    y: [-0.4, 3.5],
     f: (x) => Math.atan2(1, x),
     df: (x) => -1 / (1 + x * x),
   },
 };
 
-/**
- * Value and d/dθ (or d/dx) of the selected function at θ, in the generalized
- * form A·f(ωθ + φ) for direct functions; plain principal branch for inverses.
- */
-function modelValue(model, theta, inputs) {
-  if (FUNCS[model].f === undefined) return { value: null, deriv: null };
-  const def = FUNCS[model];
-
-  if (def.pair) {
-    const arg = pairedValue(def.pair, theta);
-    return {
-      value: def.f(arg),
-      deriv: def.df(arg),
-    };
-  }
-
-  const t = inputs.frequency * theta + inputs.phase;
-  const A = inputs.amplitude;
-  return {
-    value: A * def.f(t),
-    deriv: A * inputs.frequency * def.df(t),
+/** Everything the two panels need, from the inputs and the angle. */
+function readScene(inputs, theta) {
+  const inverse = INVERSES[inputs.model];
+  const name = inverse ? inverse.of : inputs.model;
+  const scene = {
+    inputs,
+    theta,
+    inverse,
+    name, // the function drawn as a segment on the circle
+    value: FUNCTIONS[name].f(theta),
+    A: number(inputs, "amplitude"),
+    w: number(inputs, "frequency"),
+    phi: number(inputs, "phase"),
+    exact: !inputs.autoRotate,
   };
+  return { ...scene, point: graphPoint(scene) };
 }
 
-/** Direct value at θ for the pair of an inverse function. */
-function pairedValue(pair, theta) {
-  switch (pair) {
-    case "sin":
-      return Math.sin(theta);
-    case "cos":
-      return Math.cos(theta);
-    case "tan":
-      return Math.cos(theta) !== 0 ? Math.tan(theta) : Infinity;
-    case "cot":
-      return Math.sin(theta) !== 0
-        ? Math.cos(theta) / Math.sin(theta)
-        : Infinity;
-    case "sec":
-      return Math.cos(theta) !== 0 ? 1 / Math.cos(theta) : Infinity;
-    case "csc":
-      return Math.sin(theta) !== 0 ? 1 / Math.sin(theta) : Infinity;
-    default:
-      return 0;
+/** A·f(ωx + φ), or null at an asymptote. */
+function generalized({ name, A, w, phi }, x) {
+  const y = FUNCTIONS[name].f(w * x + phi);
+  return y === null ? null : A * y;
+}
+
+/** The point of the graph for the current angle, and the slope there. */
+function graphPoint(scene) {
+  const { inverse, name, value, theta, A, w, phi } = scene;
+  if (inverse) {
+    if (value === null) return { x: null, y: null, slope: null };
+    return { x: value, y: inverse.f(value), slope: inverse.df(value) };
   }
+  const y = generalized(scene, theta);
+  const slope = y === null ? null : A * w * FUNCTIONS[name].df(w * theta + phi);
+  return { x: theta, y, slope };
 }
 
 // -----------------------------------------------------------------------------
-// Layout
+// Layout and marks
 // -----------------------------------------------------------------------------
 
-/** Pixel layout: unit circle on the left, graph panel on the right. */
-function panelLayout(p) {
-  const cx = p.width * 0.28;
-  const cy = p.height * 0.5;
-  const radius = Math.min(p.width * 0.2, p.height * 0.34);
-  return { cx, cy, radius };
-}
+/** Where the names of the special angles sit, in radii. */
+const LABEL_RADIUS = 1.28;
 
-function graphBox(p) {
+/** Side by side, or the graph under the circle on a phone. */
+function layout({ width, height }) {
+  const wide = width > height * 1.15;
+  const split = wide ? width * 0.46 : height * 0.58;
+  const circle = wide
+    ? { x0: 0, x1: split, y0: 32, y1: height - 32 }
+    : { x0: 0, x1: width, y0: 28, y1: split - 26 };
+  const graph = wide
+    ? { x0: split + 52, x1: width - 20, y0: 40, y1: height - 40 }
+    : // Below it, on phones, is the button of the live values.
+      { x0: 44, x1: width - 16, y0: split + 26, y1: height - 76 };
+  const room = Math.min(circle.x1 - circle.x0, circle.y1 - circle.y0) / 2;
   return {
-    x0: p.width * 0.56,
-    x1: p.width * 0.95,
-    y0: p.height * 0.08,
-    y1: p.height * 0.92,
+    circle,
+    graph,
+    cx: (circle.x0 + circle.x1) / 2,
+    cy: (circle.y0 + circle.y1) / 2,
+    R: Math.max(20, (room - 14) / LABEL_RADIUS),
   };
 }
 
-/** Unit-circle coordinates (u, v, v up) to pixels. */
-function unitToScreen(cx, cy, R, u, v) {
-  return { x: cx + u * R, y: cy - v * R };
+function drawLine(p, from, to, color, weight = 1, dash = []) {
+  p.stroke(color);
+  p.strokeWeight(weight);
+  p.drawingContext.setLineDash(dash);
+  p.line(from.x, from.y, to.x, to.y);
+  p.drawingContext.setLineDash([]);
 }
+
+/** Counterclockwise arc between two angles of the plane. */
+function drawArc(p, x, y, r, from, to, color, weight) {
+  p.stroke(color);
+  p.strokeWeight(weight);
+  const ctx = p.drawingContext;
+  ctx.beginPath();
+  ctx.arc(x, y, r, -from, -to, true);
+  ctx.stroke();
+}
+
+function drawText(p, text, x, y, options = {}) {
+  const { size = 13, color = SCENE_COLORS.ink, align = p.CENTER } = options;
+  p.noStroke();
+  p.textSize(size);
+  p.textAlign(align, p.CENTER);
+  if (options.plate) {
+    const w = p.textWidth(text) + 6;
+    const left = align === p.CENTER ? x - w / 2 : align === p.LEFT ? x - 3 : x - w + 3; // prettier-ignore
+    p.fill(SCENE_COLORS.paper);
+    p.rect(left, y - size / 2 - 2, w, size + 4, 3);
+  }
+  p.fill(color);
+  p.text(text, x, y);
+}
+
+/** The end of a segment that may run to infinity, stopped at the panel's edge. */
+function stopAt(box, from, to) {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  let t = 1;
+  if (dx) t = Math.min(t, ((dx > 0 ? box.x1 : box.x0) - from.x) / dx);
+  if (dy) t = Math.min(t, ((dy > 0 ? box.y1 : box.y0) - from.y) / dy);
+  return { x: from.x + dx * t, y: from.y + dy * t };
+}
+
+const between = (a, b, t) => ({
+  x: a.x + (b.x - a.x) * t,
+  y: a.y + (b.y - a.y) * t,
+});
 
 // -----------------------------------------------------------------------------
 // Circle panel
 // -----------------------------------------------------------------------------
 
-function drawCirclePanel(p, inputs, refs) {
-  const layout = panelLayout(p);
-  const cx = layout.cx;
-  const cy = layout.cy;
-  const R = layout.radius * inputs.radius;
-  const theta = refs.theta;
+function drawCirclePanel(p, area, scene) {
+  const { cx, cy, R, circle } = area;
+  const { inputs, theta, inverse, name, exact } = scene;
+  const { guide, ink, marker, paper } = SCENE_COLORS;
+  const [c, s] = [cos(theta), sin(theta)];
+  const at = (u, v) => ({ x: cx + u * R, y: cy - v * R });
+  const O = at(0, 0);
+  const P = at(c, s);
 
-  p.push();
-  p.textAlign(p.CENTER, p.CENTER);
-  p.textSize(13);
-
-  // Axes.
-  p.strokeWeight(1);
-  p.stroke(120, 120, 130, 140);
-  p.line(cx - R * 1.5, cy, cx + R * 1.5, cy);
-  p.line(cx, cy - R * 1.5, cx, cy + R * 1.5);
-
-  // Unit-circle ticks at every 15°, emphasized every 30°.
-  for (let deg = 0; deg < 360; deg += 15) {
-    const a = (deg * Math.PI) / 180;
-    const tick = deg % 30 === 0 ? R * 0.06 : R * 0.03;
-    p.strokeWeight(deg % 30 === 0 ? 1.5 : 1);
-    p.stroke(180, 180, 190, 120);
-    const from = unitToScreen(cx, cy, R - tick, Math.cos(a), Math.sin(a));
-    const to = unitToScreen(cx, cy, R + tick, Math.cos(a), Math.sin(a));
-    p.line(from.x, from.y, to.x, to.y);
-  }
-
-  // The six segments.
-  if (inputs.showSix) {
-    drawSixSegments(p, cx, cy, R, theta);
-  }
-
-  // Projections of P onto the axes.
-  if (inputs.showProjections) {
-    drawProjections(p, inputs, cx, cy, R, theta);
-  }
-
-  // The reference triangle with SOH-CAH-TOA labelling.
-  if (inputs.showTriangle) {
-    drawTriangle(p, cx, cy, R, theta);
-  }
-
-  // The ray and the point P itself.
-  drawRayAndPoint(p, inputs, cx, cy, R, theta);
-
-  p.textSize(12);
-  p.fill(200, 200, 210);
-  p.noStroke();
-  p.text("Unit circle", cx, p.height * 0.04);
-  p.text(
-    `sin²θ + cos²θ = ${(Math.sin(theta) ** 2 + Math.cos(theta) ** 2).toFixed(6)}`,
-    cx,
-    p.height * 0.96
-  );
-
-  p.pop();
-}
-
-/** The classic construction: all six functions as circle segments. */
-function drawSixSegments(p, cx, cy, R, theta) {
-  const sin = Math.sin(theta);
-  const cos = Math.cos(theta);
-  const tanOk = Math.abs(cos) > 1e-4;
-  const cotOk = Math.abs(sin) > 1e-4;
-
-  const O = { x: cx, y: cy };
-  const P = unitToScreen(cx, cy, R, cos, sin);
-  const F = unitToScreen(cx, cy, R, cos, 0); // foot of P on the x-axis
-
-  // cos: center → foot; sin: foot → P.
-  drawSegment(p, O, F, "#3b82f6", "cos");
-  drawSegment(p, F, P, "#ef4444", "sin");
-
-  // tan/sec: where the ray OP (λ·(cosθ, sinθ)) meets the tangent x = R.
-  if (tanOk) {
-    const Y = { x: cx + R, y: cy - R * Math.tan(theta) };
-    drawSegment(p, { x: cx + R, y: cy }, Y, "#f59e0b", "tan");
-    drawSegment(p, O, Y, "#a855f7", "sec");
-  }
-
-  // cot/csc: where the ray OP meets the tangent y = R.
-  if (cotOk) {
-    const X = { x: cx + R * (cos / sin), y: cy - R };
-    drawSegment(p, { x: cx, y: cy - R }, X, "#10b981", "cot");
-    drawSegment(p, O, X, "#06b6d4", "csc");
-  }
-}
-
-function drawSegment(p, from, to, color, label) {
-  p.strokeWeight(2);
-  p.stroke(color);
-  p.line(from.x, from.y, to.x, to.y);
-
-  // Tiny label at the segment midpoint.
-  const mx = (from.x + to.x) / 2;
-  const my = (from.y + to.y) / 2;
+  drawLine(p, at(-1.15, 0), at(1.15, 0), guide);
+  drawLine(p, at(0, -1.15), at(0, 1.15), guide);
   p.noFill();
-  p.stroke(40, 40, 48);
-  p.strokeWeight(1);
-  p.rectMode(p.CENTER);
-  p.rect(mx, my, 40, 16, 4);
-  p.stroke(0);
-  p.noStroke();
-  p.fill(220);
-  p.textSize(10);
-  p.text(label, mx, my);
-  p.rectMode(p.CORNER);
-}
+  p.stroke(ink);
+  p.strokeWeight(2);
+  p.circle(cx, cy, 2 * R);
 
-/** Dashed drop-lines from P to both axes, with the current values. */
-function drawProjections(p, inputs, cx, cy, R, theta) {
-  const cos = Math.cos(theta);
-  const sin = Math.sin(theta);
-  const P = unitToScreen(cx, cy, R, cos, sin);
+  for (let deg = 0; deg < 360; deg += 15) {
+    const a = toRadians(deg);
+    const special = deg % 30 === 0 || deg % 45 === 0;
+    const tick = special ? 0.05 : 0.025;
+    const [u, v] = [cos(a), sin(a)];
+    drawLine(p, at(u * (1 - tick), v * (1 - tick)), at(u * (1 + tick), v * (1 + tick)), guide); // prettier-ignore
+    if (special && inputs.showAngles) {
+      const { x, y } = at(u * LABEL_RADIUS, v * LABEL_RADIUS);
+      const text = formatAngle(a, inputs.angleUnit, true);
+      drawText(p, text, x, y, { size: 11, color: guide });
+    }
+  }
 
-  p.push();
-  p.stroke(255, 255, 255, 120);
-  p.strokeWeight(1);
-  p.drawingContext.setLineDash([4, 4]);
-  p.line(P.x, cy, P.x, P.y);
-  p.line(cx, P.y, P.x, P.y);
-  p.drawingContext.setLineDash([]);
+  if (inputs.showTriangle) {
+    const F = at(c, 0);
+    p.noStroke();
+    p.fill(`${ink}14`);
+    p.triangle(O.x, O.y, F.x, F.y, P.x, P.y);
+    // The right angle, while there is room for its mark.
+    if (Math.min(Math.abs(c), Math.abs(s)) * R > 16) {
+      const [dx, dy] = [-Math.sign(c) * 8, -Math.sign(s) * 8];
+      drawLine(p, { x: F.x + dx, y: F.y }, { x: F.x + dx, y: F.y + dy }, guide);
+      drawLine(p, { x: F.x, y: F.y + dy }, { x: F.x + dx, y: F.y + dy }, guide);
+    }
+  }
 
-  p.noStroke();
-  p.fill(230, 230, 240);
-  p.textSize(11);
-  p.textAlign(p.RIGHT, p.CENTER);
-  p.text(`cos = ${cos.toFixed(2)}`, P.x, cy + 18);
-  p.textAlign(p.CENTER, p.BOTTOM);
-  p.text(`sin = ${sin.toFixed(2)}`, P.x + 18, cy - R * sin);
-  p.pop();
-}
+  if (inputs.showProjections) {
+    drawLine(p, P, at(c, 0), guide, 1, [4, 4]);
+    drawLine(p, P, at(0, s), guide, 1, [4, 4]);
+  }
 
-/** The SOH-CAH-TOA triangle O–F–P with labeled sides. */
-function drawTriangle(p, cx, cy, R, theta) {
-  const cos = Math.cos(theta);
-  const sin = Math.sin(theta);
-  const O = { x: cx, y: cy };
-  const F = unitToScreen(cx, cy, R, cos, 0);
-  const P = unitToScreen(cx, cy, R, cos, sin);
+  // An inverse only answers with angles of its principal branch.
+  if (inverse) {
+    drawArc(p, cx, cy, R, ...inverse.branch, marker, 4);
+    const answer = scene.point.y;
+    if (answer !== null) {
+      const Q = at(cos(answer), sin(answer));
+      drawLine(p, O, Q, marker, 1.5, [4, 4]);
+      p.stroke(marker);
+      p.strokeWeight(2);
+      p.fill(paper);
+      p.circle(Q.x, Q.y, 12);
+    }
+  }
 
-  p.push();
-  p.strokeWeight(1.5);
-  p.stroke(240, 240, 250, 200);
-  p.fill(70, 80, 140, 40);
-  p.rectMode(p.CORNER);
-  p.triangle(O.x, O.y, F.x, F.y, P.x, P.y);
+  drawLine(p, O, P, ink, 2);
+  drawSegments(p, area, scene, at);
 
-  p.noStroke();
-  p.fill(240, 240, 250);
-  p.textSize(11);
-  p.text("adj = |cosθ|", (O.x + F.x) / 2, (O.y + F.y) / 2 + 14);
-  p.text("opp = |sinθ|", (F.x + P.x) / 2 + 14, (F.y + P.y) / 2);
-  p.text("hyp = 1", (O.x + P.x) / 2 - 26, (O.y + P.y) / 2 - 8);
+  drawArc(p, cx, cy, R * 0.22, 0, theta, guide, 1.5);
+  const label = at(0.34 * cos(theta / 2), 0.34 * sin(theta / 2));
+  drawText(p, "θ", label.x, label.y);
 
-  // SOH-CAH-TOA hint.
-  p.textAlign(p.CENTER, p.TOP);
-  p.textSize(10);
-  p.fill(180, 180, 200);
-  p.text(
-    "SOH sin=opp/hyp · CAH cos=adj/hyp · TOA tan=opp/adj",
-    cx,
-    cy - R * 1.42
-  );
-  p.pop();
-}
-
-/** The ray OP extended, and the draggable point with its angle. */
-function drawRayAndPoint(p, inputs, cx, cy, R, theta) {
-  const cos = Math.cos(theta);
-  const sin = Math.sin(theta);
-  const P = unitToScreen(cx, cy, R, cos, sin);
-
-  // Faint ray beyond P.
-  p.push();
-  p.stroke(255, 255, 255, 60);
-  p.strokeWeight(1);
-  const ext = unitToScreen(cx, cy, R * 1.6, cos, sin);
-  p.line(cx, cy, ext.x, ext.y);
-
-  // The point itself.
+  p.stroke(paper);
   p.strokeWeight(3);
-  p.stroke(20, 20, 26);
   p.fill(inputs.pointColor);
-  p.circle(P.x, P.y, inputs.radius * 26);
+  p.circle(P.x, P.y, 20);
 
-  // Angle label, snapped to the dominant quadrant.
-  const deg = (theta * 180) / Math.PI;
-  p.noStroke();
-  p.fill(inputs.pointColor);
-  p.textSize(14);
-  p.textAlign(p.LEFT, p.BOTTOM);
-  p.text(`${deg.toFixed(1)}°`, P.x + 12, P.y - 10);
-  p.pop();
+  const angle = ["deg", "rad"].map((unit) => formatAngle(theta, unit, exact));
+  drawText(
+    p,
+    `θ = ${angle.join(" = ")}   P = (${formatValue(c, exact)}, ${formatValue(s, exact)})`,
+    cx,
+    circle.y0 - 14
+  );
+  const ratio = inputs.showTriangle ? `${FUNCTIONS[name].ratio} = ` : "";
+  drawText(
+    p,
+    `${name} θ = ${ratio}${formatValue(scene.value, exact)}`,
+    cx,
+    circle.y1 + 16
+  );
+}
+
+/** The functions as lengths; the selected one is cyan and drawn last. */
+function drawSegments(p, { circle, R }, { inputs, theta, name }, at) {
+  const { guide, ink, marker } = SCENE_COLORS;
+  const [c, s] = [cos(theta), sin(theta)];
+  const [tan, cot] = [FUNCTIONS.tan.f(theta), FUNCTIONS.cot.f(theta)];
+  const O = at(0, 0);
+  const F = at(c, 0);
+  // Where the line OP meets the tangents x = 1 and y = 1, if it does.
+  const T = tan === null ? null : at(1, tan);
+  const C = cot === null ? null : at(cot, 1);
+  const ends = {
+    sin: [F, at(c, s)],
+    cos: [O, F],
+    tan: [at(1, 0), T],
+    cot: [at(0, 1), C],
+    sec: [O, T],
+    csc: [O, C],
+  };
+
+  const shown = new Set(
+    inputs.showSix
+      ? Object.keys(ends)
+      : inputs.showTriangle
+        ? ["sin", "cos"]
+        : []
+  );
+  shown.delete(name); // added again at the end, to be drawn on top
+  shown.add(name);
+
+  const onRight = shown.has("tan") || shown.has("sec");
+  if (onRight) drawLine(p, at(1, -1.15), at(1, 1.15), guide);
+  if (shown.has("cot") || shown.has("csc"))
+    drawLine(p, at(-1.15, 1), at(1.15, 1), guide);
+  if (name === "tan" && T) drawLine(p, O, stopAt(circle, O, T), guide, 1, [4, 4]); // prettier-ignore
+  if (name === "cot" && C) drawLine(p, O, stopAt(circle, O, C), guide, 1, [4, 4]); // prettier-ignore
+
+  const visible = [...shown]
+    .filter((key) => ends[key][1])
+    .map((key) => [key, ends[key][0], stopAt(circle, ...ends[key])]);
+  for (const [key, from, to] of visible)
+    drawLine(p, from, to, key === name ? marker : ink, key === name ? 4 : 2);
+
+  for (const [key, from, to] of visible) {
+    // Nothing to name when the segment has shrunk to a point.
+    if (Math.hypot(to.x - from.x, to.y - from.y) < 0.08 * R) continue;
+    const mid = between(from, to, 0.5);
+    const style = {
+      plate: true,
+      size: 12,
+      color: key === name ? marker : ink,
+    };
+    const text = `${key} θ`;
+    if (key === "sin") {
+      // Outside the triangle, unless the tangent x = 1 needs that place.
+      const side = (c >= 0 ? 1 : -1) * (onRight ? -1 : 1);
+      style.align = side > 0 ? p.LEFT : p.RIGHT;
+      drawText(p, text, mid.x + side * 9, mid.y, style);
+    } else if (key === "cos") {
+      drawText(p, text, mid.x, mid.y + (s >= 0 ? 14 : -14), style);
+    } else if (key === "tan") {
+      drawText(p, text, mid.x + 9, mid.y, { ...style, align: p.LEFT });
+    } else if (key === "cot") {
+      drawText(p, text, mid.x, mid.y - 13, style);
+    } else {
+      // sec and csc lie on the same line: name them at different points of it.
+      const { x, y } = between(from, to, key === "sec" ? 0.85 : 0.6);
+      drawText(p, text, x, y, style);
+    }
+  }
 }
 
 // -----------------------------------------------------------------------------
 // Graph panel
 // -----------------------------------------------------------------------------
 
-function drawGraphPanel(p, inputs, theta) {
-  const box = graphBox(p);
-  const def = FUNCS[inputs.model];
-  const invDef = def.pair !== undefined;
+function drawGraphPanel(p, { graph, cx, cy, R }, scene) {
+  const { inputs, inverse, name, point, theta, exact, A, w, phi } = scene;
+  const { guide, ink, marker, paper } = SCENE_COLORS;
+  const { pole } = FUNCTIONS[name];
+  const plain = A === 1 && w === 1 && phi === 0;
+  const width = graph.x1 - graph.x0;
+  const height = graph.y1 - graph.y0;
 
-  // Window in θ for direct functions, the principal domain for inverses.
-  let xMin, xMax, yMin, yMax;
-  let f;
-  if (invDef) {
-    [xMin, xMax] = def.domain;
-    [yMin, yMax] = def.range;
-    f = def.f;
-  } else {
-    xMin = theta - Math.PI * 2;
-    xMax = theta + Math.PI * 2;
-    [yMin, yMax] = directRange(inputs);
-    f = (x) => modelValue(inputs.model, x, inputs).value;
-  }
+  // Bounded functions share the circle's scale while they fit in the panel.
+  const half =
+    pole === undefined
+      ? Math.max(height / 2 / R, Math.abs(A) * 1.1)
+      : Math.max(4, Math.abs(A) * 2);
+  const [xMin, xMax] = inverse ? inverse.x : [0, TURN];
+  const [yMin, yMax] = inverse ? inverse.y : [-half, half];
+  const mapX = (x) => graph.x0 + ((x - xMin) / (xMax - xMin)) * width;
+  const mapY = (y) => graph.y1 - ((y - yMin) / (yMax - yMin)) * height;
 
-  const mapX = (x) => box.x0 + ((x - xMin) / (xMax - xMin)) * (box.x1 - box.x0);
-  const mapY = (y) => box.y1 - ((y - yMin) / (yMax - yMin)) * (box.y1 - box.y0);
-
-  p.push();
-  p.textAlign(p.CENTER, p.BOTTOM);
-  p.textSize(11);
-
-  // Panel frame.
-  p.strokeWeight(1);
-  p.stroke(90, 90, 100);
-  p.noFill();
-  p.rect(box.x0, box.y0, box.x1 - box.x0, box.y1 - box.y0);
-
-  if (inputs.showGrid) {
-    // Vertical π/2 grid for angles, a coarser one for inverse domains.
-    const step = invDef ? 1 : Math.PI / 2;
-    for (let i = Math.ceil(xMin / step); i <= Math.floor(xMax / step); i++) {
-      const px = mapX(i * step);
-      p.stroke(70, 70, 80, i % 2 === 0 ? 150 : 90);
-      p.line(px, box.y0, px, box.y1);
-    }
-    for (let j = Math.ceil(yMin); j <= Math.floor(yMax); j++) {
-      p.stroke(70, 70, 80, 120);
-      p.line(box.x0, mapY(j), box.x1, mapY(j));
-    }
-  }
-
-  // Asymptotes for tan/cot/sec/csc.
-  if (
-    inputs.showAsymptotes &&
-    !invDef &&
-    ["tan", "cot", "sec", "csc"].includes(inputs.model)
-  ) {
-    drawAsymptotes(p, box, inputs, xMin, xMax, mapX);
-  }
-
-  // The curve itself (split at asymptote jumps).
-  drawCurve(p, box, f, xMin, xMax, yMin, yMax, mapX, mapY, def.color);
-
-  // Marker: current θ for direct, the paired value for inverses.
-  drawMarker(
-    p,
-    inputs,
-    theta,
-    invDef,
-    def,
-    f,
+  // Scales: angles by quarter turns, plain numbers by round steps.
+  const angleText = (a) => formatAngle(a, inputs.angleUnit, true);
+  const numberText = (v) => String(Number(v.toPrecision(3))).replace("-", "−");
+  const quarter = Math.PI / 2;
+  for (const x of ticks(
     xMin,
     xMax,
-    yMin,
-    yMax,
-    mapX,
-    mapY
-  );
-
-  // Tangent line at the marker (derivative of the selected function).
-  if (inputs.showTangent) {
-    drawTangent(
-      p,
-      inputs,
-      theta,
-      box,
-      xMin,
-      xMax,
-      yMin,
-      yMax,
-      mapX,
-      mapY,
-      def.color
-    );
-  }
-
-  // Title.
-  p.noStroke();
-  p.fill(220, 220, 230);
-  p.textAlign(p.CENTER, p.TOP);
-  p.text(
-    `y = ${invDef ? def.label : `A·${def.label}`}`,
-    (box.x0 + box.x1) / 2,
-    p.height * 0.02
-  );
-  p.pop();
-}
-
-/** Symmetric y-range for the direct functions with a teaching-friendly scale. */
-function directRange(inputs) {
-  const unbounded = ["tan", "cot", "sec", "csc"].includes(inputs.model);
-  const half = unbounded ? 8 : inputs.amplitude * 1.2 + 0.3;
-  return [-half, half];
-}
-
-/** Dashed vertical asymptotes where the argument hits its singularity. */
-function drawAsymptotes(p, box, inputs, xMin, xMax, mapX) {
-  const { frequency: w, phase } = inputs;
-  // cot/csc blow up when ωx + φ = kπ; tan/sec when ωx + φ = π/2 + kπ.
-  const kink =
-    inputs.model === "cot" || inputs.model === "csc" ? 0 : Math.PI / 2;
-  const k0 = Math.ceil((kink - phase - xMax * w) / Math.PI);
-  const k1 = Math.floor((kink - phase - xMin * w) / Math.PI);
-  if (w <= 0) return;
-
-  p.strokeWeight(1);
-  p.stroke(255, 255, 255, 45);
-  p.drawingContext.setLineDash([4, 4]);
-  for (let k = k0; k <= k1; k++) {
-    const x = (kink - phase + k * Math.PI) / w;
+    inverse || width > 240 ? (inverse ? 1 : quarter) : Math.PI
+  )) {
     const px = mapX(x);
-    p.line(px, box.y0, px, box.y1);
+    if (inputs.showGrid)
+      drawLine(p, { x: px, y: graph.y0 }, { x: px, y: graph.y1 }, `${guide}38`);
+    drawText(p, (inverse ? numberText : angleText)(x), px, graph.y1 + 12, {
+      size: 11,
+      color: guide,
+    });
   }
-  p.drawingContext.setLineDash([]);
-}
-
-/** Polyline through the sampled function, breaking across asymptotes. */
-function drawCurve(p, box, f, xMin, xMax, yMin, yMax, mapX, mapY, color) {
-  const N = 400;
-  const spanPx = box.y1 - box.y0;
-  const yClip = (yMax - yMin) * 4;
-  let prev = null;
-
-  p.strokeWeight(2);
-  p.stroke(color);
-  p.noFill();
-
-  for (let i = 0; i <= N; i++) {
-    const x = xMin + (i / N) * (xMax - xMin);
-    const y = f(x);
-    if (!Number.isFinite(y) || Math.abs(y) > yClip) {
-      prev = null; // leave the asymptote visible by dropping a point
-      continue;
-    }
-    const px = mapX(x);
+  for (const y of ticks(yMin, yMax, inverse ? quarter : roundStep(half))) {
     const py = mapY(y);
-    if (prev && Math.abs(py - prev.py) < spanPx * 1.2) {
-      p.line(prev.px, prev.py, px, py);
-    }
-    prev = { px, py };
+    if (inputs.showGrid)
+      drawLine(p, { x: graph.x0, y: py }, { x: graph.x1, y: py }, `${guide}38`);
+    drawText(p, (inverse ? angleText : numberText)(y), graph.x0 - 7, py, {
+      size: 11,
+      color: guide,
+      align: p.RIGHT,
+    });
   }
-}
+  drawLine(p, { x: graph.x0, y: mapY(0) }, { x: graph.x1, y: mapY(0) }, guide);
+  drawLine(p, { x: mapX(0), y: graph.y0 }, { x: mapX(0), y: graph.y1 }, guide);
 
-/** The phase-locked point on the curve, with guide lines to the axes. */
-function drawMarker(
-  p,
-  inputs,
-  theta,
-  invDef,
-  def,
-  f,
-  xMin,
-  xMax,
-  yMin,
-  yMax,
-  mapX,
-  mapY
-) {
-  const markerX = invDef ? pairedValue(def.pair, theta) : theta;
-  let markerY = f(markerX);
-  if (!Number.isFinite(markerY)) return;
-
-  const mX = clamp(mapX(markerX), mapX(xMin), mapX(xMax));
-  const mY = clamp(mapY(markerY), mapY(yMin), mapY(yMax));
-
+  // Everything steep is cut at the edge of the panel.
+  const ctx = p.drawingContext;
   p.push();
-  p.stroke(255, 255, 255, 130);
-  p.strokeWeight(1);
-  p.drawingContext.setLineDash([3, 3]);
-  p.line(mapX(xMin), mY, mX, mY);
-  p.line(mX, mapY(yMax), mX, mY);
+  ctx.beginPath();
+  ctx.rect(graph.x0, graph.y0, width, height);
+  ctx.clip();
 
-  p.drawingContext.setLineDash([]);
-  p.strokeWeight(3);
-  p.stroke(20, 20, 26);
-  p.fill(inputs.pointColor);
-  p.circle(mX, mY, 9);
+  if (inverse) {
+    drawCurve(p, inverse.f, inverse.domain, mapX, mapY, marker, 2.5);
+  } else {
+    if (inputs.showAsymptotes && pole !== undefined)
+      for (const x of asymptotes(pole, w, phi, width))
+        drawLine(p, { x: mapX(x), y: graph.y0 }, { x: mapX(x), y: graph.y1 }, guide, 1, [4, 4]); // prettier-ignore
+
+    // The function before A, ω and φ, to see what they change.
+    if (!plain) {
+      const { f } = FUNCTIONS[name];
+      drawCurve(p, f, [xMin, xMax], mapX, mapY, guide, 1.5, [2, 4], pole);
+    }
+    const f = (x) => generalized(scene, x);
+    drawCurve(p, f, [xMin, xMax], mapX, mapY, marker, 2.5, [], pole, w, phi);
+  }
+
+  if (point.x !== null) {
+    const px = mapX(point.x);
+    drawLine(p, { x: px, y: graph.y0 }, { x: px, y: graph.y1 }, guide, 1, [2, 4]); // prettier-ignore
+    if (point.y !== null) {
+      const py = mapY(point.y);
+      drawLine(p, { x: graph.x0, y: py }, { x: px, y: py }, guide, 1, [2, 4]);
+      if (inputs.showTangent && Number.isFinite(point.slope)) {
+        const dx = width / (xMax - xMin);
+        const dy = (-point.slope * height) / (yMax - yMin);
+        const k = 55 / Math.hypot(dx, dy); // always as long on screen
+        drawLine(p, { x: px - dx * k, y: py - dy * k }, { x: px + dx * k, y: py + dy * k }, ink, 2); // prettier-ignore
+      }
+      p.stroke(paper);
+      p.strokeWeight(2);
+      p.fill(inputs.pointColor);
+      p.circle(px, py, 13);
+    }
+  }
   p.pop();
+
+  // sin θ is the height of P: join the two when they are level.
+  const P = { x: cx + R * cos(theta), y: cy - R * sin(theta) };
+  if (!inverse && name === "sin" && plain && Math.abs(mapY(point.y) - P.y) < 1)
+    drawLine(p, P, { x: graph.x0, y: P.y }, guide, 1, [2, 4]);
+
+  const title = inverse
+    ? `${inputs.model}(${name} θ) = ${inputs.model}(${formatValue(point.x, exact)}) = ${formatAngle(point.y, inputs.angleUnit, exact)}`
+    : `y = ${formula(scene)} = ${formatValue(point.y, exact)}`;
+  drawText(p, title, (graph.x0 + graph.x1) / 2, graph.y0 - 14);
 }
 
-/** Short segment with the local slope df/dθ (or dy/dx for inverses). */
-function drawTangent(
+/** Multiples of `step` inside a range. */
+function ticks(min, max, step) {
+  const first = Math.ceil(min / step - 1e-9);
+  const count = Math.floor(max / step + 1e-9) - first + 1;
+  return Array.from({ length: count }, (_, i) => (first + i) * step);
+}
+
+/** A step of 1, 2 or 5 × 10ⁿ that gives an axis from −half to half 4 to 9 ticks. */
+function roundStep(half) {
+  const power = 10 ** Math.floor(Math.log10(half / 2));
+  return power * [1, 2, 5, 10].find((m) => m * power >= half / 4);
+}
+
+/** Angles of one turn where ωx + φ = pole + kπ; none if too close to see. */
+function asymptotes(pole, w, phi, width) {
+  const gap = Math.PI / Math.abs(w);
+  if (!Number.isFinite(gap) || (gap / TURN) * width < 4) return [];
+  const first = wrap((pole - phi) / w, gap);
+  return ticks(0, TURN - first, gap).map((x) => first + x);
+}
+
+/** A curve sampled at every pixel and lifted across its asymptotes. */
+function drawCurve(
   p,
-  inputs,
-  theta,
-  box,
-  xMin,
-  xMax,
-  yMin,
-  yMax,
+  f,
+  [from, to],
   mapX,
   mapY,
-  color
+  color,
+  weight,
+  dash = [],
+  pole,
+  w = 1,
+  phi = 0
 ) {
-  const def = FUNCS[inputs.model];
-  const invDef = def.pair !== undefined;
-  const x0 = invDef ? pairedValue(def.pair, theta) : theta;
-
-  let deriv, value;
-  if (invDef) {
-    value = def.f(x0);
-    deriv = def.df(x0);
-  } else {
-    ({ value, deriv } = modelValue(inputs.model, x0, inputs));
+  // prettier-ignore
+  const samples = Math.ceil(mapX(to) - mapX(from));
+  const branch = (x) =>
+    pole === undefined ? 0 : Math.floor((w * x + phi - pole) / Math.PI);
+  const ctx = p.drawingContext;
+  p.stroke(color);
+  p.strokeWeight(weight);
+  ctx.setLineDash(dash);
+  ctx.beginPath();
+  let last = null; // the branch being drawn, null when the pen is up
+  for (let i = 0; i <= samples; i++) {
+    const x = from + (i / samples) * (to - from);
+    const y = f(x);
+    if (y === null) {
+      last = null;
+      continue;
+    }
+    if (last === branch(x)) ctx.lineTo(mapX(x), mapY(y));
+    else ctx.moveTo(mapX(x), mapY(y));
+    last = branch(x);
   }
-
-  if (!Number.isFinite(value) || !Number.isFinite(deriv)) return;
-  if (Math.abs(value) > (yMax - yMin) * 4) return; // near an asymptote: hide it
-
-  // d(y_px)/d(x_px): y is plotted y-up, so the slope sign flips in pixels.
-  const scaleX = (box.x1 - box.x0) / (xMax - xMin);
-  const scaleY = (box.y1 - box.y0) / (yMax - yMin);
-  const slopePx = -deriv * (scaleY / scaleX);
-
-  const px0 = mapX(x0);
-  const py0 = mapY(value);
-  const dxPx = 60;
-  p.push();
-  p.strokeWeight(1.5);
-  p.stroke(color, 220);
-  p.line(px0 - dxPx, py0 + slopePx * -dxPx, px0 + dxPx, py0 + slopePx * dxPx);
-  p.pop();
+  ctx.stroke();
+  ctx.setLineDash([]);
 }
 
-// -----------------------------------------------------------------------------
-// Small pixel-space utilities
-// -----------------------------------------------------------------------------
-
-function clamp(v, lo, hi) {
-  return Math.max(lo, Math.min(hi, v));
+/** "1.5 sin(2θ + 0.5)", without the parts that change nothing. */
+function formula({ name, A, w, phi }) {
+  const text = (v) => String(Number(v.toFixed(3))).replace("-", "−");
+  const factor = (v) => (v === 1 ? "" : v === -1 ? "−" : text(v));
+  const angle = `${factor(w)}θ`;
+  const shift = phi && ` ${phi < 0 ? "−" : "+"} ${text(Math.abs(phi))}`;
+  const before = factor(A) && `${factor(A)}${A === -1 ? "" : " "}`;
+  return shift || angle !== "θ"
+    ? `${before}${name}(${angle}${shift || ""})`
+    : `${before}${name} θ`;
 }

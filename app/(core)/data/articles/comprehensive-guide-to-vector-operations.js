@@ -277,7 +277,7 @@ export const operationVectorsBlog = {
             items: [
               "Add, subtract and dot vectors live in the [Vector Operations simulation](/simulations/VectorsOperations).",
               "Components in action — splitting a launch velocity: [How projectile motion works](/blog/projectile-parabolic-motion).",
-              "The unit circle behind $\\sin$ and $\\cos$: [Trigonometric Circle simulation](/simulations/TrigonometricCircle).",
+              "The unit circle behind $\\sin$ and $\\cos$: [Unit Circle simulation](/simulations/TrigonometricCircle).",
             ],
           },
         ],

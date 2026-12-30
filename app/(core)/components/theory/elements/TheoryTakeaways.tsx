@@ -8,7 +8,7 @@ import useTranslation from "../../../../../app/(core)/hooks/useTranslation.ts";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faPlus, faListCheck } from "@fortawesome/free-solid-svg-icons";
 import { EditableProps } from "../types.ts";
-import { parseBoldText, normalizeItems } from "../utils.tsx";
+import { parseBoldText, normalizeItems, readText } from "../utils.tsx";
 
 interface TheoryTakeawaysProps extends EditableProps {
   title?: string;
@@ -36,12 +36,7 @@ export const TheoryTakeaways: React.FC<TheoryTakeawaysProps> = ({
 
   const commit = (newItems: string[]) => {
     if (!isBlockEditable) return;
-    onContentUpdate(
-      sectionIndex,
-      blockIndex,
-      "items",
-      JSON.stringify(newItems)
-    );
+    onContentUpdate(sectionIndex, blockIndex, "items", newItems);
   };
 
   const handleItemBlur = (
@@ -49,7 +44,7 @@ export const TheoryTakeaways: React.FC<TheoryTakeawaysProps> = ({
     index: number
   ) => {
     if (!isBlockEditable) return;
-    const newText = e.target.innerText;
+    const newText = readText(e.target);
     if (newText !== items[index]) {
       const newItems = [...items];
       newItems[index] = newText;
@@ -57,9 +52,9 @@ export const TheoryTakeaways: React.FC<TheoryTakeawaysProps> = ({
     }
   };
 
-  const handleTitleBlur = (e: React.FocusEvent<HTMLParagraphElement>) => {
+  const handleTitleBlur = (e: React.FocusEvent<HTMLSpanElement>) => {
     if (!isBlockEditable) return;
-    const next = e.target.innerText;
+    const next = readText(e.target);
     if (next !== label) {
       onContentUpdate(sectionIndex, blockIndex, "title", next);
     }
@@ -70,14 +65,16 @@ export const TheoryTakeaways: React.FC<TheoryTakeawaysProps> = ({
       className={`theory-takeaways ${isCompleted ? "notranslate" : ""}`}
       role="note"
     >
-      <p
-        className="takeaways-label"
-        contentEditable={isBlockEditable}
-        suppressContentEditableWarning={isBlockEditable}
-        onBlur={handleTitleBlur}
-      >
+      <p className="takeaways-label">
         <FontAwesomeIcon icon={faListCheck} className="takeaways-label-icon" />{" "}
-        {isBlockEditable ? label : t(label)}
+        <span
+          contentEditable={isBlockEditable}
+          suppressContentEditableWarning={isBlockEditable}
+          onBlur={handleTitleBlur}
+          data-title
+        >
+          {isBlockEditable ? label : t(label)}
+        </span>
       </p>
       <ul className="takeaways-list">
         {items.map((it, i) => (
@@ -87,6 +84,7 @@ export const TheoryTakeaways: React.FC<TheoryTakeawaysProps> = ({
             contentEditable={isBlockEditable}
             suppressContentEditableWarning={isBlockEditable}
             onBlur={(e) => handleItemBlur(e, i)}
+            data-placeholder={t("One thing to remember")}
           >
             {isBlockEditable ? it : parseBoldText(t(it))}
           </li>
@@ -95,8 +93,8 @@ export const TheoryTakeaways: React.FC<TheoryTakeawaysProps> = ({
       {isBlockEditable && (
         <button
           type="button"
-          onClick={() => commit([...items, t("New takeaway")])}
-          className="ph-btn ph-btn--small add-item-btn"
+          onClick={() => commit([...items, ""])}
+          className="ph-btn ph-btn--quiet ph-btn--sm add-item-btn"
         >
           <FontAwesomeIcon icon={faPlus} /> {t("Add takeaway")}
         </button>

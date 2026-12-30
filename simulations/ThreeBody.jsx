@@ -23,24 +23,50 @@ const FIGURE_EIGHT = {
   halfWidth: 0.97,
 };
 
-const COLORS = ["#ef4444", "#3b82f6", "#22c55e"];
+/**
+ * Softening (m) only has to defuse the r → 0 singularity; keep it far below the
+ * closest approach of the figure-eight or the orbit stops closing.
+ */
+const SOFTENING = 0.01;
+/** Sub-step, as a fraction of the time scale of the closest pair. */
+const STEP_FRACTION = 0.01;
 
 /**
  * The three-body problem.
  *
- * Chaotic and stiff: close approaches produce enormous accelerations, so the
- * world runs 40 sub-steps per fixed step. Fewer and the figure-eight visibly
- * unravels within seconds — the trajectory is real, the divergence is numerical.
+ * Chaotic and stiff: close approaches produce enormous accelerations. With steps of
+ * a fixed length two bodies that graze each other are flung away with energy that
+ * comes from nowhere, so each sub-step is a small fraction of the time the closest
+ * pair needs to fall together, √(r³/GM).
  */
 export default createSimulation({
   config: { INITIAL_INPUTS, INPUT_FIELDS, SimInfoMapper },
-  world: { substeps: 40 },
+  world: {
+    substeps: 40,
+    maxStep: ({ bodies, inputs }) =>
+      STEP_FRACTION *
+      Math.sqrt(
+        (closestDistance(bodies) ** 2 + SOFTENING ** 2) ** 1.5 /
+          Math.max(1e-9, 2 * inputs.G * inputs.mass)
+      ),
+  },
+  simInfoRefs: () => ({ startRef: { current: 0 } }),
+  // G and m also set the speeds of an exact orbit, so they start a new one.
+  restartOn: ["configuration", "mass", "G", "chaos"],
 
-  build({ world, p, inputs, bounds }) {
+  build({ world, p, inputs, bounds, infoRefs }) {
+    // The same settings give the same run: chaos is deterministic, and a shared
+    // link has to show what its author saw.
+    p.randomSeed(1);
     const centre = { x: bounds.width / 2, y: bounds.height / 2 };
     const extent = toMeters(Math.min(p.width, p.height));
 
-    const { positions, velocities } = initialConditions(inputs, centre, extent);
+    const { positions, velocities } = initialConditions(
+      inputs,
+      centre,
+      extent,
+      () => p.random(-0.5, 0.5)
+    );
 
     // Cancel the net drift so the system stays on screen: with no external
     // force the centre of mass moves at a constant velocity forever.
@@ -51,9 +77,9 @@ export default createSimulation({
     const bodies = positions.map((position, i) =>
       world.addBody({
         label: `body-${i + 1}`,
-        mass: inputs.mass,
+        mass: () => inputs.mass,
         size: () => inputs.size,
-        color: COLORS[i],
+        color: () => inputs[`color${i + 1}`],
         draggable: false,
         at: position,
         velocity: [velocities[i][0] - driftX, velocities[i][1] - driftY],
@@ -62,22 +88,74 @@ export default createSimulation({
       })
     );
 
-    // Softening only has to defuse the r → 0 singularity; keep it far below the
-    // closest approach of the figure-eight or the orbit stops closing.
-    world.add(MutualGravity({ G: () => inputs.G, softening: 0.001 }));
+    world.add(MutualGravity({ G: () => inputs.G, softening: SOFTENING }));
 
+    infoRefs.startRef.current = measure(bodies, inputs.G).energy;
     return { bodies };
   },
 
-  info: () => ({ state: {}, context: {} }),
+  info({ handles, inputs, infoRefs, world }) {
+    return {
+      state: {
+        ...measure(handles.bodies, inputs.G),
+        startEnergy: infoRefs.startRef.current,
+        time: world.time,
+      },
+    };
+  },
 });
+
+function closestDistance(bodies) {
+  let closest = Infinity;
+  bodies.forEach(({ state: { position: a } }, i) => {
+    for (const { state } of bodies.slice(i + 1))
+      closest = Math.min(
+        closest,
+        Math.hypot(state.position.x - a.x, state.position.y - a.y)
+      );
+  });
+  return closest;
+}
+
+/** The conserved quantities, and how close the two nearest bodies are. */
+function measure(bodies, G) {
+  let kinetic = 0;
+  let potential = 0;
+  let angularMomentum = 0;
+
+  const cx = bodies.reduce((sum, b) => sum + b.state.position.x, 0) / 3;
+  const cy = bodies.reduce((sum, b) => sum + b.state.position.y, 0) / 3;
+  bodies.forEach((a, i) => {
+    const { position, velocity } = a.state;
+    kinetic += a.getKineticEnergy();
+    angularMomentum +=
+      a.params.mass *
+      ((position.x - cx) * velocity.y - (position.y - cy) * velocity.x);
+    for (const b of bodies.slice(i + 1)) {
+      const r = Math.hypot(
+        b.state.position.x - position.x,
+        b.state.position.y - position.y
+      );
+      // The potential of the softened force, or energy would not be conserved.
+      potential -=
+        (G * a.params.mass * b.params.mass) / Math.hypot(r, SOFTENING);
+    }
+  });
+  return {
+    kinetic,
+    potential,
+    energy: kinetic + potential,
+    angularMomentum,
+    closest: closestDistance(bodies),
+  };
+}
 
 /**
  * Positions and velocities for the chosen preset, scaled to the canvas.
- * Each preset is a genuine solution of the three-body problem; `chaos` adds a
- * perturbation to show how quickly they stop being one.
+ * The first two are exact solutions; `chaos` nudges them (`random()` is in ±0.5) to
+ * show which one survives it: the figure-eight does, the triangle doesn't.
  */
-function initialConditions(inputs, centre, extent) {
+function initialConditions(inputs, centre, extent, random) {
   const { configuration, G, mass, chaos } = inputs;
   let positions;
   let velocities;
@@ -115,10 +193,7 @@ function initialConditions(inputs, centre, extent) {
     } else {
       // Free fall from rest, with a small kick to break the exact symmetry.
       const kick = Math.sqrt((G * mass) / R) * 0.08;
-      velocities = positions.map(() => [
-        (Math.random() - 0.5) * kick,
-        (Math.random() - 0.5) * kick,
-      ]);
+      velocities = positions.map(() => [random() * kick, random() * kick]);
     }
   }
 
@@ -126,12 +201,12 @@ function initialConditions(inputs, centre, extent) {
     const positionJitter = chaos * extent * 0.04;
     const velocityJitter = chaos * Math.sqrt(G * mass) * 0.2;
     positions = positions.map(([x, y]) => [
-      x + (Math.random() - 0.5) * positionJitter,
-      y + (Math.random() - 0.5) * positionJitter,
+      x + random() * positionJitter,
+      y + random() * positionJitter,
     ]);
     velocities = velocities.map(([vx, vy]) => [
-      vx + (Math.random() - 0.5) * velocityJitter,
-      vy + (Math.random() - 0.5) * velocityJitter,
+      vx + random() * velocityJitter,
+      vy + random() * velocityJitter,
     ]);
   }
 

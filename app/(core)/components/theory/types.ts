@@ -10,7 +10,7 @@ export interface EditableProps {
     sectionIndex: number,
     blockIndex: number,
     field: string,
-    newValue: string
+    newValue: unknown
   ) => void;
   sectionIndex?: number;
   blockIndex?: number;
@@ -60,6 +60,9 @@ export interface BlogContent {
   title: string;
   desc: string;
   thumbnail?: string;
+  // Ids from LEVELS and DIFFICULTIES (data/tags.js), set in /blog/create.
+  level?: string;
+  difficulty?: string;
   tags: string[];
   sections: SectionData[];
 }
@@ -68,7 +71,7 @@ export type OnContentUpdate = (
   sectionIndex: number,
   blockIndex: number,
   field: string,
-  newValue: string
+  newValue: unknown
 ) => void;
 export type OnDeleteBlock = (sectionIndex: number, blockIndex: number) => void;
 export type OnDuplicateBlock = (
@@ -100,5 +103,4 @@ export interface TheoryRendererProps {
   onDeleteBlock?: OnDeleteBlock;
   onDuplicateBlock?: OnDuplicateBlock;
   onDeleteSectionTitle?: OnDeleteSectionTitle;
-  dndItems?: string[];
 }

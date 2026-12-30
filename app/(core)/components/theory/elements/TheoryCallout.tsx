@@ -9,7 +9,7 @@ import {
   faKey,
 } from "@fortawesome/free-solid-svg-icons";
 import { EditableProps, Children } from "../types";
-import { parseBoldText } from "../utils";
+import { parseBoldText, readText } from "../utils";
 
 interface TheoryCalloutProps extends EditableProps, Children {
   type?: "info" | "warning" | "tip" | "success" | "key";
@@ -54,14 +54,14 @@ export const TheoryCallout: React.FC<TheoryCalloutProps> = ({
   };
 
   const handleTitleBlur = (e: React.FocusEvent<HTMLDivElement>) => {
-    if (isEditable && e.target.innerText !== title) {
-      onContentUpdate(sectionIndex, blockIndex, "title", e.target.innerText);
+    if (isEditable && readText(e.target) !== title) {
+      onContentUpdate(sectionIndex, blockIndex, "title", readText(e.target));
     }
   };
 
   const handleContentBlur = (e: React.FocusEvent<HTMLDivElement>) => {
     if (isEditable) {
-      onContentUpdate(sectionIndex, blockIndex, "text", e.target.innerText);
+      onContentUpdate(sectionIndex, blockIndex, "text", readText(e.target));
     }
   };
 
@@ -86,23 +86,26 @@ export const TheoryCallout: React.FC<TheoryCalloutProps> = ({
             <select
               value={type}
               onChange={handleTypeChange}
-              className="callout-type-selector"
+              className="editor-select"
+              aria-label={t("Kind of note")}
             >
               {Object.keys(CALLOUT_CONFIG).map((tKey) => (
                 <option key={tKey} value={tKey}>
-                  {t(tKey).toUpperCase()}
+                  {CALLOUT_CONFIG[tKey as keyof typeof CALLOUT_CONFIG].label}
                 </option>
               ))}
             </select>
           )}
-          {title && (
+          {(title || isEditable) && (
             <div
               className="callout-title"
               contentEditable={isEditable}
               suppressContentEditableWarning={suppressWarning}
               onBlur={handleTitleBlur}
+              data-title
+              data-placeholder={t("Title (optional)")}
             >
-              {isEditable ? title : parseBoldText(t(title))}
+              {isEditable ? title : parseBoldText(t(title ?? ""))}
             </div>
           )}
         </div>
@@ -111,6 +114,11 @@ export const TheoryCallout: React.FC<TheoryCalloutProps> = ({
           contentEditable={isEditable}
           suppressContentEditableWarning={suppressWarning}
           onBlur={handleContentBlur}
+          data-placeholder={
+            type === "key"
+              ? t("One sentence that answers the question of the article")
+              : t("Write a note")
+          }
         >
           {isEditable ? content : parseBoldText(t(content))}
         </div>

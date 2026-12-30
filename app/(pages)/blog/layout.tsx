@@ -23,11 +23,13 @@ export const metadata: Metadata = {
     url: `${SITE_URL}/blog`,
     title: "Physics Blog – Interactive Theory & Visual Guides | PhysicsHub",
     description,
+    images: ["/og/library.jpg"],
   },
   twitter: {
     card: "summary_large_image",
     title: "Physics Blog – Interactive Theory & Visual Guides | PhysicsHub",
     description,
+    images: ["/og/library.jpg"],
   },
 };
 

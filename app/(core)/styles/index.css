@@ -19,6 +19,7 @@
 @import "./base/utilities.css";
 
 /* --- Site chrome ----------------------------------------------------------- */
+@import "./layout/backdrop.css"; /* every page but the homepage */
 @import "./layout/header.css";
 @import "./layout/footer.css";
 @import "./layout/navigation-progress.css";
@@ -30,20 +31,17 @@
 @import "./components/tags.css";
 @import "./components/chapter-card.css";
 @import "./components/contributors.css";
-@import "./components/github-header-badge.css";
-@import "./components/language-switcher.css";
-@import "./components/curriculum-switcher.css";
 @import "./components/popup.css";
 @import "./components/simulation.css";
 @import "./components/community.css";
 @import "./components/theory.css";
 @import "./components/formulas.css";
+@import "./components/diagrams.css";
 @import "./components/blog-editor.css";
 
 /* --- Pages ----------------------------------------------------------------- */
 @import "./pages/landing.css";
 @import "./pages/simulations.css";
-@import "./pages/about.css";
-@import "./pages/contribute.css";
+@import "./pages/project.css";
 @import "./pages/blog.css";
 @import "./pages/not-found.css";
