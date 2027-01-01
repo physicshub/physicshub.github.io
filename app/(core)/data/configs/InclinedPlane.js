@@ -1,4 +1,5 @@
 // app/(core)/data/configs/InclinedPlane.js
+import { kineticEnergy, potentialEnergy } from "../../engine/formulas.js";
 import { gravityTypes, EARTH_G_SI } from "../../constants/Config.js";
 
 export const INITIAL_INPUTS = {
@@ -106,8 +107,8 @@ export const SimInfoMapper = (state, context) => {
   const { gravity, angle, muStatic, forces } = context;
 
   const height = posAlongPlane * Math.sin((angle * Math.PI) / 180);
-  const kineticEnergy = 0.5 * mass * vel * vel;
-  const potentialEnergy = mass * gravity * height;
+  const kinetic = kineticEnergy(mass, vel);
+  const potential = potentialEnergy(mass, gravity, height);
 
   const moving = Math.abs(vel) > 1e-3;
   const rubbing = forces.friction > 0.01;
@@ -136,8 +137,8 @@ export const SimInfoMapper = (state, context) => {
     "v (velocity)": `${vel.toFixed(2)} m/s`,
     "s (from the foot)": `${posAlongPlane.toFixed(2)} m`,
     "h (height)": `${height.toFixed(2)} m`,
-    "Eₖ (kinetic)": `${kineticEnergy.toFixed(2)} J`,
-    "Eₚ (potential)": `${potentialEnergy.toFixed(2)} J`,
-    "Eₜₒₜ (total)": `${(kineticEnergy + potentialEnergy).toFixed(2)} J`,
+    "Eₖ (kinetic)": `${kinetic.toFixed(2)} J`,
+    "Eₚ (potential)": `${potential.toFixed(2)} J`,
+    "Eₜₒₜ (total)": `${(kinetic + potential).toFixed(2)} J`,
   };
 };

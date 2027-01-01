@@ -1,4 +1,8 @@
-import { springPeriod } from "../../engine/formulas.js";
+import {
+  kineticEnergy,
+  potentialEnergy,
+  springPeriod,
+} from "../../engine/formulas.js";
 import { gravityTypes, EARTH_G_SI } from "../../constants/Config.js";
 
 // Initial values (SI units, Y-up physics coordinates)
@@ -145,16 +149,19 @@ export const SimInfoMapper = (state, context) => {
   const posYM = pos.y;
   const speedMs = vel.mag();
 
-  const kineticEnergy = 0.5 * mass * Math.pow(speedMs, 2);
+  const kinetic = kineticEnergy(mass, speedMs);
 
   const heightFromAnchor = posYM - anchorHeight;
-  const potentialEnergyGrav = mass * context.gravity * heightFromAnchor;
+  const potentialEnergyGrav = potentialEnergy(
+    mass,
+    context.gravity,
+    heightFromAnchor
+  );
 
   const equilibriumDisplacement = (mass * context.gravity) / k;
   const equilibriumLength = restLength + equilibriumDisplacement;
 
-  const totalEnergy =
-    potentialEnergyElastic + kineticEnergy + potentialEnergyGrav;
+  const totalEnergy = potentialEnergyElastic + kinetic + potentialEnergyGrav;
 
   const displacement = currentLengthM - restLength;
 
@@ -169,7 +176,7 @@ export const SimInfoMapper = (state, context) => {
     "Fₛ (spring force)": `${Math.abs(springForceMag).toFixed(2)} N`,
     "Eₑ (elastic PE)": `${potentialEnergyElastic.toFixed(2)} J`,
     "Eₚ (gravitational PE)": `${potentialEnergyGrav.toFixed(2)} J`,
-    "Eₖ (kinetic energy)": `${kineticEnergy.toFixed(2)} J`,
+    "Eₖ (kinetic energy)": `${kinetic.toFixed(2)} J`,
     "Eₜₒₜ (total energy)": `${totalEnergy.toFixed(2)} J`,
   };
 };

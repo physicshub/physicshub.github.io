@@ -1,5 +1,6 @@
 // app/data/configs/BallGravity.js
 
+import { potentialEnergy } from "../../engine/formulas.js";
 import { gravityTypes, EARTH_G_SI } from "../../constants/Config.js";
 
 // Valori iniziali
@@ -78,7 +79,7 @@ export const INPUT_FIELDS = [
 
 export const SimInfoMapper = (state, { gravity }) => {
   const { height, maxHeight, vel, acceleration, mass, kineticEnergy } = state;
-  const potentialEnergy = mass * gravity * height;
+  const potential = potentialEnergy(mass, gravity, height);
 
   return {
     "h (height above the floor)": `${height.toFixed(2)} m`,
@@ -92,7 +93,7 @@ export const SimInfoMapper = (state, { gravity }) => {
         ? `${Math.sqrt((2 * Math.max(0, maxHeight)) / gravity).toFixed(2)} s`
         : "–",
     "Eₖ (kinetic energy)": `${kineticEnergy.toFixed(2)} J`,
-    "Eₚ (potential energy)": `${potentialEnergy.toFixed(2)} J`,
-    "Eₜₒₜ (total energy)": `${(kineticEnergy + potentialEnergy).toFixed(2)} J`,
+    "Eₚ (potential energy)": `${potential.toFixed(2)} J`,
+    "Eₜₒₜ (total energy)": `${(kineticEnergy + potential).toFixed(2)} J`,
   };
 };

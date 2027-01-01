@@ -1,3 +1,5 @@
+import { kineticEnergy } from "../../engine/formulas.js";
+
 // Default simulation inputs
 export const INITIAL_INPUTS = {
   // Mass of both collision bodies
@@ -127,7 +129,7 @@ export const SimInfoMapper = ({ body1, body2, hit }) => {
   const v2 = body2.state.velocity.x;
 
   const momentum = ([a, b]) => m1 * a + m2 * b;
-  const energy = ([a, b]) => 0.5 * (m1 * a * a + m2 * b * b);
+  const energy = ([a, b]) => kineticEnergy(m1, a) + kineticEnergy(m2, b);
   const change = (value, unit) =>
     hit
       ? `${value(hit.before).toFixed(2)} → ${value(hit.after).toFixed(2)} ${unit}`
@@ -142,8 +144,8 @@ export const SimInfoMapper = ({ body1, body2, hit }) => {
     "v₂ (velocity)": `${v2.toFixed(2)} m/s`,
     "p₁ (momentum)": `${(m1 * v1).toFixed(2)} kg·m/s`,
     "p₂ (momentum)": `${(m2 * v2).toFixed(2)} kg·m/s`,
-    "Eₖ₁ (kinetic energy)": `${(0.5 * m1 * v1 * v1).toFixed(2)} J`,
-    "Eₖ₂ (kinetic energy)": `${(0.5 * m2 * v2 * v2).toFixed(2)} J`,
+    "Eₖ₁ (kinetic energy)": `${kineticEnergy(m1, v1).toFixed(2)} J`,
+    "Eₖ₂ (kinetic energy)": `${kineticEnergy(m2, v2).toFixed(2)} J`,
     "v₁, last collision": change(([a]) => a, "m/s"),
     "v₂, last collision": change(([, b]) => b, "m/s"),
     "Total momentum, last collision": change(momentum, "kg·m/s"),
